@@ -44,7 +44,7 @@ export class CustomError extends Error {
         if (error instanceof CustomError) return error;
 
         if (error && typeof error === "object") {
-            const candidate = error as Record<string, any>;
+            const candidate = error as Record<string, unknown>;
 
             if (error instanceof UniqueConstraintError) {
                 const duplicateFields = error.fields;

@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { CreateProyectoDto } from "../../../domain/dtos/parking/create-proyecto.dto";
 import { ProyectoListQueryDto } from "../../../domain/dtos/parking/proyecto-list-query.dto";
 import { UpdateProyectoDto } from "../../../domain/dtos/parking/update-proyecto.dto";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 import { deleteManagedProjectImage } from "../../../config/plugins/project-image.plugin";
 import { projectAccessFromRequest } from "../../middlewares";
 import type { ProyectoService } from "../../services/parking/proyecto.service";

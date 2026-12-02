@@ -33,7 +33,7 @@ const parseBoundedInteger = (
   if (!rawValue?.trim()) return fallback;
   const parsed = Number(rawValue);
   if (!Number.isInteger(parsed) || parsed < min || parsed > max) {
-    throw new Error(`Invalid integer value \"${rawValue}\" for range ${min}-${max}`);
+    throw new Error(`Invalid integer value "${rawValue}" for range ${min}-${max}`);
   }
   return parsed;
 };
@@ -47,7 +47,7 @@ const parseSameSite = (
   if (normalized === "lax" || normalized === "strict" || normalized === "none") {
     return normalized;
   }
-  throw new Error(`Invalid AUTH_COOKIE_SAME_SITE value \"${rawValue}\"`);
+  throw new Error(`Invalid AUTH_COOKIE_SAME_SITE value "${rawValue}"`);
 };
 
 const authCookieSecure = env

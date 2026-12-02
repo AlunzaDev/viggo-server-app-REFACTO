@@ -17,7 +17,7 @@ export interface MobileOperationRecord {
   proyectoId: string;
   userId: string;
   payload: Record<string, unknown>;
-  result?: Record<string, any>;
+  result?: Record<string, unknown>;
   status: MobileOperationStatus;
   error?: string;
   attempts: number;

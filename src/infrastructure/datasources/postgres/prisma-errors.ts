@@ -5,15 +5,23 @@ import { UniqueConstraintError } from "../../../domain/errors/unique-constraint.
 export { isUuid } from "../../../domain/helpers/uuid";
 
 const uniqueFields = (error: Prisma.PrismaClientKnownRequestError): string[] => {
-  const meta = (error.meta ?? {}) as Record<string, any>;
-  const cause = meta.driverAdapterError?.cause ?? {};
-  const target = meta.target ?? cause.constraint?.fields;
+  const meta = (error.meta ?? {}) as Record<string, unknown>;
+  const driverAdapterError = meta.driverAdapterError && typeof meta.driverAdapterError === "object"
+    ? meta.driverAdapterError as Record<string, unknown>
+    : {};
+  const cause = driverAdapterError.cause && typeof driverAdapterError.cause === "object"
+    ? driverAdapterError.cause as Record<string, unknown>
+    : {};
+  const constraint = cause.constraint && typeof cause.constraint === "object"
+    ? cause.constraint as Record<string, unknown>
+    : {};
+  const target = meta.target ?? constraint.fields;
   if (Array.isArray(target)) return target.map(String);
   if (typeof target === "string") return [target];
 
   // With the pg driver adapter Prisma 7 only reports the index, e.g. "usuarios_correo_key":
   // strip the table prefix and the suffix to get the column(s).
-  const index = String(cause.constraint?.index ?? "");
+  const index = String(constraint.index ?? "");
   const table = String(cause.table ?? "");
   if (index && table && index.startsWith(`${table}_`)) {
     const columns = index.slice(table.length + 1).replace(/_(key|pkey)$/, "");

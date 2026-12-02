@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 import { LocalProjectsService } from "../../services/local-projects/local-projects.service";
 
 type LocalProjectAuthRequest = Request & {

@@ -1,9 +1,11 @@
-import { OperationalInboxProcessor } from "../../../infrastructure/datasources/sync/operational-inbox.processor";
+export type PendingInboxProcessor = {
+  processPending(): Promise<void>;
+};
 
 export class OperationalInboxScheduler {
   private timer?: ReturnType<typeof setInterval>;
   private active?: Promise<void>;
-  private readonly processor = new OperationalInboxProcessor();
+  constructor(private readonly processor: PendingInboxProcessor) {}
   start() {
     const tick = () => {
       if (this.active) return;

@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { CreatePensionDto } from "../../../domain/dtos/pension/create-pension.dto";
 import { UpdatePensionDto } from "../../../domain/dtos/pension/update-pension.dto";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 import {
   canAccessProjectFromRequest,
   getAllowedProjectIdsFromRequest,

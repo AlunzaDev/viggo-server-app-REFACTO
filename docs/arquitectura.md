@@ -26,6 +26,17 @@ routes → controller → service → repository → datasource → PostgreSQL
 
 Dirección de dependencias: `presentation → domain ← infrastructure`. El dominio no importa nada de las otras capas; `infrastructure` no importa de `presentation`.
 
+## Qué se puede importar
+
+`npm run lint` revisa automáticamente estas restricciones. Las pruebas pueden importar lo que necesiten.
+
+| Capa actual | No puede importar |
+|---|---|
+| `src/domain` | `infrastructure`, `presentation`, `data`, `config`, `generated`; tampoco Express, Prisma, PostgreSQL, Stripe, Multer, JWT, bcrypt ni Nodemailer |
+| `src/infrastructure` | `presentation` |
+| `src/presentation/services` | `infrastructure`, `data`, `generated`; tampoco Express, Prisma ni PostgreSQL |
+| `src/config`, `src/data` | `presentation` |
+
 ## Un controller "bien"
 
 ```ts

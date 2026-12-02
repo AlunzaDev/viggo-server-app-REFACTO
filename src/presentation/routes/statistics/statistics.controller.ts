@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { METRIC_CATALOG } from "../../../domain/statistics/catalog";
 import { parseStatisticsQuery } from "../../../domain/statistics/statistics";
 import { projectAccessFromRequest } from "../../middlewares";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 import { statisticsCsv } from "../../services/statistics/statistics-csv";
 import type { StatisticsService } from "../../services/statistics/statistics.service";
 

@@ -23,13 +23,13 @@ export abstract class InstallationsRepository {
     degradedSince: number,
   ): Promise<InstallationConnectivitySummary>;
 
-  abstract getRequests(): Promise<any[]>;
-  abstract approveRequest(payload: InstallationReviewPayload): Promise<any>;
+  abstract getRequests(): Promise<LocalInstallationRecord[]>;
+  abstract approveRequest(payload: InstallationReviewPayload): Promise<LocalInstallationRecord | { missingProject: true } | null>;
   abstract rejectRequest(
     payload: InstallationReviewPayload & { note: string },
-  ): Promise<any>;
-  abstract unlinkTemporary(payload: InstallationUnlinkPayload): Promise<any>;
-  abstract unlinkPermanent(payload: InstallationUnlinkPayload): Promise<any>;
+  ): Promise<LocalInstallationRecord | null>;
+  abstract unlinkTemporary(payload: InstallationUnlinkPayload): Promise<LocalInstallationRecord | null>;
+  abstract unlinkPermanent(payload: InstallationUnlinkPayload): Promise<LocalInstallationRecord | null>;
 }
 
 export type InstallationsRepositoryDatasource = InstallationsDatasource;

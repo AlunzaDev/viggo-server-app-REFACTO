@@ -1,7 +1,6 @@
 import { isReleasePlatform, isVersion } from "@alunzadev/viggo-contracts";
 import { OperationalInboxProcessor } from "./operational-inbox.processor";
 import { issueSyncToken } from "../../../config/plugins/installation-sync-token.plugin";
-import { randomBytes } from "node:crypto";
 import { PostgresDatabase } from "../../../data/postgres";
 import { Prisma } from "../../../generated/prisma/client";
 import { AUTH_ROLES, type UserAppAccess } from "../../../domain/constants";

@@ -34,7 +34,7 @@ const toRecord = (row: MobileOperation): MobileOperationRecord => ({
   proyectoId: row.proyectoId,
   userId: row.usuarioId,
   payload: row.payload as Record<string, unknown>,
-  ...(row.result !== null ? { result: row.result as Record<string, any> } : {}),
+  ...(row.result !== null ? { result: row.result as Record<string, unknown> } : {}),
   status: row.status,
   error: row.error,
   attempts: row.attempts,

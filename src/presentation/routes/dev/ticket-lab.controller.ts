@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 import type { TicketLabService } from "../../services/dev/ticket-lab.service";
 import { ticketLabPageHtml } from "./ticket-lab.page";
 

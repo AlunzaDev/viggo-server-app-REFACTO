@@ -251,7 +251,7 @@ export class UsuarioService {
   }
 
   private toSafeUsuario(usuario: UsuarioEntity): SafeUsuario {
-    const { password, ...safeUsuario } = usuario;
+    const { password: _password, ...safeUsuario } = usuario;
 
     return safeUsuario;
   }

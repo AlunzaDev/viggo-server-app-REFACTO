@@ -180,7 +180,8 @@ export class MobileOperationService {
     const unique = new Map<string, unknown>();
     for (const operation of operations) {
       const ticket = operation.result?.ticket;
-      const ticketId = String(ticket?.uid ?? ticket?.id ?? "");
+      const ticketRecord = ticket && typeof ticket === "object" ? ticket as Record<string, unknown> : {};
+      const ticketId = String(ticketRecord.uid ?? ticketRecord.id ?? "");
       if (ticketId && !unique.has(ticketId)) unique.set(ticketId, ticket);
     }
     const tickets = [...unique.values()];

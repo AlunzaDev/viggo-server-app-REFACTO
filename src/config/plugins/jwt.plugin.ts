@@ -13,7 +13,7 @@ export class JwtPlugin {
     }
 
     static async generateToken(
-        payload: any,
+        payload: string | object | Buffer,
         duration: number = SESSION_TOKEN_DURATION_SECONDS,
     ) {
         return new Promise((resolve) => {

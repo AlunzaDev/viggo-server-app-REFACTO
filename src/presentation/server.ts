@@ -1,4 +1,5 @@
 import { OperationalInboxScheduler } from "./services/sync/operational-inbox.scheduler";
+import { OperationalInboxProcessor } from "../infrastructure/datasources/sync/operational-inbox.processor";
 import { HourlyTotalsScheduler } from "./services/statistics/hourly-totals.scheduler";
 import { buildDataRetentionJob, buildInstallationPresenceMonitor } from "./dependencies/system.dependencies";
 import { buildHourlyTotalsStore } from "./dependencies/repositories.dependencies";
@@ -43,7 +44,7 @@ export class Server {
   private readonly routes: Router;
   private httpServer?: HttpServer;
   private shuttingDown = false;
-  private readonly inbox = new OperationalInboxScheduler();
+  private readonly inbox = new OperationalInboxScheduler(new OperationalInboxProcessor());
   private readonly statistics = new HourlyTotalsScheduler(buildHourlyTotalsStore());
   private readonly installationPresence = buildInstallationPresenceMonitor();
   private readonly dataRetention = buildDataRetentionJob();

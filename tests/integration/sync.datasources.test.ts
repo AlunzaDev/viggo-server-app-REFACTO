@@ -141,7 +141,7 @@ describe("MobileOperationPostgresDatasource", () => {
       completedAt: Date.now(),
       updatedAt: Date.now(),
     });
-    expect(completed?.result?.ticket.uid).toBe("ticket-1");
+    expect(completed?.result?.ticket).toMatchObject({ uid: "ticket-1" });
     expect((await operations.findForCompletion(first.operationId, installationId))?.status).toBe("completed");
     expect((await operations.findLatestCompletedWithTicket(userId))?.operationId).toBe(first.operationId);
     expect((await operations.findCompletedTicketSource(userId, "ticket-1"))?.operationId).toBe(first.operationId);

@@ -6,7 +6,7 @@ import {
   getAllowedProjectIdsFromRequest,
   isSuperAdminRequest,
 } from "../../middlewares";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 import { buildPaginatedResponse, parsePaginationDateQuery } from "../../services/shared/pagination-query";
 import { PensionPassService } from "../../services/pension/pension-pass.service";
 import { envs } from "../../../config";

@@ -4,7 +4,7 @@ import type { ExternalOrderRepository, ExternalOrderStatus } from "../../../doma
 import type { ExternalPaymentService } from "../../services/payments/external-payment.service";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { AuthMiddleware } from "../../middlewares";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 import { buildPaginatedResponse, parsePaginationDateQuery } from "../../services/shared/pagination-query";
 import { buildExternalOrderRepository, buildExternalPaymentService } from "../../dependencies/external-payments.dependencies";
 

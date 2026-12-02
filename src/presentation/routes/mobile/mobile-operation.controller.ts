@@ -7,7 +7,7 @@ import {
   PensionPassAccessDto,
   TicketPaymentIntentDto,
 } from "../../../domain/dtos/mobile/mobile-operation.dto";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 import type { MobileOperationService, PaymentIntent } from "../../services/mobile/mobile-operation.service";
 
 type AuthenticatedRequest = Request & { uid?: string };

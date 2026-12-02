@@ -1,6 +1,6 @@
 import { parseRemoteSupportProvider } from "../../entities/parking/remote-support.entity";
 import { parseCapacity } from "../../entities/parking/capacity";
-import { DEFAULT_TIME_ZONE, isValidTimeZone } from "../../entities/parking/time-zone";
+import { isValidTimeZone } from "../../entities/parking/time-zone";
 
 export class UpdateProyectoDto {
     private static normalizeRemoteSupport(value: unknown) {

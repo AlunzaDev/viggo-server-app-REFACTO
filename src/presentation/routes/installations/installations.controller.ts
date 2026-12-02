@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { getAuthenticatedRequestUser } from "../../middlewares";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 import { InstallationsService } from "../../services/installations/installations.service";
 import type { InstallationsRepository } from "../../../domain/repositories/installations/installations.repository";
 

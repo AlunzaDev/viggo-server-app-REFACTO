@@ -8,7 +8,7 @@ import {
 import { UniqueConstraintError } from "../../../domain/errors/unique-constraint.error";
 import type { InstallationsRepository } from "../../../domain/repositories/installations/installations.repository";
 import { isOwnProject, type SyncRequest } from "../../middlewares/sync-auth.middleware";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 import type { MobileCommandService } from "../../services/sync/mobile-command.service";
 import type { SyncService } from "../../services/sync/sync.service";
 

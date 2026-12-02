@@ -4,7 +4,7 @@ import { isUserAppAccess } from "../../../domain/constants";
 import { CreatePermissionProfileDto } from "../../../domain/dtos/auth/create-permission-profile.dto";
 import { UpdatePermissionProfileDto } from "../../../domain/dtos/auth/update-permission-profile.dto";
 import { PermissionProfileService } from "../../services/auth/permission-profile.service";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 
 export class PermissionProfileController {
   constructor(private readonly service: PermissionProfileService) {}

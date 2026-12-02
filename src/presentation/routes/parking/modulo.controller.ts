@@ -5,7 +5,7 @@ import { CreateModuloSubmoduloDto, UpdateModuloSubmoduloDto } from "../../../dom
 import { UpdateModuloDto } from "../../../domain/dtos/parking/update-modulo.dto";
 import type { ModuloEntity, ModuloSubmodulo } from "../../../domain/entities/parking/modulo.entity";
 import { projectAccessFromRequest } from "../../middlewares";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 import type { ModuloCrudService } from "../../services/parking/modulo-crud.service";
 import { buildPaginatedResponse, paginateArray, parsePaginationDateQuery } from "../../services/shared/pagination-query";
 

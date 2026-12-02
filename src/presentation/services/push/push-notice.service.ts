@@ -40,14 +40,14 @@ export class PushNoticeService {
     const keys = (body.keys ?? {}) as Record<string, unknown>;
     const p256dh = typeof keys.p256dh === "string" ? keys.p256dh.trim() : "";
     const auth = typeof keys.auth === "string" ? keys.auth.trim() : "";
-    let url: URL | null = null;
+    let url: URL;
     try {
       url = new URL(endpoint);
     } catch {
-      url = null;
+      throw CustomError.badRequest("Suscripción inválida");
     }
     // Only an https push service URL and well-formed keys are stored.
-    if (!url || url.protocol !== "https:" || endpoint.length > MAX_ENDPOINT_LENGTH) throw CustomError.badRequest("Suscripción inválida");
+    if (url.protocol !== "https:" || endpoint.length > MAX_ENDPOINT_LENGTH) throw CustomError.badRequest("Suscripción inválida");
     for (const key of [p256dh, auth]) {
       if (!key || key.length > MAX_KEY_LENGTH || !BASE64URL.test(key)) throw CustomError.badRequest("Suscripción inválida");
     }

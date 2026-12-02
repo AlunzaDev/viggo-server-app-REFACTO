@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { projectAccessFromRequest } from "../../middlewares/auth.middleware";
-import { ErrorService } from "../../services/error.service";
+import { ErrorService } from "../../helpers/error.service";
 import type { HeartbeatOverviewService } from "../../services/heartbeat/heartbeat-overview.service";
 
 export class HeartbeatOverviewController {

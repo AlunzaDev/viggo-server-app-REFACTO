@@ -101,6 +101,6 @@ export class ProyectoService {
   }
 
   private ensureAccess(access: ProjectAccess, projectId: string) {
-    if (!canAccessProject(access, projectId)) throw CustomError.forbidden("Forbidden");
+    if (!canAccessProject(access, projectId)) throw CustomError.forbidden("Acceso denegado");
   }
 }

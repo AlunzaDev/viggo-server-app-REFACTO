@@ -186,7 +186,7 @@ export class UsuarioEntity {
     }
 
     if (!isUsuarioRol(rol)) {
-      throw CustomError.badRequest("Invalid rol");
+      throw CustomError.badRequest("Rol inválido");
     }
 
     const normalizedAllowedApps = normalizeUserApps(allowedApps);

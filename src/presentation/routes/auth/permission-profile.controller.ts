@@ -5,6 +5,7 @@ import { CreatePermissionProfileDto } from "../../../domain/dtos/auth/create-per
 import { UpdatePermissionProfileDto } from "../../../domain/dtos/auth/update-permission-profile.dto";
 import { PermissionProfileService } from "../../../application/services/auth/permission-profile.service";
 import { ErrorService } from "../../helpers/error.service";
+import { CustomError } from "../../../domain/errors/custom.error";
 
 export class PermissionProfileController {
   constructor(private readonly service: PermissionProfileService) {}
@@ -14,9 +15,7 @@ export class PermissionProfileController {
       const [error, dto] = CreatePermissionProfileDto.create(req.body);
 
       if (error || !dto) {
-        return res.status(400).json({
-          error: error ?? "No se pudo crear el perfil de permisos",
-        });
+        throw CustomError.badRequest(error ?? "No se pudo crear el perfil de permisos", undefined, "VALIDATION_ERROR");
       }
 
       const profile = await this.service.createProfile(dto);
@@ -34,9 +33,7 @@ export class PermissionProfileController {
       const app = req.query.app;
 
       if (app !== undefined && !isUserAppAccess(app)) {
-        return res.status(400).json({
-          error: "'app' no es una aplicación válida",
-        });
+        throw CustomError.badRequest("'app' no es una aplicación válida");
       }
 
       const profiles = await this.service.getProfiles(app);
@@ -66,9 +63,7 @@ export class PermissionProfileController {
       const [error, dto] = UpdatePermissionProfileDto.create(req.body);
 
       if (error || !dto) {
-        return res.status(400).json({
-          error: error ?? "No se pudo actualizar el perfil de permisos",
-        });
+        throw CustomError.badRequest(error ?? "No se pudo actualizar el perfil de permisos", undefined, "VALIDATION_ERROR");
       }
 
       const profile = await this.service.updateProfile(

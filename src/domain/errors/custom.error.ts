@@ -73,7 +73,7 @@ export class CustomError extends Error {
                 return CustomError.unauthorized(
                     "El token no es válido",
                     undefined,
-                    "INVALID_TOKEN",
+                    "UNAUTHORIZED",
                 );
             }
         }

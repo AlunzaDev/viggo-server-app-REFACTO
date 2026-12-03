@@ -53,7 +53,7 @@ Ejemplo: inicio de sesión por correo.
 4. `infrastructure/repositories/auth/auth.repository.impl.ts` implementa `domain/repositories/auth/auth.repository.ts` y delega en el datasource.
 5. `infrastructure/datasources/auth/auth.datasource.postgres.ts` implementa `domain/datasources/auth/auth.datasource.ts` y accede a PostgreSQL. El controlador responde con el resultado del servicio.
 
-Los errores de negocio se expresan con `CustomError`. `ErrorService.handleApiError` los traduce al código HTTP y al formato común `{ error, code, details }`. Un error inesperado responde 500 sin detalles internos. Si el servicio necesita distinguir respuestas exitosas (200 frente a 202), devuelve ese dato; el controlador no lo decide.
+Los errores de negocio se expresan con `CustomError`. `ErrorService.handleApiError` los traduce al código HTTP y al formato común de `@alunzadev/viggo-contracts/api`: `{ ok: false, message, code, statusCode, details }`, más `error` (copia de `message`) mientras la app Flutter y la expendedora migran. Ningún controller ni middleware arma un error a mano; los errores que escapan de una ruta `/api` los atrapa `errorHandlerMiddleware`, y una ruta `/api` inexistente responde 404 `NOT_FOUND`. Los datos extra de un caso especial van en `details`. Un error inesperado responde 500 con un mensaje genérico, sin detalles, y el error original solo va al log. Si el servicio necesita distinguir respuestas exitosas (200 frente a 202), devuelve ese dato; el controlador no lo decide.
 
 ## Dónde va cada archivo
 

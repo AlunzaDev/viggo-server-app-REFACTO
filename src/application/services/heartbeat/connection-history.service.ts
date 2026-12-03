@@ -29,7 +29,7 @@ export class ConnectionHistoryService {
   }
 
   private filters(query: ConnectionHistoryQueryDto, access: ProjectAccess): ConnectionHistoryFilters {
-    if (query.proyectoId && !canAccessProject(access, query.proyectoId)) throw CustomError.forbidden("Forbidden");
+    if (query.proyectoId && !canAccessProject(access, query.proyectoId)) throw CustomError.forbidden("Acceso denegado");
     return {
       projectIds: access.all ? null : access.allowed,
       proyectoId: query.proyectoId,

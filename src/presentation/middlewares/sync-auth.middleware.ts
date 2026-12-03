@@ -1,4 +1,6 @@
 import { NextFunction, Request, Response } from "express";
+import { ErrorService } from "../helpers/error.service";
+import { GENERIC_ERROR_CODES } from "@alunzadev/viggo-contracts/api";
 import { createHash } from "node:crypto";
 import type { LinkTokenProject } from "../../domain/datasources/sync/sync.datasource";
 import type { InstallationsRepository } from "../../domain/repositories/installations/installations.repository";
@@ -39,14 +41,14 @@ const sha256 = (value: string) => createHash("sha256").update(value).digest("hex
  */
 export const requireInstallationAuth = async (req: Request, res: Response, next: NextFunction) => {
   const { token, installationId } = credentials(req);
-  if (!token) return res.status(401).json({ error: "Invalid installation token" });
-  if (!installationId) return res.status(400).json({ error: "X-Viggo-Installation-Id es requerido" });
+  if (!token) return ErrorService.send(res, 401, "Token de instalación inválido", GENERIC_ERROR_CODES.UNAUTHORIZED);
+  if (!installationId) return ErrorService.send(res, 400, "X-Viggo-Installation-Id es requerido", GENERIC_ERROR_CODES.BAD_REQUEST);
 
   try {
     installations ??= buildInstallationsRepository();
     const syncTokenHash = sha256(token);
     const installation = await installations.authenticateSyncToken(installationId, syncTokenHash);
-    if (!installation) return res.status(401).json({ error: "Invalid installation token" });
+    if (!installation) return ErrorService.send(res, 401, "Token de instalación inválido", GENERIC_ERROR_CODES.UNAUTHORIZED);
 
     (req as SyncRequest).installationId = installation.installationId;
     (req as SyncRequest).proyectoId = installation.proyectoId;
@@ -65,13 +67,13 @@ export const requireInstallationAuth = async (req: Request, res: Response, next:
  */
 export const requireLinkTokenAuth = async (req: Request, res: Response, next: NextFunction) => {
   const { token, installationId } = credentials(req);
-  if (!token) return res.status(401).json({ error: "Token de vinculacion requerido" });
-  if (!installationId) return res.status(400).json({ error: "X-Viggo-Installation-Id es requerido" });
+  if (!token) return ErrorService.send(res, 401, "Token de vinculacion requerido", GENERIC_ERROR_CODES.UNAUTHORIZED);
+  if (!installationId) return ErrorService.send(res, 400, "X-Viggo-Installation-Id es requerido", GENERIC_ERROR_CODES.BAD_REQUEST);
 
   try {
     sync ??= buildSyncRepository();
     const project = await sync.findProjectByLinkToken(token);
-    if (!project) return res.status(401).json({ error: "Token de vinculacion invalido" });
+    if (!project) return ErrorService.send(res, 401, "Token de vinculacion invalido", GENERIC_ERROR_CODES.UNAUTHORIZED);
 
     (req as SyncRequest).installationId = installationId;
     (req as SyncRequest).proyectoId = project.id;

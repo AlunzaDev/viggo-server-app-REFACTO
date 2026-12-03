@@ -6,7 +6,7 @@ import type { PushNoticeService } from "../../../application/services/push/push-
 
 const userId = (req: Request) => {
   const id = getAuthenticatedRequestUser(req)?.id;
-  if (!id) throw CustomError.unauthorized("Unauthorized");
+  if (!id) throw CustomError.unauthorized("No autorizado");
   return String(id);
 };
 

@@ -177,7 +177,7 @@ export class ProyectoEntity {
             .filter((item) => Number.isFinite(item[0]) && Number.isFinite(item[1]));
 
         if (!points.length) {
-            throw CustomError.badRequest("Invalid coordinates");
+            throw CustomError.badRequest("Coordenadas inválidas");
         }
 
         return points;

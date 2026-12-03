@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { CreatePensionDto } from "../../../domain/dtos/pension/create-pension.dto";
 import { UpdatePensionDto } from "../../../domain/dtos/pension/update-pension.dto";
 import { ErrorService } from "../../helpers/error.service";
+import { CustomError } from "../../../domain/errors/custom.error";
 import {
   canAccessProjectFromRequest,
   getAllowedProjectIdsFromRequest,
@@ -41,9 +42,9 @@ export class PensionController {
   createPension = async (req: Request, res: Response) => {
     try {
       const [error, createPensionDto] = CreatePensionDto.create(req.body);
-      if (error) return res.status(400).json({ error });
+      if (error) throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
       if (!canAccessProjectFromRequest(req, createPensionDto!.proyecto)) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
 
       const pension = await this.pensionService.createPension(createPensionDto!);
@@ -57,7 +58,7 @@ export class PensionController {
     try {
       const estado = parseBooleanQuery(req.query.estado);
       if (estado === null) {
-        return res.status(400).json({ error: "'estado' debe ser boolean" });
+        throw CustomError.badRequest("'estado' debe ser boolean");
       }
 
       const proyecto =
@@ -116,7 +117,7 @@ export class PensionController {
       const id = String(req.params.id);
       const pension = await this.pensionService.getPensionById(id);
       if (!canAccessProjectFromRequest(req, pension.proyecto)) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
       return res.status(200).json({ pension });
     } catch (error) {
@@ -128,7 +129,7 @@ export class PensionController {
     try {
       const proyectoId = String(req.params.proyectoId);
       if (!canAccessProjectFromRequest(req, proyectoId)) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
       const pensiones =
         await this.pensionService.getPensionesByProyecto(proyectoId);
@@ -143,15 +144,15 @@ export class PensionController {
       const id = String(req.params.id);
       const currentPension = await this.pensionService.getPensionById(id);
       if (!canAccessProjectFromRequest(req, currentPension.proyecto)) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
       const [error, updatePensionDto] = UpdatePensionDto.create(req.body);
-      if (error) return res.status(400).json({ error });
+      if (error) throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
       if (
         updatePensionDto?.proyecto &&
         !canAccessProjectFromRequest(req, updatePensionDto.proyecto)
       ) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
 
       const pension = await this.pensionService.updatePension(id, updatePensionDto!);
@@ -166,12 +167,12 @@ export class PensionController {
       const id = String(req.params.id);
       const currentPension = await this.pensionService.getPensionById(id);
       if (!canAccessProjectFromRequest(req, currentPension.proyecto)) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
       const { estado } = req.body as { estado?: unknown };
 
       if (typeof estado !== "boolean") {
-        return res.status(400).json({ error: "'estado' debe ser boolean" });
+        throw CustomError.badRequest("'estado' debe ser boolean");
       }
 
       const pension = await this.pensionService.updatePensionStatus(id, estado);
@@ -186,7 +187,7 @@ export class PensionController {
       const id = String(req.params.id);
       const currentPension = await this.pensionService.getPensionById(id);
       if (!canAccessProjectFromRequest(req, currentPension.proyecto)) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
       const uid = String((req as AuthenticatedRequest).uid ?? "");
       const reason = String(req.body?.reason ?? "Cancelacion administrativa").trim();

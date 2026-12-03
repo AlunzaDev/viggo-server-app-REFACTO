@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { getAuthenticatedRequestUser } from "../../middlewares";
 import { ErrorService } from "../../helpers/error.service";
+import { CustomError } from "../../../domain/errors/custom.error";
 import { InstallationsService } from "../../../application/services/installations/installations.service";
 import type { InstallationsRepository } from "../../../domain/repositories/installations/installations.repository";
 
@@ -37,7 +38,7 @@ export class InstallationsController {
       const installationId = String(req.params.installationId ?? "").trim();
       const now = Date.now();
       const request = await this.installations.findByInstallationId(installationId);
-      if (!request) return res.status(404).json({ error: "Instalacion no encontrada" });
+      if (!request) throw CustomError.notFound("Instalacion no encontrada");
       const lastCommandPollAt = Number(request.lastCommandPollAt ?? 0);
       return res.status(200).json({
         installationId: request.installationId,
@@ -68,9 +69,9 @@ export class InstallationsController {
         userName: getReviewerName(user),
         note,
       });
-      if (!request) return res.status(404).json({ error: "Solicitud no encontrada" });
+      if (!request) throw CustomError.notFound("Solicitud no encontrada");
       if ("missingProject" in request) {
-        return res.status(404).json({ error: "Proyecto no encontrado" });
+        throw CustomError.notFound("Proyecto no encontrado");
       }
       return res.status(200).json({ request });
     } catch (error) {
@@ -84,7 +85,7 @@ export class InstallationsController {
       const note = String(req.body?.note ?? "").trim();
       const user = getAuthenticatedRequestUser(req);
 
-      if (!note) return res.status(400).json({ error: "La nota es obligatoria para rechazar" });
+      if (!note) throw CustomError.badRequest("La nota es obligatoria para rechazar");
 
       const request = await this.service.rejectRequest({
         requestId,
@@ -93,7 +94,7 @@ export class InstallationsController {
         note,
       });
 
-      if (!request) return res.status(404).json({ error: "Solicitud no encontrada" });
+      if (!request) throw CustomError.notFound("Solicitud no encontrada");
       return res.status(200).json({ request });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -104,7 +105,7 @@ export class InstallationsController {
   requestTokenRotation = async (req: Request, res: Response) => {
     try {
       const request = await this.service.requestTokenRotation(String(req.params.id ?? "").trim());
-      if (!request) return res.status(404).json({ error: "Instalacion aprobada no encontrada" });
+      if (!request) throw CustomError.notFound("Instalacion aprobada no encontrada");
       return res.status(202).json({ request });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -124,7 +125,7 @@ export class InstallationsController {
         note,
       });
 
-      if (!request) return res.status(404).json({ error: "Solicitud no encontrada" });
+      if (!request) throw CustomError.notFound("Solicitud no encontrada");
       return res.status(200).json({ request });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -144,7 +145,7 @@ export class InstallationsController {
         note,
       });
 
-      if (!request) return res.status(404).json({ error: "Solicitud no encontrada" });
+      if (!request) throw CustomError.notFound("Solicitud no encontrada");
       return res.status(200).json({ request });
     } catch (error) {
       return ErrorService.handleApiError(error, res);

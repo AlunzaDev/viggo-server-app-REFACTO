@@ -25,7 +25,7 @@
     "smoke:postgres-clients": "node scripts/smoke-postgres-clients.mjs --clients"
   },
   "dependencies": {
-    "@alunzadev/viggo-contracts": "^0.2.0",
+    "@alunzadev/viggo-contracts": "^0.3.0",
     "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
     "@types/cors": "^2.8.19",

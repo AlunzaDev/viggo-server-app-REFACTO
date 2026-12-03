@@ -1,5 +1,7 @@
 import { Request, Response } from "express";
 import { ErrorService } from "../../helpers/error.service";
+import { parseApiError } from "@alunzadev/viggo-contracts/api";
+import { PAYLOAD_TOO_LARGE, TOO_MANY_REQUESTS } from "../../../domain/errors/http-error-codes";
 import { LocalProjectsService } from "../../../application/services/local-projects/local-projects.service";
 
 type LocalProjectAuthRequest = Request & {
@@ -11,13 +13,22 @@ type LocalProjectAuthRequest = Request & {
   };
 };
 
+const localErrorCode = (status: number): string => {
+  if (status === 413) return PAYLOAD_TOO_LARGE;
+  if (status === 429) return TOO_MANY_REQUESTS;
+  return parseApiError({}, status).code;
+};
+
+const localErrorMessage = (error: unknown): string =>
+  typeof error === "string" ? error : parseApiError(error, 503).message;
+
 export class LocalProjectsController {
   constructor(private readonly service: LocalProjectsService) {}
 
   getSnapshot = async (req: Request, res: Response) => {
     try {
       const projectId = String(req.params.projectId ?? "").trim();
-      if (!projectId) return res.status(400).json({ error: "projectId es requerido" });
+      if (!projectId) return ErrorService.send(res, 400, "projectId es requerido", "BAD_REQUEST");
 
       const result = await this.service.getSnapshot({
         projectId,
@@ -26,15 +37,15 @@ export class LocalProjectsController {
       });
 
       if (result.status === "missing-project") {
-        return res.status(404).json({ error: "Proyecto no encontrado" });
+        return ErrorService.send(res, 404, "Proyecto no encontrado", "NOT_FOUND");
       }
       if (result.status === "missing-local-url") {
-        return res.status(409).json({ error: "El proyecto no tiene localApiBaseUrl configurado" });
+        return ErrorService.send(res, 409, "El proyecto no tiene localApiBaseUrl configurado", "CONFLICT");
       }
       if (result.status === "local-error") {
-        return res.status(result.localStatus).json({
-          error: result.error,
+        return ErrorService.send(res, result.localStatus, localErrorMessage(result.error), localErrorCode(result.localStatus), {
           localStatus: result.localStatus,
+          ...(typeof result.error === "string" ? {} : { localError: result.error }),
         });
       }
 
@@ -53,12 +64,12 @@ export class LocalProjectsController {
   getHeartbeat = async (req: Request, res: Response) => {
     try {
       const projectId = String(req.params.projectId ?? "").trim();
-      if (!projectId) return res.status(400).json({ error: "projectId es requerido" });
+      if (!projectId) return ErrorService.send(res, 400, "projectId es requerido", "BAD_REQUEST");
 
       const result = await this.service.getHeartbeat(projectId);
 
       if (result.status === "missing-project") {
-        return res.status(404).json({ error: "Proyecto no encontrado" });
+        return ErrorService.send(res, 404, "Proyecto no encontrado", "NOT_FOUND");
       }
 
       if (result.status === "ok") {
@@ -78,10 +89,11 @@ export class LocalProjectsController {
         });
       }
 
-      return res.status(statusCode).json({
+      const liveError = result.error ?? "No se pudo consultar el estado en vivo";
+      return ErrorService.send(res, statusCode, localErrorMessage(liveError), localErrorCode(statusCode), {
         mode: "unavailable",
         snapshot: null,
-        liveError: result.error ?? "No se pudo consultar el estado en vivo",
+        liveError,
       });
     } catch (_error) {
       return ErrorService.handleApiError(
@@ -107,8 +119,8 @@ export class LocalProjectsController {
     try {
       const projectId = String(req.params.projectId ?? "").trim();
       const moduleId = String(req.params.moduleId ?? "").trim();
-      if (!projectId) return res.status(400).json({ error: "projectId es requerido" });
-      if (!moduleId) return res.status(400).json({ error: "moduleId es requerido" });
+      if (!projectId) return ErrorService.send(res, 400, "projectId es requerido", "BAD_REQUEST");
+      if (!moduleId) return ErrorService.send(res, 400, "moduleId es requerido", "BAD_REQUEST");
 
       const authReq = req as LocalProjectAuthRequest;
       const userName = [
@@ -156,15 +168,15 @@ export class LocalProjectsController {
             });
 
       if (result.status === "missing-project") {
-        return res.status(404).json({ error: "Proyecto no encontrado" });
+        return ErrorService.send(res, 404, "Proyecto no encontrado", "NOT_FOUND");
       }
       if (result.status === "missing-local-url") {
-        return res.status(409).json({ error: "El proyecto no tiene localApiBaseUrl configurado" });
+        return ErrorService.send(res, 409, "El proyecto no tiene localApiBaseUrl configurado", "CONFLICT");
       }
       if (result.status === "local-error") {
-        return res.status(result.localStatus).json({
-          error: result.error,
+        return ErrorService.send(res, result.localStatus, localErrorMessage(result.error), localErrorCode(result.localStatus), {
           localStatus: result.localStatus,
+          ...(typeof result.error === "string" ? {} : { localError: result.error }),
         });
       }
 

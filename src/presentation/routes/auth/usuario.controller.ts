@@ -101,9 +101,7 @@ export class UsuarioController {
       const [error, createUsuarioDto] = CreateUsuarioDto.create(body);
 
       if (error || !createUsuarioDto) {
-        return res.status(400).json({
-          error: error ?? "No se pudo crear el usuario",
-        });
+        return ErrorService.send(res, 400, error ?? "No se pudo crear el usuario", "VALIDATION_ERROR");
       }
 
       const usuario = await this.usuarioService.createUsuario(createUsuarioDto);
@@ -165,9 +163,7 @@ export class UsuarioController {
       const [error, updateUsuarioDto] = UpdateUsuarioDto.create(body);
 
       if (error || !updateUsuarioDto) {
-        return res.status(400).json({
-          error: error ?? "No se pudo actualizar el usuario",
-        });
+        return ErrorService.send(res, 400, error ?? "No se pudo actualizar el usuario", "VALIDATION_ERROR");
       }
 
       const usuario = await this.usuarioService.updateUsuario(
@@ -195,9 +191,7 @@ export class UsuarioController {
       };
 
       if (typeof estado !== "boolean") {
-        return res.status(400).json({
-          error: "'estado' debe ser boolean",
-        });
+        return ErrorService.send(res, 400, "'estado' debe ser boolean", "BAD_REQUEST");
       }
 
       const usuario = await this.usuarioService.updateUsuarioStatus(id, estado);

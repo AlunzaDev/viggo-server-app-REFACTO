@@ -8,6 +8,7 @@ import {
   TicketPaymentIntentDto,
 } from "../../../domain/dtos/mobile/mobile-operation.dto";
 import { ErrorService } from "../../helpers/error.service";
+import { CustomError } from "../../../domain/errors/custom.error";
 import type { MobileOperationService, PaymentIntent } from "../../../application/services/mobile/mobile-operation.service";
 
 type AuthenticatedRequest = Request & { uid?: string };
@@ -24,7 +25,7 @@ export class MobileOperationController {
   createTicket = async (req: Request, res: Response) => {
     try {
       const [error, dto] = CreateMobileTicketDto.create(req.header("Idempotency-Key"), req.body);
-      if (error || !dto) return res.status(400).json({ error });
+      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
       const { operation, replayed } = await this.mobile.createTicket(userIdOf(req), dto);
       return res.status(replayed && operation.status === "completed" ? 200 : 202).json({ operation });
     } catch (error) {
@@ -35,7 +36,7 @@ export class MobileOperationController {
   accessWithPensionPass = async (req: Request, res: Response) => {
     try {
       const [error, dto] = PensionPassAccessDto.create(req.header("Idempotency-Key"), req.params.id, req.body);
-      if (error || !dto) return res.status(400).json({ error });
+      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
       return this.pensionAccessResponse(res, await this.mobile.accessWithPensionPass(userIdOf(req), dto));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -54,9 +55,9 @@ export class MobileOperationController {
     }
     if (operation.status === "failed") {
       // OPERATIVO's answer: anti-passback, schedule, expired pass...
-      return res.status(409).json({ operation, error: operation.error || "No se pudo abrir la pluma", code: "PENSION_ACCESS_REJECTED" });
+      return ErrorService.send(res, 409, operation.error || "No se pudo abrir la pluma", "PENSION_ACCESS_REJECTED", { operation });
     }
-    return res.status(503).json({ operation, error: "El estacionamiento no respondio; no se abrio la pluma", code: "PARKING_OFFLINE" });
+    return ErrorService.send(res, 503, "El estacionamiento no respondio; no se abrio la pluma", "PARKING_OFFLINE", { operation });
   }
 
   getOperation = async (req: Request, res: Response) => {
@@ -104,13 +105,13 @@ export class MobileOperationController {
   exitTicket = async (req: Request, res: Response) => {
     try {
       const [error, dto] = ExitMobileTicketDto.create(req.header("Idempotency-Key"), req.body);
-      if (error || !dto) return res.status(400).json({ error });
+      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
       const operation = await this.mobile.exitTicket(userIdOf(req), dto);
-      return res.status(operation.status === "completed" ? 200 : 503).json({
-        operation,
-        ticket: operation.result?.ticket,
-        error: operation.status === "failed" ? operation.error : undefined,
-      });
+      if (operation.status !== "completed") {
+        const message = (operation.status === "failed" ? operation.error : undefined) ?? "No se pudo completar la salida del ticket";
+        return ErrorService.send(res, 503, message, "SERVICE_UNAVAILABLE", { operation, ticket: operation.result?.ticket });
+      }
+      return res.status(200).json({ operation, ticket: operation.result?.ticket });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }
@@ -119,7 +120,7 @@ export class MobileOperationController {
   createTicketPaymentIntent = async (req: Request, res: Response) => {
     try {
       const [error, dto] = TicketPaymentIntentDto.create(req.header("Idempotency-Key"), req.params.ticketId);
-      if (error || !dto) return res.status(400).json({ error });
+      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
       const { intent, created } = await this.mobile.createTicketPaymentIntent(userIdOf(req), dto);
       return res.status(created ? 201 : 200).json({ paymentIntent: serializeIntent(intent) });
     } catch (error) {

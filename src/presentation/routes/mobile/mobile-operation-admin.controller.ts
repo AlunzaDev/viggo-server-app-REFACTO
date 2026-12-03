@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { MOBILE_OPERATION_STATUSES } from "../../../domain/datasources/mobile/mobile-operation.datasource";
 import type { MobileOperationRepository } from "../../../domain/repositories/mobile/mobile-operation.repository";
 import { ErrorService } from "../../helpers/error.service";
+import { CustomError } from "../../../domain/errors/custom.error";
 import { OperationalIncidentService } from "../../../application/services/incidents/operational-incident.service";
 
 const validStatuses = new Set<string>(MOBILE_OPERATION_STATUSES);
@@ -18,7 +19,7 @@ export class MobileOperationAdminController {
       const proyectoId = String(req.query.proyectoId ?? "").trim();
       const installationId = String(req.query.installationId ?? "").trim();
       if (status && !validStatuses.has(status)) {
-        return res.status(400).json({ error: "status invalido" });
+        throw CustomError.badRequest("status invalido");
       }
       const { total, operations } = await this.operations.list(
         { status, type, proyectoId, installationId },
@@ -60,7 +61,7 @@ export class MobileOperationAdminController {
       const operationId = String(req.params.operationId ?? "").trim();
       const operation = await this.operations.reactivate(operationId, Date.now());
       if (!operation) {
-        return res.status(404).json({ error: "Operacion no encontrada o no reactivable" });
+        throw CustomError.notFound("Operacion no encontrada o no reactivable");
       }
       await OperationalIncidentService.resolve(`mobile-operation-dead-letter:${operation.operationId}`);
       return res.status(200).json({ operation });

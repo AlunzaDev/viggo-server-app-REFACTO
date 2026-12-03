@@ -59,7 +59,7 @@ describe("/api/modulos", () => {
     const created = await call("POST", "/", modulo(projects.own, { ip: "10.0.0.7", descripcion: "Pluma norte" }));
     expect(created).toMatchObject({ status: 201, body: { modulo: { proyecto: projects.own, tipo: "ENTRADA", estado: true, ip: "10.0.0.7" } } });
     expect(Object.keys(created.body.modulo)).toContain("submodulos");
-    expect(await call("POST", "/", modulo(projects.other))).toMatchObject({ status: 403, body: { error: "Forbidden" } });
+    expect(await call("POST", "/", modulo(projects.other))).toMatchObject({ status: 403, body: { error: "Acceso denegado" } });
     expect(await call("POST", "/", { ...modulo(projects.own), nombre: "" })).toMatchObject({ status: 400, body: { error: "'nombre' es requerido" } });
   });
 

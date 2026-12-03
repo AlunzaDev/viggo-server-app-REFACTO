@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { ErrorService } from "../../helpers/error.service";
+import { CustomError } from "../../../domain/errors/custom.error";
 import { PaymentHistoryService } from "../../../application/services/payments/payment-history.service";
 
 type AuthenticatedRequest = Request & { uid?: string };
@@ -10,7 +11,7 @@ export class PaymentHistoryController {
   getHistory = async (req: Request, res: Response) => {
     try {
       const userId = (req as AuthenticatedRequest).uid;
-      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      if (!userId) throw CustomError.unauthorized("No autorizado");
 
       const response = await this.paymentHistoryService.getHistory(
         userId,
@@ -26,7 +27,7 @@ export class PaymentHistoryController {
   getPaymentDetail = async (req: Request, res: Response) => {
     try {
       const userId = (req as AuthenticatedRequest).uid;
-      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      if (!userId) throw CustomError.unauthorized("No autorizado");
 
       const payment = await this.paymentHistoryService.getPaymentDetail(
         userId,

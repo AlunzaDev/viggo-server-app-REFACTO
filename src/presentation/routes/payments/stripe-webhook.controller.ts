@@ -5,6 +5,7 @@ import { Request, Response } from "express";
 import { envs } from "../../../config";
 import { StripePlugin } from "../../../config/plugins/stripe.plugin";
 import { CustomError } from "../../../domain/errors/custom.error";
+import { ErrorService } from "../../helpers/error.service";
 import type { MobileOperationRepository } from "../../../domain/repositories/mobile/mobile-operation.repository";
 import type { PaymentRepository } from "../../../domain/repositories/payments/payment.repository";
 
@@ -19,7 +20,7 @@ export class StripeWebhookController {
     try {
       const signature = req.header("stripe-signature");
       if (!signature || !envs.STRIPE_WEBHOOK_SECRET) {
-        return res.status(400).json({ error: "Webhook no configurado" });
+        return ErrorService.send(res, 400, "Webhook no configurado", "BAD_REQUEST");
       }
       const event = StripePlugin.client.webhooks.constructEvent(
         req.body,
@@ -31,7 +32,7 @@ export class StripeWebhookController {
       }
       const intent = event.data.object;
       if (intent.metadata.type === "external") {
-        if (!this.externalPayments) throw new Error("External payments handler unavailable");
+        if (!this.externalPayments) throw new Error("Manejador de pagos externos no disponible");
         try {
           await this.externalPayments.acceptSucceeded(externalIntent(intent));
         } catch (error) {
@@ -82,9 +83,13 @@ export class StripeWebhookController {
       }
       return res.status(200).json({ received: true });
     } catch (error) {
-      return res.status(400).json({
-        error: error instanceof Error ? error.message : "Webhook invalido",
-      });
+      const message = error instanceof Error ? error.message : "Webhook invalido";
+      const invalidSignature = error instanceof Error && "type" in error && error.type === "StripeSignatureVerificationError";
+      if (invalidSignature) return ErrorService.send(res, 400, "Firma del webhook inválida", "BAD_REQUEST");
+      if (message === "SECRET_STRIPE_KEY is required to use StripePlugin.") {
+        return ErrorService.send(res, 400, "Falta la clave secreta de Stripe", "BAD_REQUEST");
+      }
+      return ErrorService.send(res, 400, message, "BAD_REQUEST");
     }
   };
 }

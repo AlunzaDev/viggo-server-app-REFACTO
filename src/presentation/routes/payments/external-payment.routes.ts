@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { buildExternalPaymentService } from "../../dependencies/external-payments.dependencies";
 import type { ExternalPaymentService } from "../../../application/services/payments/external-payment.service";
 import { ErrorService } from "../../helpers/error.service";
+import { CustomError } from "../../../domain/errors/custom.error";
 
 /** Parent router must require authentication and OPERATIVE_MOBILE. */
 export const externalPaymentRoutes = (service: ExternalPaymentService = buildExternalPaymentService()) => {
@@ -10,7 +11,7 @@ export const externalPaymentRoutes = (service: ExternalPaymentService = buildExt
     async (req: Request, res: Response) => {
       try {
         const userId = (req as Request & { uid?: string }).uid;
-        if (!userId) return res.status(401).json({ error: "Unauthorized" });
+        if (!userId) throw CustomError.unauthorized("No autorizado");
         return res.status(status).json(await action(req, userId));
       } catch (error) { return ErrorService.handleApiError(error, res); }
     };

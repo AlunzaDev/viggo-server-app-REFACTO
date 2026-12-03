@@ -43,7 +43,7 @@ export class StatisticsController {
   private async parse(req: Request, res: Response) {
     const [error, parsed] = parseStatisticsQuery(req.query as Record<string, unknown>);
     if (error || !parsed) {
-      res.status(400).json({ error });
+      ErrorService.send(res, 400, error ?? "Datos inválidos", "VALIDATION_ERROR");
       return null;
     }
     const { proyectosPedidos, ...query } = parsed;

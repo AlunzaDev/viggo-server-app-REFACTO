@@ -1,4 +1,6 @@
 import { NextFunction, Request, Response } from "express";
+import { ErrorService } from "../helpers/error.service";
+import { TOO_MANY_REQUESTS } from "../../domain/errors/http-error-codes";
 
 interface RateLimitOptions {
   windowMs: number;
@@ -70,7 +72,7 @@ const clientIp = (req: Request) => req.ip || req.socket.remoteAddress || "unknow
 
 const tooManyRequests = (res: Response, retryAfterSeconds: number, message: string) => {
   res.setHeader("Retry-After", String(retryAfterSeconds));
-  return res.status(429).json({ error: message });
+  return ErrorService.send(res, 429, message, TOO_MANY_REQUESTS);
 };
 
 /** Limits every request to a route per client address. */

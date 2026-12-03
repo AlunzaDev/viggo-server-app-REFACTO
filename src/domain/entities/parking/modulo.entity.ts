@@ -166,7 +166,7 @@ export class ModuloEntity {
     if (!id) throw CustomError.badRequest("Missing id");
     if (!object.nombre) throw CustomError.badRequest("Missing nombre");
     if (!object.proyecto) throw CustomError.badRequest("Missing proyecto");
-    if (!tipo) throw CustomError.badRequest("Invalid tipo");
+    if (!tipo) throw CustomError.badRequest("Tipo inválido");
     if (!object.identificador)
       throw CustomError.badRequest("Missing identificador");
 

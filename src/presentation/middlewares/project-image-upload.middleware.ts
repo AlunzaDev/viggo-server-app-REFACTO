@@ -3,6 +3,8 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import multer from "multer";
 import { NextFunction, Request, Response } from "express";
+import { ErrorService } from "../helpers/error.service";
+import { GENERIC_ERROR_CODES } from "@alunzadev/viggo-contracts/api";
 
 const PROJECT_UPLOADS_DIRECTORY = path.join(
   process.cwd(),
@@ -53,6 +55,11 @@ const handleUploadResult =
         return;
       }
 
+      if (error instanceof multer.MulterError && error.code !== "LIMIT_FILE_SIZE") {
+        ErrorService.handleApiError(error, res);
+        return;
+      }
+
       const message =
         error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE"
           ? "La imagen debe pesar menos de 1.5 MB"
@@ -60,7 +67,7 @@ const handleUploadResult =
             ? error.message
             : "No se pudo subir la imagen del proyecto";
 
-      res.status(400).json({ error: message });
+      ErrorService.send(res, 400, message, GENERIC_ERROR_CODES.BAD_REQUEST);
     });
   };
 

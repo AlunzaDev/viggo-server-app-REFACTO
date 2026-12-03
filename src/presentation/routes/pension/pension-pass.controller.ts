@@ -31,10 +31,10 @@ export class PensionPassController {
   createPensionPass = async (req: Request, res: Response) => {
     try {
       const [error, dto] = CreatePensionPassDto.create(req.body);
-      if (error || !dto) return res.status(400).json({ error });
+      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
       const projectId = await this.service.getProyectoIdByPensionId(dto.pension);
       if (!canAccessProjectFromRequest(req, projectId)) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
       const pensionPass = await this.service.createPensionPass({
         ...dto,
@@ -69,7 +69,7 @@ export class PensionPassController {
       const id = String(req.params.id);
       const projectId = await this.service.getProyectoIdByPensionPassId(id);
       if (!canAccessProjectFromRequest(req, projectId)) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
       return res.status(200).json({ pensionPass: await this.service.getPensionPassById(id) });
     } catch (error) {
@@ -82,7 +82,7 @@ export class PensionPassController {
       const pensionId = String(req.params.pensionId);
       const projectId = await this.service.getProyectoIdByPensionId(pensionId);
       if (!canAccessProjectFromRequest(req, projectId)) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
       return res.status(200).json({
         pensionPasses: await this.service.getPensionPassesByPension(pensionId),
@@ -106,7 +106,7 @@ export class PensionPassController {
   getMyPensionPasses = async (req: Request, res: Response) => {
     try {
       const uid = (req as AuthenticatedRequest).uid;
-      if (!uid) return res.status(401).json({ error: "Unauthorized" });
+      if (!uid) throw CustomError.unauthorized("No autorizado");
       return res.status(200).json({
         pensionPasses: await this.service.getPensionPassesByUsuario(uid),
       });
@@ -118,10 +118,10 @@ export class PensionPassController {
   precontractPensionPass = async (req: Request, res: Response) => {
     try {
       const uid = (req as AuthenticatedRequest).uid;
-      if (!uid) return res.status(401).json({ error: "Unauthorized" });
+      if (!uid) throw CustomError.unauthorized("No autorizado");
       const pensionId = String((req.body as { pensionId?: unknown }).pensionId ?? "");
       const contractMonths = Number((req.body as { contractMonths?: unknown }).contractMonths ?? 1);
-      if (!pensionId) return res.status(400).json({ error: "'pensionId' es requerido" });
+      if (!pensionId) throw CustomError.badRequest("'pensionId' es requerido");
       return res.status(200).json({
         pensionPass: await this.service.precontractPensionPass(uid, pensionId, contractMonths, getIdempotencyKey(req)),
       });
@@ -133,11 +133,11 @@ export class PensionPassController {
   renewPensionPass = async (req: Request, res: Response) => {
     try {
       const uid = (req as AuthenticatedRequest).uid;
-      if (!uid) return res.status(401).json({ error: "Unauthorized" });
+      if (!uid) throw CustomError.unauthorized("No autorizado");
       const contractMonths = Number((req.body as { contractMonths?: unknown }).contractMonths ?? 1);
       const paymentIntentId = String(req.body?.paymentIntentId ?? "").trim();
       const operationKey = getIdempotencyKey(req);
-      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(operationKey)) return res.status(400).json({ error: "Idempotency-Key invalida" });
+      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(operationKey)) throw CustomError.badRequest("Idempotency-Key invalida");
       await this.requireSucceededPayment(uid, String(req.params.id), "renewal", paymentIntentId, contractMonths, operationKey);
       return res.status(200).json({
         pensionPass: await this.service.renewPensionPass(uid, String(req.params.id), contractMonths, operationKey),
@@ -150,10 +150,10 @@ export class PensionPassController {
   contractPensionPass = async (req: Request, res: Response) => {
     try {
       const uid = (req as AuthenticatedRequest).uid;
-      if (!uid) return res.status(401).json({ error: "Unauthorized" });
+      if (!uid) throw CustomError.unauthorized("No autorizado");
       const paymentIntentId = String(req.body?.paymentIntentId ?? "").trim();
       const operationKey = getIdempotencyKey(req);
-      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(operationKey)) return res.status(400).json({ error: "Idempotency-Key invalida" });
+      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(operationKey)) throw CustomError.badRequest("Idempotency-Key invalida");
       await this.requireSucceededPayment(uid, String(req.params.id), "pension", paymentIntentId, 1, operationKey);
       return res.status(200).json({
         pensionPass: await this.service.contractPensionPass(uid, String(req.params.id), operationKey),
@@ -168,14 +168,14 @@ export class PensionPassController {
       const id = String(req.params.id);
       const currentProject = await this.service.getProyectoIdByPensionPassId(id);
       if (!canAccessProjectFromRequest(req, currentProject)) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
       const [error, dto] = UpdatePensionPassDto.create(req.body);
-      if (error || !dto) return res.status(400).json({ error });
+      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
       if (dto.pension) {
         const nextProject = await this.service.getProyectoIdByPensionId(dto.pension);
         if (!canAccessProjectFromRequest(req, nextProject)) {
-          return res.status(403).json({ error: "Forbidden" });
+          throw CustomError.forbidden("Acceso denegado");
         }
       }
       const pensionPass = await this.service.updatePensionPass(id, {
@@ -200,11 +200,11 @@ export class PensionPassController {
       const id = String(req.params.id);
       const projectId = await this.service.getProyectoIdByPensionPassId(id);
       if (!canAccessProjectFromRequest(req, projectId)) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
       const { estado } = req.body as { estado?: unknown };
       if (typeof estado !== "boolean") {
-        return res.status(400).json({ error: "'estado' debe ser boolean" });
+        throw CustomError.badRequest("'estado' debe ser boolean");
       }
       return res.status(200).json({
         pensionPass: await this.service.updatePensionPassStatus(id, estado),
@@ -219,7 +219,7 @@ export class PensionPassController {
       const id = String(req.params.id);
       const projectId = await this.service.getProyectoIdByPensionPassId(id);
       if (!canAccessProjectFromRequest(req, projectId)) {
-        return res.status(403).json({ error: "Forbidden" });
+        throw CustomError.forbidden("Acceso denegado");
       }
       const uid = String((req as AuthenticatedRequest).uid ?? "");
       const reason = String(req.body?.reason ?? "Cancelacion administrativa").trim();
@@ -232,7 +232,7 @@ export class PensionPassController {
   getMyPensionPassMovements = async (req: Request, res: Response) => {
     try {
       const uid = (req as AuthenticatedRequest).uid;
-      if (!uid) return res.status(401).json({ error: "Unauthorized" });
+      if (!uid) throw CustomError.unauthorized("No autorizado");
       const { page, limit, from, to } = parsePaginationDateQuery(req.query);
       if (from !== undefined && to !== undefined && from > to) throw CustomError.badRequest("Rango de fechas invalido");
       const result = await this.service.getMyPensionPassMovements(uid, String(req.params.id), { page, limit, from, to });
@@ -245,9 +245,9 @@ export class PensionPassController {
   getMyPensionPassById = async (req: Request, res: Response) => {
     try {
       const uid = (req as AuthenticatedRequest).uid;
-      if (!uid) return res.status(401).json({ error: "Unauthorized" });
+      if (!uid) throw CustomError.unauthorized("No autorizado");
       const pensionPass = await this.service.getPensionPassById(String(req.params.id));
-      if (pensionPass.usuario !== uid) return res.status(404).json({ error: "PensionPass no encontrado" });
+      if (pensionPass.usuario !== uid) throw CustomError.notFound("PensionPass no encontrado");
       return res.status(200).json({ pensionPass });
     } catch (error) {
       return ErrorService.handleApiError(error, res);

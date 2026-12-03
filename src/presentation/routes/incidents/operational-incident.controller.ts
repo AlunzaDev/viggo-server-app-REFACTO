@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import type { OperationalIncidentRepository } from "../../../domain/repositories/incidents/operational-incident.repository";
 import { ErrorService } from "../../helpers/error.service";
+import { CustomError } from "../../../domain/errors/custom.error";
 import { OperationalIncidentService } from "../../../application/services/incidents/operational-incident.service";
 
 const statuses = new Set(["open", "resolved"]);
@@ -18,8 +19,8 @@ export class OperationalIncidentController {
       const type = String(req.query.type ?? "").trim();
       const projectId = String(req.query.projectId ?? "").trim();
       const installationId = String(req.query.installationId ?? "").trim();
-      if (status && !statuses.has(status)) return res.status(400).json({ error: "status invalido" });
-      if (severity && !severities.has(severity)) return res.status(400).json({ error: "severity invalida" });
+      if (status && !statuses.has(status)) throw CustomError.badRequest("status invalido");
+      if (severity && !severities.has(severity)) throw CustomError.badRequest("severity invalida");
       const { total, incidents } = await this.incidents.list(
         { status, severity, type, projectId, installationId },
         { page, limit },
@@ -40,7 +41,7 @@ export class OperationalIncidentController {
     try {
       const incidentKey = String(req.params.incidentKey ?? "").trim();
       const incident = await OperationalIncidentService.resolve(incidentKey);
-      if (!incident) return res.status(404).json({ error: "Incidente no encontrado o ya resuelto" });
+      if (!incident) throw CustomError.notFound("Incidente no encontrado o ya resuelto");
       return res.status(200).json({ incident });
     } catch (error) {
       return ErrorService.handleApiError(error, res);

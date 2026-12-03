@@ -15,6 +15,7 @@ import { RegisterUserDto } from "../../../domain/dtos/auth/register-user.dto";
 
 import { AuthService } from "../../../application/services/auth/auth.service";
 import { ErrorService } from "../../helpers/error.service";
+import { CustomError } from "../../../domain/errors/custom.error";
 
 type AuthenticatedRequest = Request & {
   uid?: string;
@@ -29,7 +30,7 @@ export class AuthController {
       const [error, registerUserDto] = RegisterUserDto.create(req.body);
 
       if (error) {
-        return res.status(400).json({ error });
+        throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
       }
 
       const result = await this.authService.registerUser(registerUserDto!);
@@ -45,7 +46,7 @@ export class AuthController {
       const [error, loginCorreoDto] = LoginCorreoDto.create(req.body);
 
       if (error) {
-        return res.status(400).json({ error });
+        throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
       }
 
       const result = await this.authService.loginCorreo(
@@ -65,7 +66,7 @@ export class AuthController {
       const [error, loginTelefonoDto] = LoginTelefonoDto.create(req.body);
 
       if (error) {
-        return res.status(400).json({ error });
+        throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
       }
 
       const result = await this.authService.loginTelefono(
@@ -85,7 +86,7 @@ export class AuthController {
       const [error, forgotPasswordDto] = ForgotPasswordDto.create(req.body);
 
       if (error) {
-        return res.status(400).json({ error });
+        throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
       }
 
       const result = await this.authService.forgotPassword(forgotPasswordDto!);
@@ -101,7 +102,7 @@ export class AuthController {
       const [error, resetPasswordDto] = ResetPasswordDto.create(req.body);
 
       if (error) {
-        return res.status(400).json({ error });
+        throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
       }
 
       const result = await this.authService.resetPassword(resetPasswordDto!);
@@ -132,9 +133,7 @@ export class AuthController {
       const app = authRequest.authApp;
 
       if (!userId || !app) {
-        return res.status(401).json({
-          error: "Sesión inválida",
-        });
+        throw CustomError.unauthorized("Sesión inválida");
       }
 
       const result = await this.authService.renewToken(userId, app);
@@ -166,7 +165,7 @@ export class AuthController {
         ResendValidationEmailDto.create(req.body);
 
       if (error) {
-        return res.status(400).json({ error });
+        throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
       }
 
       const result = await this.authService.resendValidationEmail(

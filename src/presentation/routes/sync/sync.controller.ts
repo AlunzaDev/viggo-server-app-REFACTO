@@ -9,11 +9,12 @@ import { UniqueConstraintError } from "../../../domain/errors/unique-constraint.
 import type { InstallationsRepository } from "../../../domain/repositories/installations/installations.repository";
 import { isOwnProject, type SyncRequest } from "../../middlewares/sync-auth.middleware";
 import { ErrorService } from "../../helpers/error.service";
+import { CustomError } from "../../../domain/errors/custom.error";
 import type { MobileCommandService } from "../../../application/services/sync/mobile-command.service";
 import type { SyncService } from "../../../application/services/sync/sync.service";
 
 const otherProject = (res: Response) =>
-  res.status(403).json({ error: "El proyecto no pertenece a esta instalacion", code: "SYNC_PROJECT_MISMATCH" });
+  ErrorService.send(res, 403, "El proyecto no pertenece a esta instalacion", "SYNC_PROJECT_MISMATCH");
 
 const installationOf = (req: Request) => (req as SyncRequest).installationId!;
 
@@ -41,7 +42,7 @@ export class SyncController {
   rotateSyncToken = async (req: Request, res: Response) => {
     try {
       const rotated = await this.installations.rotateSyncToken(installationOf(req), (req as SyncRequest).syncTokenHash!);
-      if (!rotated) return res.status(401).json({ error: "Invalid installation token" });
+      if (!rotated) throw CustomError.unauthorized("Token de instalación inválido");
       return res.status(200).json({ syncToken: rotated.syncToken });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -78,7 +79,7 @@ export class SyncController {
       const proyectoId = String(req.params.proyectoId);
       if (!isOwnProject(req, proyectoId)) return otherProject(res);
       const result = await this.service.getConfiguration(proyectoId);
-      if (!result) return res.status(404).json({ error: "Proyecto no encontrado" });
+      if (!result) throw CustomError.notFound("Proyecto no encontrado");
       return res.status(200).json(result);
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -90,7 +91,7 @@ export class SyncController {
       const proyectoId = String(req.params.proyectoId);
       if (!isOwnProject(req, proyectoId)) return otherProject(res);
       const result = await this.service.getAccessSnapshot(proyectoId);
-      if (!result) return res.status(404).json({ error: "Proyecto no encontrado" });
+      if (!result) throw CustomError.notFound("Proyecto no encontrado");
       return res.status(200).json(result);
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -104,12 +105,12 @@ export class SyncController {
   private async accessUser(field: "correo" | "telefono", req: Request, res: Response) {
     try {
       const [error, dto] = AccessUserLookupDto.create(field, req.params[field], req.query.app);
-      if (error || !dto) return res.status(400).json({ error });
+      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
       const proyectoId = (req as SyncRequest).proyectoId!;
       const access = field === "correo"
         ? await this.service.getAccessUserByCorreo(dto.value, dto.app, proyectoId)
         : await this.service.getAccessUserByTelefono(dto.value, dto.app, proyectoId);
-      if (!access) return res.status(404).json({ error: "Usuario no encontrado o sin acceso válido a la aplicación solicitada" });
+      if (!access) throw CustomError.notFound("Usuario no encontrado o sin acceso válido a la aplicación solicitada");
       return res.status(200).json({ ...access });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -127,9 +128,9 @@ export class SyncController {
       const result = await this.service.requestInstallationLink({
         ...dto.values, installationId: installationOf(req), proyectoId: (req as SyncRequest).proyectoId!,
       });
-      if (result.status === "missing-project") return res.status(404).json({ error: "Proyecto no encontrado" });
+      if (result.status === "missing-project") throw CustomError.notFound("Proyecto no encontrado");
       if (result.status === "already-approved-other-project") {
-        return res.status(409).json({ error: "Esta instalacion ya fue aprobada para otro proyecto", request: result.request });
+        throw CustomError.conflict("Esta instalacion ya fue aprobada para otro proyecto", { request: result.request });
       }
       return res.status(202).json({ request: result.request });
     } catch (error) {
@@ -148,7 +149,7 @@ export class SyncController {
   receiveHeartbeatSnapshot = async (req: Request, res: Response) => {
     try {
       const [error, dto] = HeartbeatSnapshotDto.create(req.body as Record<string, unknown>);
-      if (error || !dto) return res.status(400).json({ error });
+      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
       if (!isOwnProject(req, dto.values.proyectoId)) return otherProject(res);
       return res.status(202).json(await this.service.receiveHeartbeatSnapshot({ ...dto.values, installationId: installationOf(req) }));
     } catch (error) {
@@ -159,7 +160,7 @@ export class SyncController {
   receiveEvent = async (req: Request, res: Response) => {
     try {
       const [error, dto] = SyncEventDto.create(req.body as Record<string, unknown>);
-      if (error || !dto) return res.status(400).json({ error });
+      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
       if (!isOwnProject(req, dto.values.proyectoId)) return otherProject(res);
       const result = await this.service.receiveEvent({ ...dto.values, installationId: installationOf(req) });
       return res.status(result.duplicate ? 200 : 202).json(result);

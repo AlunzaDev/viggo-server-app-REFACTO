@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { ErrorService } from "../../helpers/error.service";
+import { CustomError } from "../../../domain/errors/custom.error";
 import { StripePaymentService } from "../../../application/services/payments/stripe-payment.service";
 
 type AuthenticatedRequest = Request & { uid?: string };
@@ -11,10 +12,10 @@ export class StripePaymentController {
     try {
       const usuarioId = (req as AuthenticatedRequest).uid;
       const body = req.body as Record<string, unknown>;
-      if (!usuarioId) return res.status(401).json({ error: "Unauthorized" });
+      if (!usuarioId) throw CustomError.unauthorized("No autorizado");
       const idempotencyKey = String(req.header("Idempotency-Key") ?? "").trim();
       if (!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
-        return res.status(400).json({ error: "Idempotency-Key invalida" });
+        throw CustomError.badRequest("Idempotency-Key invalida");
       }
 
       const operation = String(body.operation ?? "") as "contract" | "renew";

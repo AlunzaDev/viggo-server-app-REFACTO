@@ -41,7 +41,7 @@ export class OccupancyOverviewService {
   }
 
   async today(proyectoId: string, access: ProjectAccess, now = Date.now()) {
-    if (!canAccessProject(access, proyectoId)) throw CustomError.forbidden("Forbidden");
+    if (!canAccessProject(access, proyectoId)) throw CustomError.forbidden("Acceso denegado");
     const project = await this.occupancy.findProject(proyectoId);
     if (!project) throw CustomError.notFound("Proyecto no encontrado");
     return {

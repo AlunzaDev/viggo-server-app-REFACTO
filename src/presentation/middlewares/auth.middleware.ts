@@ -1,4 +1,6 @@
 import { NextFunction, Request, Response } from "express";
+import { ErrorService } from "../helpers/error.service";
+import { GENERIC_ERROR_CODES } from "@alunzadev/viggo-contracts/api";
 import { buildAuthRepository, buildPermissionProfileRepository } from "../dependencies/repositories.dependencies";
 import { JwtPlugin } from "../../config/plugins/jwt.plugin";
 import {
@@ -143,17 +145,13 @@ export class AuthMiddleware {
       }
 
       if (!token) {
-        return res.status(401).json({
-          error: "No token provided",
-        });
+        return ErrorService.send(res, 401, "Token no proporcionado", GENERIC_ERROR_CODES.UNAUTHORIZED);
       }
 
       const payload = await JwtPlugin.validateToken(token);
 
       if (!payload || typeof payload !== "object") {
-        return res.status(401).json({
-          error: "Invalid token",
-        });
+        return ErrorService.send(res, 401, "Sesión inválida", GENERIC_ERROR_CODES.UNAUTHORIZED);
       }
 
       const tokenPayload = payload as {
@@ -165,51 +163,37 @@ export class AuthMiddleware {
       const tokenApp = tokenPayload.app;
 
       if (!userId || !isUserAppAccess(tokenApp)) {
-        return res.status(401).json({
-          error: "Invalid token payload",
-        });
+        return ErrorService.send(res, 401, "Sesión inválida", GENERIC_ERROR_CODES.UNAUTHORIZED);
       }
 
       const usuario = await authRepository.findById(userId);
 
       if (!usuario) {
-        return res.status(401).json({
-          error: "User not found",
-        });
+        return ErrorService.send(res, 401, "Usuario no encontrado", GENERIC_ERROR_CODES.UNAUTHORIZED);
       }
 
       if (!usuario.estado) {
-        return res.status(403).json({
-          error: "Usuario inactivo",
-        });
+        return ErrorService.send(res, 403, "Usuario inactivo", GENERIC_ERROR_CODES.FORBIDDEN);
       }
 
       if (!usuario.emailValidated) {
-        return res.status(403).json({
-          error: "Debes validar tu correo primero",
-        });
+        return ErrorService.send(res, 403, "Debes validar tu correo primero", GENERIC_ERROR_CODES.FORBIDDEN);
       }
 
       const normalizedRole = normalizeRole(usuario.rol);
 
       if (!normalizedRole) {
-        return res.status(403).json({
-          error: "Invalid role",
-        });
+        return ErrorService.send(res, 403, "Rol inválido", GENERIC_ERROR_CODES.FORBIDDEN);
       }
 
       if (!isRoleAllowedForApp(normalizedRole, tokenApp)) {
-        return res.status(403).json({
-          error: "Tu rol no permite acceder a esta aplicación",
-        });
+        return ErrorService.send(res, 403, "Tu rol no permite acceder a esta aplicación", GENERIC_ERROR_CODES.FORBIDDEN);
       }
 
       const normalizedAllowedApps = normalizeUserApps(usuario.allowedApps);
 
       if (!normalizedAllowedApps.includes(tokenApp)) {
-        return res.status(403).json({
-          error: "Application access revoked",
-        });
+        return ErrorService.send(res, 403, "Acceso a la aplicación revocado", GENERIC_ERROR_CODES.FORBIDDEN);
       }
 
       const resolvedPermissions = await resolveApplicationPermissions(
@@ -234,15 +218,7 @@ export class AuthMiddleware {
 
       return next();
     } catch (error) {
-      const normalizedError = CustomError.fromUnknown(
-        error,
-        "No se pudo validar la sesión",
-      );
-
-      return res.status(normalizedError.statusCode).json({
-        error: normalizedError.message,
-        code: normalizedError.code,
-      });
+      return ErrorService.handleApiError(error, res);
     }
   };
 
@@ -251,15 +227,11 @@ export class AuthMiddleware {
       const authRequest = req as AuthenticatedRequest;
 
       if (!authRequest.uid || !authRequest.authApp) {
-        return res.status(401).json({
-          error: "Unauthorized",
-        });
+        return ErrorService.send(res, 401, "No autorizado", GENERIC_ERROR_CODES.UNAUTHORIZED);
       }
 
       if (!allowedApps.includes(authRequest.authApp)) {
-        return res.status(403).json({
-          error: "Esta sesión no pertenece a la aplicación requerida",
-        });
+        return ErrorService.send(res, 403, "Esta sesión no pertenece a la aplicación requerida", GENERIC_ERROR_CODES.FORBIDDEN);
       }
 
       return next();
@@ -271,15 +243,11 @@ export class AuthMiddleware {
       const authRequest = req as AuthenticatedRequest;
 
       if (!authRequest.usuario) {
-        return res.status(401).json({
-          error: "Unauthorized",
-        });
+        return ErrorService.send(res, 401, "No autorizado", GENERIC_ERROR_CODES.UNAUTHORIZED);
       }
 
       if (!allowedRoles.includes(authRequest.usuario.rol)) {
-        return res.status(403).json({
-          error: "Forbidden",
-        });
+        return ErrorService.send(res, 403, "Acceso denegado", GENERIC_ERROR_CODES.FORBIDDEN);
       }
 
       return next();
@@ -292,13 +260,11 @@ export class AuthMiddleware {
     next: NextFunction,
   ) => {
     const actor = getAuthenticatedRequestUser(req);
-    if (!actor) return res.status(401).json({ error: "Unauthorized" });
+    if (!actor) return ErrorService.send(res, 401, "No autorizado", GENERIC_ERROR_CODES.UNAUTHORIZED);
     if (actor.rol === "SUPER_ROLE") return next();
 
     if (req.body?.rol === "SUPER_ROLE") {
-      return res.status(403).json({
-        error: "Solo un super administrador puede asignar SUPER_ROLE",
-      });
+      return ErrorService.send(res, 403, "Solo un super administrador puede asignar SUPER_ROLE", GENERIC_ERROR_CODES.FORBIDDEN);
     }
 
     const targetId = String(req.params.id ?? "").trim();
@@ -306,9 +272,7 @@ export class AuthMiddleware {
 
     const target = await authRepository.findById(targetId);
     if (target?.rol === "SUPER_ROLE") {
-      return res.status(403).json({
-        error: "Solo un super administrador puede modificar esta cuenta",
-      });
+      return ErrorService.send(res, 403, "Solo un super administrador puede modificar esta cuenta", GENERIC_ERROR_CODES.FORBIDDEN);
     }
 
     return next();
@@ -319,9 +283,7 @@ export class AuthMiddleware {
       const authRequest = req as AuthenticatedRequest;
 
       if (!authRequest.usuario) {
-        return res.status(401).json({
-          error: "Unauthorized",
-        });
+        return ErrorService.send(res, 401, "No autorizado", GENERIC_ERROR_CODES.UNAUTHORIZED);
       }
 
       if (allowedModules.length === 0) {
@@ -339,9 +301,7 @@ export class AuthMiddleware {
       );
 
       if (!hasAccess) {
-        return res.status(403).json({
-          error: "Forbidden",
-        });
+        return ErrorService.send(res, 403, "Acceso denegado", GENERIC_ERROR_CODES.FORBIDDEN);
       }
 
       return next();

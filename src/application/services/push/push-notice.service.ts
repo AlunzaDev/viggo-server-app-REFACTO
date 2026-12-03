@@ -78,7 +78,7 @@ export class PushNoticeService {
 
   async setPreference(usuarioId: string, proyectoId: string, activo: unknown, access: ProjectAccess) {
     if (typeof activo !== "boolean") throw CustomError.badRequest("'activo' debe ser true o false");
-    if (!canAccessProject(access, proyectoId)) throw CustomError.forbidden("Forbidden");
+    if (!canAccessProject(access, proyectoId)) throw CustomError.forbidden("Acceso denegado");
     await this.push.setMuted(usuarioId, proyectoId, !activo);
     return { proyectoId, activo };
   }

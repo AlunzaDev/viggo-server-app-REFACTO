@@ -118,14 +118,14 @@ export class PaymentEntity {
     }
 
     if (typeof type !== "string" || !PAYMENT_TYPES.includes(type as PaymentType)) {
-      throw CustomError.badRequest("Invalid payment type");
+      throw CustomError.badRequest("Tipo de pago inválido");
     }
 
     if (
       typeof status !== "string" ||
       !PAYMENT_STATUSES.includes(status as PaymentStatus)
     ) {
-      throw CustomError.badRequest("Invalid payment status");
+      throw CustomError.badRequest("Estado de pago inválido");
     }
 
     const normalizedReference = PaymentEntity.mapReference(reference);
@@ -155,7 +155,7 @@ export class PaymentEntity {
 
   private static mapReference(reference: unknown): PaymentReference {
     if (!reference || typeof reference !== "object") {
-      throw CustomError.badRequest("Invalid payment reference");
+      throw CustomError.badRequest("Referencia de pago inválida");
     }
 
     const { type, id } = reference as {
@@ -168,7 +168,7 @@ export class PaymentEntity {
     }
 
     if (!PAYMENT_TYPES.includes(type as PaymentType)) {
-      throw CustomError.badRequest("Invalid payment reference type");
+      throw CustomError.badRequest("Tipo de referencia de pago inválido");
     }
 
     if (!id) {

@@ -52,7 +52,7 @@ export class PermissionProfileEntity {
     }
 
     if (!Array.isArray(object.modules)) {
-      throw CustomError.badRequest("Invalid permission profile modules");
+      throw CustomError.badRequest("Módulos del perfil de permisos inválidos");
     }
 
     const invalidModules = getInvalidUserModulesForApp(

@@ -84,7 +84,7 @@ export class ProyectoController {
       const body = normalizeProyectoRequestBody(req.body as Record<string, unknown>);
       if (req.file?.filename) body.img = `/uploads/projects/${req.file.filename}`;
       const [error, dto] = CreateProyectoDto.create(body);
-      if (error || !dto) return res.status(400).json({ error });
+      if (error || !dto) return ErrorService.send(res, 400, error ?? "Datos inválidos", "VALIDATION_ERROR");
       return res.status(201).json(await this.proyectos.createProyecto(dto));
     } catch (error) {
       // The uploaded image is not kept when the parking was not created.
@@ -97,7 +97,7 @@ export class ProyectoController {
   getProyectos = async (req: Request, res: Response) => {
     try {
       const [error, query] = ProyectoListQueryDto.create(req.query as Record<string, unknown>);
-      if (error || !query) return res.status(400).json({ error });
+      if (error || !query) return ErrorService.send(res, 400, error ?? "Datos inválidos", "VALIDATION_ERROR");
       const { page, limit } = parsePaginationDateQuery(req.query);
       const proyectos = await this.proyectos.listProyectos(query, projectAccessFromRequest(req));
       if (req.query.page === undefined && req.query.limit === undefined) return res.status(200).json({ proyectos });
@@ -147,7 +147,7 @@ export class ProyectoController {
       if (req.file?.filename) body.img = `/uploads/projects/${req.file.filename}`;
       else if (parseBooleanField(body.clearImage) === true) body.img = "";
       const [error, dto] = UpdateProyectoDto.create(body);
-      if (error || !dto) return res.status(400).json({ error });
+      if (error || !dto) return ErrorService.send(res, 400, error ?? "Datos inválidos", "VALIDATION_ERROR");
       return res.status(200).json({ proyecto: await this.proyectos.updateProyecto(String(req.params.id), dto, projectAccessFromRequest(req)) });
     } catch (error) {
       if (req.file?.filename) deleteManagedProjectImage(`/uploads/projects/${req.file.filename}`);
@@ -158,7 +158,7 @@ export class ProyectoController {
   updateProyectoStatus = async (req: Request, res: Response) => {
     try {
       const { estado } = req.body as { estado?: unknown };
-      if (typeof estado !== "boolean") return res.status(400).json({ error: "'estado' debe ser boolean" });
+      if (typeof estado !== "boolean") return ErrorService.send(res, 400, "'estado' debe ser boolean", "BAD_REQUEST");
       return res.status(200).json({ proyecto: await this.proyectos.updateProyectoStatus(String(req.params.id), estado, projectAccessFromRequest(req)) });
     } catch (error) {
       return ErrorService.handleApiError(error, res);

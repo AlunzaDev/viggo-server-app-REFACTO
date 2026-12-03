@@ -3,8 +3,8 @@ import { METRIC_CATALOG } from "../../../domain/statistics/catalog";
 import { parseStatisticsQuery } from "../../../domain/statistics/statistics";
 import { projectAccessFromRequest } from "../../middlewares";
 import { ErrorService } from "../../helpers/error.service";
-import { statisticsCsv } from "../../services/statistics/statistics-csv";
-import type { StatisticsService } from "../../services/statistics/statistics.service";
+import { statisticsCsv } from "../../../application/services/statistics/statistics-csv";
+import type { StatisticsService } from "../../../application/services/statistics/statistics.service";
 
 /** HTTP for statistics (docs/estadisticas.md §5): parses filters, applies the user's scope. */
 export class StatisticsController {

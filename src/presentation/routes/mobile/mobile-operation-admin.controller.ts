@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { MOBILE_OPERATION_STATUSES } from "../../../domain/datasources/mobile/mobile-operation.datasource";
 import type { MobileOperationRepository } from "../../../domain/repositories/mobile/mobile-operation.repository";
 import { ErrorService } from "../../helpers/error.service";
-import { OperationalIncidentService } from "../../services/incidents/operational-incident.service";
+import { OperationalIncidentService } from "../../../application/services/incidents/operational-incident.service";
 
 const validStatuses = new Set<string>(MOBILE_OPERATION_STATUSES);
 

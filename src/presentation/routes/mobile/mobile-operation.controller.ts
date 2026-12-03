@@ -8,7 +8,7 @@ import {
   TicketPaymentIntentDto,
 } from "../../../domain/dtos/mobile/mobile-operation.dto";
 import { ErrorService } from "../../helpers/error.service";
-import type { MobileOperationService, PaymentIntent } from "../../services/mobile/mobile-operation.service";
+import type { MobileOperationService, PaymentIntent } from "../../../application/services/mobile/mobile-operation.service";
 
 type AuthenticatedRequest = Request & { uid?: string };
 const userIdOf = (req: Request) => String((req as AuthenticatedRequest).uid ?? "").trim();

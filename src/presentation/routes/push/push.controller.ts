@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { getAuthenticatedRequestUser, projectAccessFromRequest } from "../../middlewares/auth.middleware";
 import { ErrorService } from "../../helpers/error.service";
-import type { PushNoticeService } from "../../services/push/push-notice.service";
+import type { PushNoticeService } from "../../../application/services/push/push-notice.service";
 
 const userId = (req: Request) => {
   const id = getAuthenticatedRequestUser(req)?.id;

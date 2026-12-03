@@ -1,7 +1,7 @@
 import { PensionPassController } from "../routes/pension/pension-pass.controller";
 import { PensionController } from "../routes/pension/pension.controller";
-import { PensionPassService } from "../services/pension/pension-pass.service";
-import { PensionService } from "../services/pension/pension.service";
+import { PensionPassService } from "../../application/services/pension/pension-pass.service";
+import { PensionService } from "../../application/services/pension/pension.service";
 import {
   buildPaymentRepository,
   buildPensionPassRepository,

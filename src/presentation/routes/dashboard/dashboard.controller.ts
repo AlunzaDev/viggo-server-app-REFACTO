@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
 import { DashboardQueryDto } from "../../../domain/dtos/dashboard/dashboard-query.dto";
 import { ErrorService } from "../../helpers/error.service";
-import type { DashboardService } from "../../services/dashboard/dashboard.service";
-import type { StatisticsService } from "../../services/statistics/statistics.service";
+import type { DashboardService } from "../../../application/services/dashboard/dashboard.service";
+import type { StatisticsService } from "../../../application/services/statistics/statistics.service";
 import { projectAccessFromRequest } from "../../middlewares";
 
 export class DashboardController {

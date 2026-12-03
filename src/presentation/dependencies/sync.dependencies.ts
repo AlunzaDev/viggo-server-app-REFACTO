@@ -1,6 +1,7 @@
+import "./incidents.dependencies";
 import { SyncController } from "../routes/sync/sync.controller";
-import { MobileCommandService } from "../services/sync/mobile-command.service";
-import { SyncService } from "../services/sync/sync.service";
+import { MobileCommandService } from "../../application/services/sync/mobile-command.service";
+import { SyncService } from "../../application/services/sync/sync.service";
 import {
   buildInstallationsRepository,
   buildMobileOperationRepository,

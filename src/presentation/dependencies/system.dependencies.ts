@@ -3,17 +3,18 @@ import { HeartbeatOverviewController } from "../routes/heartbeat/heartbeat-overv
 import { ConnectionHistoryController } from "../routes/heartbeat/connection-history.controller";
 import { OccupancyOverviewController } from "../routes/occupancy/occupancy-overview.controller";
 import { PushController } from "../routes/push/push.controller";
-import { DataRetentionJob, retentionPlan } from "../services/system/data-retention.job";
+import { DataRetentionJob } from "../../application/services/system/data-retention.job";
+import { retentionPlan } from "../../domain/policies/system/data-retention-policy";
 import { ReleasesController } from "../routes/releases/releases.controller";
-import { ReleasesService } from "../services/releases/releases.service";
-import { PushNoticeService } from "../services/push/push-notice.service";
+import { ReleasesService } from "../../application/services/releases/releases.service";
+import { PushNoticeService } from "../../application/services/push/push-notice.service";
 import { WebPushSender } from "../../infrastructure/push/web-push.sender";
 import { envs } from "../../config";
-import { OccupancyOverviewService } from "../services/occupancy/occupancy-overview.service";
-import { ConnectionHistoryService } from "../services/heartbeat/connection-history.service";
-import { HeartbeatOverviewService } from "../services/heartbeat/heartbeat-overview.service";
+import { OccupancyOverviewService } from "../../application/services/occupancy/occupancy-overview.service";
+import { ConnectionHistoryService } from "../../application/services/heartbeat/connection-history.service";
+import { HeartbeatOverviewService } from "../../application/services/heartbeat/heartbeat-overview.service";
 import { OperationalIncidentController } from "../routes/incidents/operational-incident.controller";
-import { InstallationPresenceMonitor } from "../services/installations/installation-presence.monitor";
+import { InstallationPresenceMonitor } from "../../application/services/installations/installation-presence.monitor";
 import {
   buildReleasesRepository,
   buildDataRetentionRepository,

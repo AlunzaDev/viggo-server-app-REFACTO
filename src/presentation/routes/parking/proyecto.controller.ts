@@ -5,13 +5,13 @@ import { UpdateProyectoDto } from "../../../domain/dtos/parking/update-proyecto.
 import { ErrorService } from "../../helpers/error.service";
 import { deleteManagedProjectImage } from "../../../config/plugins/project-image.plugin";
 import { projectAccessFromRequest } from "../../middlewares";
-import type { ProyectoService } from "../../services/parking/proyecto.service";
-import { toMobileParkingArea } from "../../services/parking/mobile-parking-area.presenter";
+import type { ProyectoService } from "../../../application/services/parking/proyecto.service";
+import { toMobileParkingArea } from "../../../application/services/parking/mobile-parking-area.presenter";
 import {
   buildPaginatedResponse,
   paginateArray,
   parsePaginationDateQuery,
-} from "../../services/shared/pagination-query";
+} from "../../../application/services/shared/pagination-query";
 
 const parseBooleanField = (value: unknown): boolean | undefined => {
   if (typeof value === "boolean") return value;

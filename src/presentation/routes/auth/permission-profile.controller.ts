@@ -3,7 +3,7 @@ import { type Request, type Response } from "express";
 import { isUserAppAccess } from "../../../domain/constants";
 import { CreatePermissionProfileDto } from "../../../domain/dtos/auth/create-permission-profile.dto";
 import { UpdatePermissionProfileDto } from "../../../domain/dtos/auth/update-permission-profile.dto";
-import { PermissionProfileService } from "../../services/auth/permission-profile.service";
+import { PermissionProfileService } from "../../../application/services/auth/permission-profile.service";
 import { ErrorService } from "../../helpers/error.service";
 
 export class PermissionProfileController {

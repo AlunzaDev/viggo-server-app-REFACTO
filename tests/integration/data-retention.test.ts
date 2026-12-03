@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PostgresDatabase } from "../../src/data/postgres";
 import { buildDataRetentionRepository, buildJobLockRepository } from "../../src/presentation/dependencies/repositories.dependencies";
-import { DataRetentionJob, retentionPlan } from "../../src/presentation/services/system/data-retention.job";
+import { DataRetentionJob } from "../../src/application/services/system/data-retention.job";
+import { retentionPlan } from "../../src/domain/policies/system/data-retention-policy";
 
 // REFACTO#70: old finished data goes; anything pending, open, recent or a total stays.
 const db = () => PostgresDatabase.client;

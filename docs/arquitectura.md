@@ -1,79 +1,94 @@
 # Arquitectura del código
 
-Cómo se organiza `src/` y qué va en cada capa. Aplica igual en ADMINISTRATIVO y OPERATIVO. Si algo no encaja en estas reglas, se discute y se documenta aquí antes de hacer una excepción.
+Cada capa conoce solo a las de adentro. Las reglas de negocio no dependen de Express ni de Prisma. Esta organización aplica en ADMINISTRATIVO y OPERATIVO; las excepciones se discuten y documentan antes de introducirlas.
 
 ## Capas
 
 ```text
-routes → controller → service → repository → datasource → PostgreSQL
-                         ↑            ↑            ↑
-                      domain (entidades, DTOs, contratos abstractos, errores)
+presentation -> application -> domain <- infrastructure
+      |                                      ^
+      +--------- arma las dependencias ------+
 ```
 
-| Carpeta | Qué va | Qué **no** va |
+| Carpeta | Qué va | Qué no va |
 |---|---|---|
-| `domain/entities`, `domain/dtos` | Entidades y validación de entrada (`XDto.create(body) → [error, dto]`). | Express, Prisma, `fs`, variables de entorno. |
-| `domain/datasources`, `domain/repositories` | Contratos abstractos: qué datos se leen y escriben, con tipos del dominio. | Implementaciones. |
-| `domain/errors`, `domain/helpers` | `CustomError` y utilidades puras (por ejemplo `isUuid`). | — |
-| `infrastructure/datasources` | Implementación con Prisma/SQL de cada datasource. Convierte filas en entidades. | Reglas de negocio; imports de `presentation/`. |
-| `infrastructure/repositories` | Implementación del repositorio: delega en el datasource. | Lógica (ver "Repositorios"). |
-| `presentation/services` | **Toda** la lógica de negocio: reglas, validaciones de estado, orquestación de repositorios. Lanza `CustomError`. | `req`/`res`, Prisma, `PostgresDatabase`. |
-| `presentation/routes/<módulo>/*.controller.ts` | HTTP: lee el request, arma el DTO, llama al servicio y responde. | Reglas de negocio, consultas a la base. |
-| `presentation/routes/<módulo>/*.routes.ts` | Solo rutas y middlewares (`router.get("/", auth, controller.list)`). | Handlers, `new` de clases, consultas. |
-| `presentation/dependencies` | Único lugar donde se crean (`new`) datasources, repositorios, servicios y controllers: `buildXController()`. `repositories.dependencies.ts` solo importa de `infrastructure/`. | Lógica. |
-| `presentation/middlewares` | Autenticación, permisos, carga de archivos. | — |
-| `config/plugins` | Adaptadores de librerías y utilidades técnicas usadas por varias capas: JWT, bcrypt, Stripe, cifrado de tokens de instalación, imágenes en disco. | Reglas de negocio. |
+| `domain/entities`, `domain/dtos` | Entidades y validación de entrada (`XDto.create(body)` devuelve `[error, dto]`). | Express, Prisma, disco, variables de entorno. |
+| `domain/datasources`, `domain/repositories` | Contratos abstractos de acceso a datos. | Implementaciones. |
+| `domain/ports` | Contratos para dependencias externas: `PasswordHasher`, `TokenSigner`, `EmailSender`, `PaymentProvider`. | Adaptadores concretos. |
+| `domain/policies/<módulo>` | Reglas de negocio puras: cálculos, validaciones y decisiones con todos sus datos por parámetro. | Repositorios, reloj del sistema, red, estado mutable. |
+| `domain/errors`, `domain/helpers` | `CustomError` y utilidades puras. | Dependencias técnicas de otras capas. |
+| `application/services/<módulo>` | Casos de uso: cargan datos por contratos de domain, aplican policies y coordinan efectos. | HTTP, Prisma, adaptadores concretos. |
+| `infrastructure/datasources` | Consultas Prisma/SQL y transformación de filas en entidades. | Reglas de negocio. |
+| `infrastructure/repositories` | Implementaciones que delegan en datasources. | Decisiones de negocio. |
+| `infrastructure/auth`, `infrastructure/email`, `infrastructure/payments`, `infrastructure/external-payments` | Implementaciones de contratos externos del dominio. | Dependencias de application o presentation. |
+| `presentation/routes/<módulo>/*.controller.ts` | Lee la petición, arma DTOs, llama al servicio y responde. | Reglas de negocio, consultas a la base. |
+| `presentation/routes/<módulo>/*.routes.ts` | Rutas y middlewares. | Handlers, construcción de servicios, consultas. |
+| `presentation/dependencies` | Composición de datasources, repositorios, adaptadores, servicios y controllers (`buildXController()`). | Lógica de negocio. |
+| `presentation/middlewares` | Autenticación, permisos y carga de archivos. | Casos de uso. |
+| `config/plugins` | Configuración y utilidades técnicas, incluidos adaptadores de librerías. | Reglas de negocio. |
 
-Dirección de dependencias: `presentation → domain ← infrastructure`. El dominio no importa nada de las otras capas; `infrastructure` no importa de `presentation`.
+Las policies no ejecutan efectos: los servicios deciden cuándo invocarlas y coordinan las operaciones mediante las interfaces del dominio. `presentation/dependencies` conecta dichas interfaces con sus implementaciones; `repositories.dependencies.ts` importa de infrastructure.
 
 ## Qué se puede importar
 
-`npm run lint` revisa automáticamente estas restricciones. Las pruebas pueden importar lo que necesiten.
+`no-restricted-imports` en `eslint.config.mjs` comprueba estas restricciones con `npm run lint`. Las pruebas pueden importar lo que necesiten.
 
-| Capa actual | No puede importar |
+| Capa | No puede importar |
 |---|---|
-| `src/domain` | `infrastructure`, `presentation`, `data`, `config`, `generated`; tampoco Express, Prisma, PostgreSQL, Stripe, Multer, JWT, bcrypt ni Nodemailer |
-| `src/infrastructure` | `presentation` |
-| `src/presentation/services` | `infrastructure`, `data`, `generated`; tampoco Express, Prisma ni PostgreSQL |
-| `src/config`, `src/data` | `presentation` |
+| `domain` | `application`, `infrastructure`, `presentation`, `data`, `config`, `generated`; tampoco `express`, `@prisma/client`, `@prisma/adapter-pg`, `@prisma/*`, `pg`, `stripe`, `multer`, `jsonwebtoken`, `bcryptjs`, `nodemailer`. |
+| `application` | `infrastructure`, `presentation`, `data`, `generated`; tampoco `express`, `@prisma/client`, `@prisma/adapter-pg`, `@prisma/*`, `pg`, `stripe`, `nodemailer`, `bcryptjs`, `jsonwebtoken`, `web-push`. De `config` solo las variables de entorno (`envs`) y las plantillas de correo (`config/html`); nunca los plugins de bcrypt, JWT, Stripe ni imágenes. |
+| `infrastructure` | `application`, `presentation`. |
+| `config`, `data` | `presentation`. |
+| `presentation` | Sin restricciones de capas en lint: aquí se arman las dependencias. Los controladores no consultan directamente la base. |
 
-## Un controller "bien"
+Los plugins `bcrypt.plugin`, `jwt.plugin`, `stripe.plugin`, `project-image.plugin` y `user-image.plugin` están explícitamente prohibidos en application, con mensajes propios. Para dependencias externas se usan contratos de domain.
 
-```ts
-createTicket = async (req: Request, res: Response) => {
-  try {
-    const [error, dto] = CreateTicketDto.create(req.body, req.header("Idempotency-Key"));
-    if (error) return res.status(400).json({ error });
-    const { status, operation } = await this.mobile.createTicket(userIdFrom(req), dto!);
-    return res.status(status).json({ operation });
-  } catch (error) {
-    return ErrorService.handleApiError(error, res);
-  }
-};
-```
+## El camino de una petición
 
-- Las reglas ("el QR no pertenece al estacionamiento", "la instalación está desconectada") viven en el servicio y se expresan con `CustomError.conflict(...)`, `CustomError.badRequest(...)`, etc.
-- `ErrorService.handleApiError` traduce el error al código HTTP y al formato común `{ error, code, details }`. Un error inesperado responde 500 sin detalles internos.
-- Si el servicio necesita distinguir respuestas exitosas (200 frente a 202), devuelve ese dato; el controller no lo decide.
+Ejemplo: inicio de sesión por correo.
 
-Referencias pequeñas para copiar: `routes/statistics`, `routes/dashboard`, `routes/dev` (ticket-lab).
+1. La ruta de autenticación dirige la petición a `presentation/routes/auth/auth.controller.ts`.
+2. `presentation/dependencies/auth.dependencies.ts` arma `AuthController` con `AuthService`, el repositorio, `EmailService`, `BcryptPasswordHasher` y `JwtTokenSigner`.
+3. `application/services/auth/auth.service.ts`, método `loginCorreo`, carga el usuario por `AuthRepository.findByCorreo` y aplica `validateUserStatus` y `validateApplicationAccess` de `domain/policies/auth/auth-access-policy.ts`. Usa los contratos de autenticación para verificar la contraseña y firmar el token.
+4. `infrastructure/repositories/auth/auth.repository.impl.ts` implementa `domain/repositories/auth/auth.repository.ts` y delega en el datasource.
+5. `infrastructure/datasources/auth/auth.datasource.postgres.ts` implementa `domain/datasources/auth/auth.datasource.ts` y accede a PostgreSQL. El controlador responde con el resultado del servicio.
+
+Los errores de negocio se expresan con `CustomError`. `ErrorService.handleApiError` los traduce al código HTTP y al formato común `{ error, code, details }`. Un error inesperado responde 500 sin detalles internos. Si el servicio necesita distinguir respuestas exitosas (200 frente a 202), devuelve ese dato; el controlador no lo decide.
+
+## Dónde va cada archivo
+
+| Es... | Va en |
+|---|---|
+| Una regla de negocio sin datos externos | `domain/policies/<módulo>/<tema>-policy.ts` |
+| Una prueba unitaria de una policy | `tests/unit/policies/<módulo>/<tema>-policy.test.ts` (Vitest) |
+| Una entidad o validación de entrada | `domain/entities/<módulo>/` o `domain/dtos/<módulo>/` |
+| Un contrato de datos | `domain/repositories/<módulo>/` o `domain/datasources/<módulo>/` |
+| Un contrato para una dependencia externa | `domain/ports/<tema>/` |
+| Un caso que carga datos y aplica reglas | `application/services/<módulo>/` |
+| Una consulta a PostgreSQL | `infrastructure/datasources/` |
+| Un adaptador de red, correo, pagos o autenticación | `infrastructure/<tema>/`, con su contrato en domain |
+| Un middleware HTTP | `presentation/middlewares/` |
+| Una ruta o controlador | `presentation/routes/<módulo>/` |
+| La construcción de dependencias | `presentation/dependencies/` |
 
 ## Repositorios
 
-Hoy la mayoría solo reenvía al datasource. Se conservan para que un servicio dependa de un contrato del dominio y no de una implementación, y para poder combinar fuentes en el futuro (caché, otra base). Regla: **un repositorio no tiene lógica**; si algo decide, va en el servicio.
+La mayoría reenvía al datasource. Se conservan para depender de un contrato del dominio y poder combinar fuentes en el futuro. Un repositorio no tiene lógica de negocio: una decisión pura va en una policy y la coordinación de datos y efectos en el servicio.
 
 ## Excepción: módulos de lectura agregada
 
-Estadísticas (`docs/estadisticas.md`) usa un solo puerto, `MetricsReader` (`domain/statistics`), implementado en `infrastructure/statistics` con una consulta SQL por métrica. No pasa por datasource + repositorio porque no maneja entidades: cada consulta devuelve números ya agregados por PostgreSQL. Un módulo nuevo de reportes de solo lectura puede seguir el mismo modelo.
+Estadísticas (`docs/estadisticas.md`) usa un solo puerto, `MetricsReader` (`domain/statistics`), implementado en `infrastructure/statistics` con una consulta SQL por métrica. No pasa por datasource + repositorio porque devuelve números agregados por PostgreSQL. Un módulo de reportes de solo lectura puede seguir ese modelo.
 
 ## Módulo nuevo: lista de verificación
 
-1. Entidad y DTOs en `domain/`, con su validación.
-2. Contrato del datasource (y del repositorio) en `domain/`.
-3. Implementación en `infrastructure/`.
-4. Servicio en `presentation/services/<módulo>` con las reglas.
-5. Controller y routes en `presentation/routes/<módulo>`.
-6. `buildXController()` en `presentation/dependencies`.
-7. Pruebas de integración con PostgreSQL real (`tests/integration`) para las reglas del servicio y los permisos de las rutas.
+1. Entidad y DTOs en domain, con su validación.
+2. Contratos del datasource y repositorio en domain, si requiere persistencia; otros contratos externos en `domain/ports`.
+3. Implementaciones en infrastructure.
+4. Reglas puras en `domain/policies/<módulo>` y pruebas Vitest en `tests/unit/policies/<módulo>`. Si una regla necesita acceso a datos o al reloj, el servicio obtiene esos datos y coordina su aplicación.
+5. Servicio en `application/services/<módulo>`, con dependencias por constructor y sin adaptadores concretos.
+6. Controller y routes en `presentation/routes/<módulo>`.
+7. `buildXController()` en `presentation/dependencies`.
+8. Pruebas de integración con PostgreSQL real (`tests/integration`) para los casos de uso y permisos de las rutas.
+9. Ejecutar `npm run typecheck`, `npm run lint` y `npm test`.
 
 Excepciones conocidas: `server.ts` conecta la base al arrancar y `routes/health` consulta el estado de la conexión; ambos usan `PostgresDatabase` directamente porque ese es su propósito.

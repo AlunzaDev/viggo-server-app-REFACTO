@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ProyectoEntity } from "../../src/domain/entities/parking/proyecto.entity";
-import { toMobileParkingArea } from "../../src/presentation/services/parking/mobile-parking-area.presenter";
+import { toMobileParkingArea } from "../../src/application/services/parking/mobile-parking-area.presenter";
 
 describe("mobile parking area presenter", () => {
   it("exposes geofence data without local infrastructure secrets", () => {

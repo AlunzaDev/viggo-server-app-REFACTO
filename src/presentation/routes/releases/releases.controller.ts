@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { getAuthenticatedRequestUser } from "../../middlewares/auth.middleware";
 import type { SyncRequest } from "../../middlewares/sync-auth.middleware";
 import { ErrorService } from "../../helpers/error.service";
-import type { ReleasesService } from "../../services/releases/releases.service";
+import type { ReleasesService } from "../../../application/services/releases/releases.service";
 
 const userId = (req: Request) => {
   const id = getAuthenticatedRequestUser(req)?.id;

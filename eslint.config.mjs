@@ -3,13 +3,14 @@ import { defineConfig } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
-const layerRule = (message, layers, packages = [], packagePatterns = []) => ({
+const layerRule = (message, layers, packages = [], packagePatterns = [], extraPatterns = []) => ({
   "no-restricted-imports": [
     "error",
     {
       patterns: [
         { group: layers.flatMap((layer) => [`**/${layer}`, `**/${layer}/**`]), message },
         ...packagePatterns.map((group) => ({ group: [group], message })),
+        ...extraPatterns,
       ],
       paths: packages.map((name) => ({ name, message })),
     },
@@ -41,7 +42,7 @@ export default defineConfig(
     ignores: ["**/*.test.ts"],
     rules: layerRule(
       "domain no depende de otras capas, código generado ni paquetes técnicos (docs/arquitectura.md).",
-      ["infrastructure", "presentation", "data", "config", "generated"],
+      ["application", "infrastructure", "presentation", "data", "config", "generated"],
       ["express", "@prisma/client", "@prisma/adapter-pg", "pg", "stripe", "multer", "jsonwebtoken", "bcryptjs", "nodemailer"],
       ["@prisma/*"],
     ),
@@ -49,16 +50,34 @@ export default defineConfig(
   {
     files: ["src/infrastructure/**/*.ts"],
     ignores: ["**/*.test.ts"],
-    rules: layerRule("infrastructure implementa contratos de domain y no conoce presentation (docs/arquitectura.md).", ["presentation"]),
+    rules: layerRule("infrastructure implementa contratos de domain y no conoce application ni presentation (docs/arquitectura.md).", ["application", "presentation"]),
   },
   {
-    files: ["src/presentation/services/**/*.ts"],
+    files: ["src/application/**/*.ts"],
     ignores: ["**/*.test.ts"],
     rules: layerRule(
-      "presentation/services contiene negocio y no conoce HTTP, infraestructura ni base de datos (docs/arquitectura.md).",
-      ["infrastructure", "data", "generated"],
-      ["express", "@prisma/client", "@prisma/adapter-pg", "pg"],
+      "application usa contratos y policies de domain; no conoce HTTP, infraestructura ni base de datos (docs/arquitectura.md).",
+      ["infrastructure", "presentation", "data", "generated"],
+      ["express", "@prisma/client", "@prisma/adapter-pg", "pg", "stripe", "nodemailer", "bcryptjs", "jsonwebtoken", "web-push"],
       ["@prisma/*"],
+      [
+        {
+          regex: "(?:^|/)config(?:/index)?$",
+          allowImportNames: [
+            "envs",
+            "emailValidationHTML",
+            "emailValidationSuccessHtml",
+            "resetPasswordEmailHtml",
+            "resetPasswordExpiredHtml",
+            "resetPasswordPageHtml",
+          ],
+          message: "application solo importa de config las variables de entorno (envs) y las plantillas de correo (docs/arquitectura.md).",
+        },
+        ...["bcrypt", "jwt", "stripe", "project-image", "user-image"].map((plugin) => ({
+          group: [`**/config/plugins/${plugin}.plugin`, `**/config/plugins/${plugin}.plugin.*`],
+          message: `application no importa ${plugin}.plugin; usa un puerto de domain/ports (docs/arquitectura.md).`,
+        })),
+      ],
     ),
   },
   {

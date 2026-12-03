@@ -1,10 +1,12 @@
+import "./incidents.dependencies";
 import { PaymentHistoryController } from "../routes/payments/payment-history.controller";
 import { buildExternalPaymentService } from "./external-payments.dependencies";
 import { StripePaymentController } from "../routes/payments/stripe-payment.controller";
 import { StripeWebhookController } from "../routes/payments/stripe-webhook.controller";
-import { FinancialReconciliationService } from "../services/payments/financial-reconciliation.service";
-import { PaymentHistoryService } from "../services/payments/payment-history.service";
-import { StripePaymentService } from "../services/payments/stripe-payment.service";
+import { FinancialReconciliationService } from "../../application/services/payments/financial-reconciliation.service";
+import { PaymentHistoryService } from "../../application/services/payments/payment-history.service";
+import { StripePaymentService } from "../../application/services/payments/stripe-payment.service";
+import { StripePaymentProvider } from "../../infrastructure/payments/stripe-payment-provider";
 import { buildPensionPassService } from "./pension.dependencies";
 import {
   buildJobLockRepository,
@@ -23,6 +25,7 @@ export const buildStripePaymentController = (): StripePaymentController => {
       buildPaymentRepository(),
       buildPensionPassRepository(),
       buildPensionRepository(),
+      new StripePaymentProvider(),
     ),
   );
 };
@@ -42,4 +45,5 @@ export const buildFinancialReconciliationService = (): FinancialReconciliationSe
     buildPensionRepository(),
     buildPensionPassService(),
     buildJobLockRepository(),
+    new StripePaymentProvider(),
   );

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { RetentionTarget } from "../../src/domain/datasources/system/data-retention.datasource";
 import { DataRetentionRepository } from "../../src/domain/repositories/system/data-retention.repository";
 import { JobLockRepository } from "../../src/domain/repositories/system/job-lock.repository";
-import { DataRetentionJob, retentionPlan } from "../../src/presentation/services/system/data-retention.job";
+import { DataRetentionJob } from "../../src/application/services/system/data-retention.job";
+import { retentionPlan } from "../../src/domain/policies/system/data-retention-policy";
 
 class Locks extends JobLockRepository {
   async tryAcquire() { return true; }

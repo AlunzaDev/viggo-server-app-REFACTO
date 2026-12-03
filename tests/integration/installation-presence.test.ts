@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PostgresDatabase } from "../../src/data/postgres";
 import { buildInstallationPresenceMonitor } from "../../src/presentation/dependencies/system.dependencies";
-import { installationOfflineKey } from "../../src/presentation/services/installations/installation-presence";
+import { installationOfflineKey } from "../../src/domain/policies/installations/installation-presence-policy";
 
 // REFACTO#62: the "installation offline" incident opens and resolves on its own.
 const db = () => PostgresDatabase.client;

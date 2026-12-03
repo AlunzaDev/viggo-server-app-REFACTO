@@ -5,13 +5,13 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PostgresDatabase } from "../../src/data/postgres";
 import { Prisma } from "../../src/generated/prisma/client";
-import { ExternalPaymentService } from "../../src/presentation/services/payments/external-payment.service";
+import { ExternalPaymentService } from "../../src/application/services/payments/external-payment.service";
 import type { ExternalIntent, ExternalOrder, ExternalPaymentGateway } from "../../src/domain/external-payments/external-payment";
 import { PaymentProviderPostgresDatasource } from "../../src/infrastructure/datasources/parking/payment-provider.datasource.postgres";
 import { PostgresExternalProviderDirectory } from "../../src/infrastructure/external-payments/provider-directory.postgres";
 import { PaymentProviderRepositoryImpl } from "../../src/infrastructure/repositories/parking/payment-provider.repository.impl";
 import { ExternalOrderPostgresRepository } from "../../src/infrastructure/repositories/payments/external-order.repository.postgres";
-import { PaymentProviderService } from "../../src/presentation/services/parking/payment-provider.service";
+import { PaymentProviderService } from "../../src/application/services/parking/payment-provider.service";
 import { createProviderReferenceApp } from "../../scripts/provider-reference-server";
 
 /** Stripe stand-in: one intent per order, succeeded on demand. */

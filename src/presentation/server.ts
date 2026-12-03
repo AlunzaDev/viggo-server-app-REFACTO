@@ -1,9 +1,9 @@
-import { OperationalInboxScheduler } from "./services/sync/operational-inbox.scheduler";
+import { OperationalInboxScheduler } from "../application/services/sync/operational-inbox.scheduler";
 import { OperationalInboxProcessor } from "../infrastructure/datasources/sync/operational-inbox.processor";
-import { HourlyTotalsScheduler } from "./services/statistics/hourly-totals.scheduler";
+import { HourlyTotalsScheduler } from "../application/services/statistics/hourly-totals.scheduler";
 import { buildDataRetentionJob, buildInstallationPresenceMonitor } from "./dependencies/system.dependencies";
 import { buildHourlyTotalsStore } from "./dependencies/repositories.dependencies";
-import { ExternalPaymentWorker } from "./services/payments/external-payment.worker";
+import { ExternalPaymentWorker } from "../application/services/payments/external-payment.worker";
 import { buildExternalPaymentService } from "./dependencies/external-payments.dependencies";
 import cors, { CorsOptions } from "cors";
 import express, { Router } from "express";
@@ -13,7 +13,7 @@ import { PostgresDatabase } from "../data/postgres";
 import { requestLoggingMiddleware } from "./middlewares/request-logging.middleware";
 import { buildFinancialReconciliationService } from "./dependencies";
 import { buildJobLockRepository, buildMobileOperationRepository } from "./dependencies/repositories.dependencies";
-import { INSTANCE_ID } from "./services/system/instance-id";
+import { INSTANCE_ID } from "../application/services/system/instance-id";
 
 interface ServerOptions {
   host?: string;

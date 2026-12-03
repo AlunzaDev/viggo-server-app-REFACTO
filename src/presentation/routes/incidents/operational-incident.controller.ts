@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import type { OperationalIncidentRepository } from "../../../domain/repositories/incidents/operational-incident.repository";
 import { ErrorService } from "../../helpers/error.service";
-import { OperationalIncidentService } from "../../services/incidents/operational-incident.service";
+import { OperationalIncidentService } from "../../../application/services/incidents/operational-incident.service";
 
 const statuses = new Set(["open", "resolved"]);
 const severities = new Set(["info", "warning", "critical"]);

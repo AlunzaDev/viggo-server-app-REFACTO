@@ -10,7 +10,7 @@ import { PensionPassPostgresDatasource } from "../../src/infrastructure/datasour
 import { PensionPostgresDatasource } from "../../src/infrastructure/datasources/pension/pension.datasource.postgres";
 import { PensionPassRepositoryImpl } from "../../src/infrastructure/repositories/pension/pension-pass.repository.impl";
 import { PensionRepositoryImpl } from "../../src/infrastructure/repositories/pension/pension.repository.impl";
-import { PensionPassService } from "../../src/presentation/services/pension/pension-pass.service";
+import { PensionPassService } from "../../src/application/services/pension/pension-pass.service";
 
 let db: PrismaClient;
 const suffix = Date.now().toString(36);

@@ -9,8 +9,8 @@ import { UniqueConstraintError } from "../../../domain/errors/unique-constraint.
 import type { InstallationsRepository } from "../../../domain/repositories/installations/installations.repository";
 import { isOwnProject, type SyncRequest } from "../../middlewares/sync-auth.middleware";
 import { ErrorService } from "../../helpers/error.service";
-import type { MobileCommandService } from "../../services/sync/mobile-command.service";
-import type { SyncService } from "../../services/sync/sync.service";
+import type { MobileCommandService } from "../../../application/services/sync/mobile-command.service";
+import type { SyncService } from "../../../application/services/sync/sync.service";
 
 const otherProject = (res: Response) =>
   res.status(403).json({ error: "El proyecto no pertenece a esta instalacion", code: "SYNC_PROJECT_MISMATCH" });

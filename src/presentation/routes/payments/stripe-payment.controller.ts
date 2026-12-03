@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { ErrorService } from "../../helpers/error.service";
-import { StripePaymentService } from "../../services/payments/stripe-payment.service";
+import { StripePaymentService } from "../../../application/services/payments/stripe-payment.service";
 
 type AuthenticatedRequest = Request & { uid?: string };
 

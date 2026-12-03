@@ -13,7 +13,7 @@ import { LoginCorreoDto } from "../../../domain/dtos/auth/login-correo.dto";
 import { LoginTelefonoDto } from "../../../domain/dtos/auth/login-telefono.dto";
 import { RegisterUserDto } from "../../../domain/dtos/auth/register-user.dto";
 
-import { AuthService } from "../../services/auth/auth.service";
+import { AuthService } from "../../../application/services/auth/auth.service";
 import { ErrorService } from "../../helpers/error.service";
 
 type AuthenticatedRequest = Request & {

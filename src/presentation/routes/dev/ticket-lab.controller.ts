@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { ErrorService } from "../../helpers/error.service";
-import type { TicketLabService } from "../../services/dev/ticket-lab.service";
+import type { TicketLabService } from "../../../application/services/dev/ticket-lab.service";
 import { ticketLabPageHtml } from "./ticket-lab.page";
 
 /** HTTP for the development ticket laboratory (mounted when PROD=false). */

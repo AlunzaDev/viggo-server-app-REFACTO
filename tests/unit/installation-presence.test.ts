@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { installationOfflineKey, planInstallationIncidents } from "../../src/presentation/services/installations/installation-presence";
+import { installationOfflineKey, planInstallationIncidents } from "../../src/domain/policies/installations/installation-presence-policy";
 
 // REFACTO#62: which "installation offline" incidents open and which resolve.
 const NOW = Date.UTC(2026, 9, 22, 18);

@@ -1,6 +1,8 @@
+import "./incidents.dependencies";
 import { MobileOperationAdminController } from "../routes/mobile/mobile-operation-admin.controller";
 import { MobileOperationController } from "../routes/mobile/mobile-operation.controller";
-import { MobileOperationService } from "../services/mobile/mobile-operation.service";
+import { MobileOperationService } from "../../application/services/mobile/mobile-operation.service";
+import { StripePaymentProvider } from "../../infrastructure/payments/stripe-payment-provider";
 import {
   buildInstallationsRepository,
   buildMobileOperationRepository,
@@ -20,6 +22,7 @@ export const buildMobileOperationService = (): MobileOperationService =>
     buildUsuarioRepository(),
     buildPensionPassRepository(),
     buildPensionRepository(),
+    new StripePaymentProvider(),
   );
 
 export const buildMobileOperationController = (): MobileOperationController =>

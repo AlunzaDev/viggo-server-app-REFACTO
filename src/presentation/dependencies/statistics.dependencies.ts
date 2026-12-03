@@ -1,7 +1,7 @@
 import { DashboardController } from "../routes/dashboard/dashboard.controller";
 import { StatisticsController } from "../routes/statistics/statistics.controller";
-import { DashboardService } from "../services/dashboard/dashboard.service";
-import { StatisticsService } from "../services/statistics/statistics.service";
+import { DashboardService } from "../../application/services/dashboard/dashboard.service";
+import { StatisticsService } from "../../application/services/statistics/statistics.service";
 import { buildMetricsReader, buildOperationalIncidentRepository } from "./repositories.dependencies";
 
 export const buildStatisticsService = () => new StatisticsService(buildMetricsReader());

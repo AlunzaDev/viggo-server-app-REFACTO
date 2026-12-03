@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { getAuthenticatedRequestUser } from "../../middlewares";
 import { ErrorService } from "../../helpers/error.service";
-import { InstallationsService } from "../../services/installations/installations.service";
+import { InstallationsService } from "../../../application/services/installations/installations.service";
 import type { InstallationsRepository } from "../../../domain/repositories/installations/installations.repository";
 
 const getReviewerName = (user: ReturnType<typeof getAuthenticatedRequestUser>) =>

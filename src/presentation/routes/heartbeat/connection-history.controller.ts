@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { ConnectionHistoryQueryDto } from "../../../domain/dtos/heartbeat/connection-history-query.dto";
 import { projectAccessFromRequest } from "../../middlewares/auth.middleware";
 import { ErrorService } from "../../helpers/error.service";
-import type { ConnectionHistoryService } from "../../services/heartbeat/connection-history.service";
+import type { ConnectionHistoryService } from "../../../application/services/heartbeat/connection-history.service";
 
 export class ConnectionHistoryController {
   constructor(private readonly service: ConnectionHistoryService) {}

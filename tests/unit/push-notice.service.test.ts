@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PushProject, PushSubscriptionInput, PushTarget } from "../../src/domain/datasources/push/push.datasource";
 import { PushRepository, PushSender, type PushPayload } from "../../src/domain/repositories/push/push.repository";
-import { PushNoticeService } from "../../src/presentation/services/push/push-notice.service";
+import { PushNoticeService } from "../../src/application/services/push/push-notice.service";
 
 // REFACTO#65: who gets the notice, how often, and what happens with dead subscriptions.
 class FakeRepository extends PushRepository {

@@ -7,12 +7,12 @@ import {
   getAllowedProjectIdsFromRequest,
   isSuperAdminRequest,
 } from "../../middlewares";
-import { PensionService } from "../../services/pension/pension.service";
+import { PensionService } from "../../../application/services/pension/pension.service";
 import {
   buildPaginatedResponse,
   paginateArray,
   parsePaginationDateQuery,
-} from "../../services/shared/pagination-query";
+} from "../../../application/services/shared/pagination-query";
 
 type AuthenticatedRequest = Request & { uid?: string };
 

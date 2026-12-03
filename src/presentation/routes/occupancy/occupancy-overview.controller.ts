@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { projectAccessFromRequest } from "../../middlewares/auth.middleware";
 import { ErrorService } from "../../helpers/error.service";
-import type { OccupancyOverviewService } from "../../services/occupancy/occupancy-overview.service";
+import type { OccupancyOverviewService } from "../../../application/services/occupancy/occupancy-overview.service";
 
 export class OccupancyOverviewController {
   constructor(private readonly service: OccupancyOverviewService) {}

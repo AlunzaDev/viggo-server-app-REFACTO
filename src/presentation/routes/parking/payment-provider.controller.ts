@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { PaymentProviderDto } from "../../../domain/dtos/parking/payment-provider.dto";
-import { PaymentProviderService } from "../../services/parking/payment-provider.service";
+import { PaymentProviderService } from "../../../application/services/parking/payment-provider.service";
 import { ErrorService } from "../../helpers/error.service";
 
 export class PaymentProviderController {

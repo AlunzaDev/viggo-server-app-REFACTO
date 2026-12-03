@@ -3,8 +3,8 @@ import { Request, Response } from "express";
 import { PostgresDatabase } from "../../../data/postgres";
 import type { InstallationsRepository } from "../../../domain/repositories/installations/installations.repository";
 import type { MobileOperationRepository } from "../../../domain/repositories/mobile/mobile-operation.repository";
-import { FinancialReconciliationService } from "../../services/payments/financial-reconciliation.service";
-import { DataRetentionJob } from "../../services/system/data-retention.job";
+import { FinancialReconciliationService } from "../../../application/services/payments/financial-reconciliation.service";
+import { DataRetentionJob } from "../../../application/services/system/data-retention.job";
 
 // The same presence the heartbeat screen shows (OPERATIVO polls every 15 s; two misses are tolerated).
 const onlineThresholdMs = INSTALLATION_ONLINE_MS;

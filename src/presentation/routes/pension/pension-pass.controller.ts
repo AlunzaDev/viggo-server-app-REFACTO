@@ -7,8 +7,8 @@ import {
   isSuperAdminRequest,
 } from "../../middlewares";
 import { ErrorService } from "../../helpers/error.service";
-import { buildPaginatedResponse, parsePaginationDateQuery } from "../../services/shared/pagination-query";
-import { PensionPassService } from "../../services/pension/pension-pass.service";
+import { buildPaginatedResponse, parsePaginationDateQuery } from "../../../application/services/shared/pagination-query";
+import { PensionPassService } from "../../../application/services/pension/pension-pass.service";
 import { envs } from "../../../config";
 import { StripePlugin } from "../../../config/plugins/stripe.plugin";
 import { CustomError } from "../../../domain/errors/custom.error";

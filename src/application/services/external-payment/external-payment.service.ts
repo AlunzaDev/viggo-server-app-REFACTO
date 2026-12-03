@@ -1,9 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { CustomError } from "../../../domain/errors/custom.error";
-import { ExternalOrderRepository, ExternalProviderDirectory, type ConfirmationStatus, type ExternalIntent, type ExternalOrder, type ExternalPaymentGateway } from "../../../domain/external-payments/external-payment";
+import type { ConfirmationStatus, ExternalIntent, ExternalOrder } from "../../../domain/entities/external-payment/external-payment.entity";
+import type { ExternalPaymentGateway } from "../../../domain/ports/external-payment/external-payment-gateway";
+import { ExternalProviderDirectory } from "../../../domain/ports/external-payment/external-provider-directory";
+import { ExternalOrderRepository } from "../../../domain/repositories/external-payment/external-order.repository";
 import { isUuid } from "../../../domain/helpers/uuid";
 
-import { assertOwner, invalidQuoteReason, isFinalConfirmationError, validText, validateIntent } from "../../../domain/policies/payments/external-payment-policy";
+import {
+  assertOwner, CONFIRMATION_MAX_ATTEMPTS, confirmationMaxAttempts, invalidQuoteReason, isQuotePayable,
+  validText, validateIntent,
+} from "../../../domain/policies/external-payment/external-payment-policy";
 
 
 export class ExternalPaymentService {
@@ -26,7 +32,7 @@ export class ExternalPaymentService {
     if (invalidQuoteReason(quote)) {
       throw new CustomError(502, "Cotizacion invalida del proveedor", "INVALID_EXTERNAL_QUOTE");
     }
-    if (quote.status !== "payable" || quote.expiresAt <= this.now()) throw CustomError.conflict("Ticket pagado, expirado o no disponible");
+    if (!isQuotePayable(quote, this.now())) throw CustomError.conflict("Ticket pagado, expirado o no disponible");
     const order = await this.orders.saveQuote(userId, providerId, quote, this.now(), projectId);
     if (order.userId !== userId) {
       throw CustomError.conflict("Este ticket ya se esta pagando desde otra cuenta", undefined, "EXTERNAL_ORDER_TAKEN");
@@ -155,8 +161,8 @@ export class ExternalPaymentService {
         const lease = randomUUID();
         const claimed = await this.orders.claimConfirmation(order.id, lease, this.now());
         if (!claimed) continue;
-        if (claimed.attempts > 8) {
-          if (!await this.appliedByProvider(claimed, lease)) await this.orders.confirmationFailed(claimed.id, lease, this.now(), 8);
+        if (claimed.attempts > CONFIRMATION_MAX_ATTEMPTS) {
+          if (!await this.appliedByProvider(claimed, lease)) await this.orders.confirmationFailed(claimed.id, lease, this.now(), CONFIRMATION_MAX_ATTEMPTS);
           continue;
         }
         try {
@@ -173,7 +179,7 @@ export class ExternalPaymentService {
           // ask before retrying or sending the order to review.
           if (await this.appliedByProvider(claimed, lease)) continue;
           // A final answer exhausts the attempts now; anything else is retried with backoff.
-          const maxAttempts = isFinalConfirmationError(error) ? claimed.attempts : 8;
+          const maxAttempts = confirmationMaxAttempts(error, claimed.attempts);
           await this.orders.confirmationFailed(claimed.id, lease, this.now(), maxAttempts);
         }
       } catch (error) {

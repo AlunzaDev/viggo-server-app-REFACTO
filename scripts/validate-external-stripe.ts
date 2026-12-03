@@ -20,9 +20,9 @@ async function main() {
   });
   const { PostgresDatabase } = await import("../src/data/postgres/index.js");
   const { StripePlugin } = await import("../src/config/plugins/stripe.plugin.js");
-  const { StripeExternalGateway, externalIntent } = await import("../src/infrastructure/external-payments/stripe-external.gateway.js");
-  const { ExternalOrderPostgresRepository } = await import("../src/infrastructure/repositories/payments/external-order.repository.postgres.js");
-  const { ExternalPaymentService } = await import("../src/application/services/payments/external-payment.service.js");
+  const { StripeExternalGateway, externalIntent } = await import("../src/infrastructure/external-payment/stripe-external.gateway.js");
+  const { ExternalOrderPostgresRepository } = await import("../src/infrastructure/repositories/external-payment/external-order.repository.postgres.js");
+  const { ExternalPaymentService } = await import("../src/application/services/external-payment/external-payment.service.js");
   const db = await PostgresDatabase.connect({ databaseUrl });
   const orders = new ExternalOrderPostgresRepository();
   const gateway = new StripeExternalGateway();

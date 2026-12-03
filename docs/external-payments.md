@@ -14,14 +14,17 @@ La configuración (URL, credencial cifrada, activo, tiempo de espera, mapeo) se 
 
 Todo el flujo vive en ADMINISTRATIVO. El proveedor es dueño de sus tickets, tarifas y operación física; Viggo guarda una cotización, cobra y confirma el pago. No se crean tickets ni comandos de barrera en OPERATIVO.
 
-- `src/domain/external-payments`: contratos del proveedor, repositorio y gateway; orquestación independiente de Express, Prisma y Stripe.
-- `src/infrastructure/repositories/payments/external-order.repository.postgres.ts`: órdenes, auditoría, pagos y leases en PostgreSQL.
-- `src/infrastructure/external-payments/stripe-external.gateway.ts`: PaymentIntent real con una clave estable por orden.
-- `src/infrastructure/external-payments/http-provider.client.ts`: cliente HTTPS genérico (timeout, sin redirecciones, reintentos de cotización, errores traducidos al dominio); lo que cambia por proveedor es solo el `ProviderProtocol`.
-- `src/infrastructure/external-payments/standard-provider.protocol.ts`: protocolo de la API de proveedores Viggo v1.
-- `src/infrastructure/external-payments/mapped-provider.protocol.ts`: adaptador genérico; habla la API de un proveedor a partir de su mapeo (`src/domain/entities/parking/provider-api-mapping.ts`).
-- `src/infrastructure/external-payments/provider-directory.postgres.ts`: arma la integración del proveedor del proyecto a partir del catálogo.
-- Worker: cada 15 segundos, lotes de hasta 50 órdenes. Verifica cobros pendientes en Stripe y confirma al tercero después de `succeeded`. Espera trabajos activos durante el cierre del servidor.
+### Dónde está cada pieza
+
+- Dominio: entidades en `src/domain/entities/external-payment/`, contratos externos en `src/domain/ports/external-payment/` y persistencia en `src/domain/repositories/external-payment/`.
+- Policies: `src/domain/policies/external-payment/external-payment-policy.ts` contiene validaciones, conversión de montos, vigencia, errores HTTP y reintentos.
+- Servicio y worker: `src/application/services/external-payment/` orquesta órdenes, Stripe y confirmaciones.
+- Infraestructura: `src/infrastructure/external-payment/` contiene transporte, protocolos, autenticación y gateway; el repositorio PostgreSQL está en `src/infrastructure/repositories/external-payment/`.
+- Presentación: rutas en `src/presentation/routes/external-payment/`, dependencias en `src/presentation/dependencies/external-payment.dependencies.ts` y esquemas en `src/presentation/openapi/external-payment-schemas.ts`.
+
+`ProviderAuth` es el punto de extensión para autenticación. La credencial estática actual usa `StaticCredentialAuth`; un proveedor OAuth agregará otra implementación sin modificar el cliente HTTP ni los protocolos.
+
+El worker procesa cada 15 segundos lotes de hasta 50 órdenes, verifica cobros pendientes en Stripe y confirma al tercero después de `succeeded`. Espera trabajos activos durante el cierre del servidor.
 
 Un proveedor que implementa el estándar o cuya API se puede describir con un mapeo se da de alta solo en el catálogo. Solo lo que un mapeo no puede expresar (firmas por petición, OAuth, XML) se programa como extensión: un `ProviderProtocol` en `EXTENSIONS` del directorio y su nombre en `PAYMENT_PROVIDER_EXTENSIONS`; el proveedor lo indica en `adapter`. No hace falta cambiar las reglas del servicio, Stripe ni las tablas.
 

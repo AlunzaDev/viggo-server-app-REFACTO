@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { CustomError } from "../../../../src/domain/errors/custom.error";
-import type { ExternalIntent, ExternalOrder, ExternalQuote } from "../../../../src/domain/external-payments/external-payment";
-import { assertOwner, invalidQuoteReason, isFinalConfirmationError, validText, validateIntent } from "../../../../src/domain/policies/payments/external-payment-policy";
+import type { ExternalIntent, ExternalOrder, ExternalQuote } from "../../../../src/domain/entities/external-payment/external-payment.entity";
+import {
+  assertOwner, confirmationMaxAttempts, invalidQuoteReason, isFinalConfirmationError, isQuotePayable,
+  providerHttpError, toMinorUnits, validText, validateIntent,
+} from "../../../../src/domain/policies/external-payment/external-payment-policy";
+import {
+  mappedNumberSchema, mappedTextSchema, standardConfirmationSchema,
+  standardConfirmationStatusSchema, standardQuoteSchema,
+} from "../../../../src/infrastructure/external-payment/standard-provider.schemas";
 
 const quote = (overrides: Partial<ExternalQuote> = {}): ExternalQuote => ({
   reference: "ref", ticket: "ticket", parking: { id: "parking", name: "Parking" },
@@ -75,6 +82,83 @@ describe("isFinalConfirmationError", () => {
   });
   it("no clasifica otros errores ni objetos similares como definitivos", () => {
     for (const error of [new CustomError(503, "unavailable"), new Error("timeout"), { statusCode: 409 }, null]) expect(isFinalConfirmationError(error)).toBe(false);
+  });
+});
+
+describe("toMinorUnits", () => {
+  it("convierte pesos sin errores de punto flotante", () => {
+    expect(toMinorUnits("10", "pesos")).toBe(1000);
+    expect(toMinorUnits("10.5", "pesos")).toBe(1050);
+    expect(toMinorUnits("10.55", "pesos")).toBe(1055);
+  });
+  it("rechaza formatos monetarios inválidos", () => {
+    for (const value of ["10.555", "-1", "1e2"]) {
+      expect(() => toMinorUnits(value, "pesos")).toThrow("Invalid amount");
+    }
+    expect(() => toMinorUnits("10.5", "centavos")).toThrow("Invalid amount");
+  });
+  it("acepta centavos enteros", () => {
+    expect(toMinorUnits("1055", "centavos")).toBe(1055);
+  });
+});
+
+describe("isQuotePayable", () => {
+  it("exige estado payable y vigencia posterior", () => {
+    expect(isQuotePayable(quote({ expiresAt: 2001 }), 2000)).toBe(true);
+    expect(isQuotePayable(quote({ expiresAt: 2000 }), 2000)).toBe(false);
+    expect(isQuotePayable(quote({ status: "paid", expiresAt: 2001 }), 2000)).toBe(false);
+  });
+});
+
+describe("providerHttpError", () => {
+  it("traduce cada familia conservando status, mensaje y código", () => {
+    expect(providerHttpError(200)).toBeNull();
+    expect(providerHttpError(404)).toMatchObject({ statusCode: 409, message: "Ticket externo inexistente o expirado", code: "CONFLICT" });
+    expect(providerHttpError(410)).toMatchObject({ statusCode: 409, message: "Ticket externo inexistente o expirado", code: "CONFLICT" });
+    expect(providerHttpError(409)).toMatchObject({ statusCode: 409, code: "EXTERNAL_PROVIDER_CONFLICT" });
+    expect(providerHttpError(429)).toMatchObject({ statusCode: 503, code: "EXTERNAL_PROVIDER_UNAVAILABLE" });
+    expect(providerHttpError(500)).toMatchObject({ statusCode: 503, code: "EXTERNAL_PROVIDER_UNAVAILABLE" });
+    expect(providerHttpError(502)).toMatchObject({ statusCode: 503, code: "EXTERNAL_PROVIDER_UNAVAILABLE" });
+    expect(providerHttpError(400)).toMatchObject({ statusCode: 502, code: "EXTERNAL_PROVIDER_REJECTED" });
+  });
+});
+
+describe("confirmationMaxAttempts", () => {
+  it("agota errores finales y reintenta los temporales hasta ocho", () => {
+    expect(confirmationMaxAttempts(CustomError.conflict("final"), 3)).toBe(3);
+    expect(confirmationMaxAttempts(new Error("temporary"), 3)).toBe(8);
+  });
+});
+
+describe("esquemas de proveedor", () => {
+  const valid = {
+    reference: "ref", ticket: "ticket", parking: { id: "parking", name: "Parking" },
+    amountMinor: 1055, currency: "MXN", expiresAt: "2026-10-19T18:30:00Z", status: "payable",
+  };
+  it("acepta las tres respuestas válidas", () => {
+    expect(standardQuoteSchema.parse(valid)).toEqual(valid);
+    expect(standardConfirmationSchema.parse({ confirmationReference: "confirmation" })).toEqual({ confirmationReference: "confirmation" });
+    expect(standardConfirmationStatusSchema.parse({ confirmationReference: "confirmation" })).toEqual({ confirmationReference: "confirmation" });
+  });
+  it("rechaza cada campo inválido de la cotización", () => {
+    const invalid = [
+      { ...valid, reference: "" }, { ...valid, ticket: "x".repeat(257) },
+      { ...valid, parking: { ...valid.parking, id: "" } }, { ...valid, parking: { ...valid.parking, name: " " } },
+      { ...valid, amountMinor: 1.5 }, { ...valid, currency: "" },
+      { ...valid, expiresAt: "not-a-date" }, { ...valid, status: "unknown" },
+    ];
+    for (const value of invalid) expect(standardQuoteSchema.safeParse(value).success).toBe(false);
+  });
+  it("rechaza confirmaciones inválidas", () => {
+    expect(standardConfirmationSchema.safeParse({ confirmationReference: "" }).success).toBe(false);
+    expect(standardConfirmationStatusSchema.safeParse({ confirmationReference: 1 }).success).toBe(false);
+  });
+  it("valida valores mapeados con las mismas conversiones", () => {
+    expect(mappedTextSchema.parse(123)).toBe("123");
+    expect(mappedTextSchema.parse(" text ")).toBe("text");
+    expect(mappedNumberSchema.parse("10.5")).toBe(10.5);
+    expect(mappedTextSchema.safeParse("").success).toBe(false);
+    expect(mappedNumberSchema.safeParse("x").success).toBe(false);
   });
 });
 

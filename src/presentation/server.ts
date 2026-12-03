@@ -3,8 +3,8 @@ import { OperationalInboxProcessor } from "../infrastructure/datasources/sync/op
 import { HourlyTotalsScheduler } from "../application/services/statistics/hourly-totals.scheduler";
 import { buildDataRetentionJob, buildInstallationPresenceMonitor } from "./dependencies/system.dependencies";
 import { buildHourlyTotalsStore } from "./dependencies/repositories.dependencies";
-import { ExternalPaymentWorker } from "../application/services/payments/external-payment.worker";
-import { buildExternalPaymentService } from "./dependencies/external-payments.dependencies";
+import { ExternalPaymentWorker } from "../application/services/external-payment/external-payment.worker";
+import { buildExternalPaymentService } from "./dependencies/external-payment.dependencies";
 import cors, { CorsOptions } from "cors";
 import express, { Router } from "express";
 import type { Server as HttpServer } from "node:http";

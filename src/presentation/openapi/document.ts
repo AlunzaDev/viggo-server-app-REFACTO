@@ -16,7 +16,7 @@ import { systemDocs } from "./system.openapi";
 import { pensionDocs } from "../routes/pension/pension.openapi";
 import { mobileDocs } from "../routes/mobile/mobile.openapi";
 import { paymentDocs } from "../routes/payments/payments.openapi";
-import { externalPaymentDocs } from "../routes/payments/external-payment.openapi";
+import { externalPaymentDocs } from "../routes/external-payment/external-payment.openapi";
 
 import { syncDocs } from "../routes/sync/sync.openapi";
 import { installationsDocs } from "../routes/installations/installations.openapi";

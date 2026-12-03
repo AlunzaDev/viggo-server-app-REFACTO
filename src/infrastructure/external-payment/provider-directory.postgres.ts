@@ -4,15 +4,16 @@ import type { PaymentProvider as ProviderRow } from "../../generated/prisma/clie
 import type { ProviderApiMapping } from "../../domain/entities/parking/provider-api-mapping";
 import { CustomError } from "../../domain/errors/custom.error";
 import {
-  ExternalProviderDirectory,
-  type ExternalPaymentProvider,
   type ProjectPaymentProvider,
-} from "../../domain/external-payments/external-payment";
+} from "../../domain/entities/external-payment/external-payment.entity";
+import type { ExternalPaymentProvider } from "../../domain/ports/external-payment/external-payment-provider";
+import { ExternalProviderDirectory } from "../../domain/ports/external-payment/external-provider-directory";
 import { decryptInstallationLinkToken } from "../../config/plugins/installation-link-token-crypto.plugin";
 import { isUuid } from "../datasources/postgres/prisma-errors";
 import { HttpProviderClient, type ProviderProtocol } from "./http-provider.client";
 import { mappedProviderProtocol } from "./mapped-provider.protocol";
 import { standardProviderProtocol } from "./standard-provider.protocol";
+import { StaticCredentialAuth } from "./static-credential.auth";
 
 /**
  * Coded protocols for what a mapping cannot express (signatures, OAuth, XML), by the name in
@@ -67,8 +68,7 @@ export class PostgresExternalProviderDirectory extends ExternalProviderDirectory
     const credential = decryptInstallationLinkToken(provider.credentialEncrypted);
     const connection = {
       baseUrl: provider.baseUrl,
-      // Bearer by default; some APIs want the key in their own header (X-API-Key, Basic...).
-      headers: provider.authHeader ? { [provider.authHeader]: credential } : { Authorization: `Bearer ${credential}` },
+      auth: new StaticCredentialAuth(credential, provider.authHeader),
       timeoutMs: provider.timeoutMs,
       allowLocalHttp: this.allowLocalHttp,
     };

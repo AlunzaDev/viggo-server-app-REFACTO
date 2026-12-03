@@ -1,8 +1,11 @@
 /** Child-process harness: real repository/service, fake remote provider and Stripe HTTP ports. */
 import { PostgresDatabase } from "../../src/data/postgres";
-import { ExternalPaymentService } from "../../src/application/services/payments/external-payment.service";
-import type { ExternalIntent, ExternalPaymentGateway, ExternalPaymentProvider, ExternalProviderDirectory } from "../../src/domain/external-payments/external-payment";
-import { ExternalOrderPostgresRepository } from "../../src/infrastructure/repositories/payments/external-order.repository.postgres";
+import { ExternalPaymentService } from "../../src/application/services/external-payment/external-payment.service";
+import type { ExternalIntent } from "../../src/domain/entities/external-payment/external-payment.entity";
+import type { ExternalPaymentGateway } from "../../src/domain/ports/external-payment/external-payment-gateway";
+import type { ExternalPaymentProvider } from "../../src/domain/ports/external-payment/external-payment-provider";
+import type { ExternalProviderDirectory } from "../../src/domain/ports/external-payment/external-provider-directory";
+import { ExternalOrderPostgresRepository } from "../../src/infrastructure/repositories/external-payment/external-order.repository.postgres";
 
 async function main() {
   const url = process.env.DATABASE_URL ?? "";

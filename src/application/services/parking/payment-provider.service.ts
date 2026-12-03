@@ -5,8 +5,9 @@ import {
   type PaymentProviderInput,
 } from "../../../domain/entities/parking/payment-provider.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
-import type { ExternalProviderDirectory, ExternalQuote } from "../../../domain/external-payments/external-payment";
-import { invalidQuoteReason } from "../../../domain/policies/payments/external-payment-policy";
+import type { ExternalQuote } from "../../../domain/entities/external-payment/external-payment.entity";
+import type { ExternalProviderDirectory } from "../../../domain/ports/external-payment/external-provider-directory";
+import { invalidQuoteReason } from "../../../domain/policies/external-payment/external-payment-policy";
 import { PaymentProviderRepository } from "../../../domain/repositories/parking/payment-provider.repository";
 
 /** Fields that define how Viggo talks to the provider: changing one requires a new test. */

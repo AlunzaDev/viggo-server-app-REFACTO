@@ -1,5 +1,7 @@
 import { CustomError } from "../../errors/custom.error";
-import type { ExternalIntent, ExternalOrder, ExternalQuote } from "../../external-payments/external-payment";
+import type { ExternalIntent, ExternalOrder, ExternalQuote } from "../../entities/external-payment/external-payment.entity";
+
+export const CONFIRMATION_MAX_ATTEMPTS = 8;
 
 /**
  * Final provider answers to a confirmation (already paid, amount mismatch, unknown ticket,
@@ -7,6 +9,31 @@ import type { ExternalIntent, ExternalOrder, ExternalQuote } from "../../externa
  */
 export const isFinalConfirmationError = (error: unknown) =>
   error instanceof CustomError && (error.statusCode === 409 || error.code === "EXTERNAL_PROVIDER_REJECTED");
+
+export const confirmationMaxAttempts = (error: unknown, attempts: number) =>
+  isFinalConfirmationError(error) ? attempts : CONFIRMATION_MAX_ATTEMPTS;
+
+export const isQuotePayable = (quote: ExternalQuote, now: number) =>
+  quote.status === "payable" && quote.expiresAt > now;
+
+export const toMinorUnits = (value: unknown, unit: "pesos" | "centavos") => {
+  const raw = typeof value === "number" ? String(value) : typeof value === "string" ? value.trim() : "";
+  if (unit === "centavos") {
+    if (!/^\d{1,11}$/.test(raw)) throw new Error("Invalid amount");
+    return Number(raw);
+  }
+  if (!/^\d{1,9}(\.\d{1,2})?$/.test(raw)) throw new Error("Invalid amount");
+  const [whole, cents = ""] = raw.split(".");
+  return Number(whole) * 100 + Number(cents.padEnd(2, "0"));
+};
+
+export const providerHttpError = (status: number): CustomError | null => {
+  if (status >= 200 && status < 300) return null;
+  if (status === 404 || status === 410) return CustomError.conflict("Ticket externo inexistente o expirado");
+  if (status === 409) return CustomError.conflict("El proveedor rechazo la operacion", undefined, "EXTERNAL_PROVIDER_CONFLICT");
+  if (status === 429 || status >= 500) return new CustomError(503, "Proveedor externo no disponible", "EXTERNAL_PROVIDER_UNAVAILABLE");
+  return new CustomError(502, "Solicitud rechazada por el proveedor", "EXTERNAL_PROVIDER_REJECTED");
+};
 
 export const validText = (value: unknown): value is string => typeof value === "string" && !!value.trim() && value.length <= 256;
 

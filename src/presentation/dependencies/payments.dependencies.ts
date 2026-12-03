@@ -1,6 +1,6 @@
 import "./incidents.dependencies";
 import { PaymentHistoryController } from "../routes/payments/payment-history.controller";
-import { buildExternalPaymentService } from "./external-payments.dependencies";
+import { buildExternalPaymentService } from "./external-payment.dependencies";
 import { StripePaymentController } from "../routes/payments/stripe-payment.controller";
 import { StripeWebhookController } from "../routes/payments/stripe-webhook.controller";
 import { FinancialReconciliationService } from "../../application/services/payments/financial-reconciliation.service";

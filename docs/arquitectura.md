@@ -23,7 +23,7 @@ presentation -> application -> domain <- infrastructure
 | `application/services/<módulo>` | Casos de uso: cargan datos por contratos de domain, aplican policies y coordinan efectos. | HTTP, Prisma, adaptadores concretos. |
 | `infrastructure/datasources` | Consultas Prisma/SQL y transformación de filas en entidades. | Reglas de negocio. |
 | `infrastructure/repositories` | Implementaciones que delegan en datasources. | Decisiones de negocio. |
-| `infrastructure/auth`, `infrastructure/email`, `infrastructure/payments`, `infrastructure/external-payments` | Implementaciones de contratos externos del dominio. | Dependencias de application o presentation. |
+| `infrastructure/auth`, `infrastructure/email`, `infrastructure/payments`, `infrastructure/external-payment` | Implementaciones de contratos externos del dominio. | Dependencias de application o presentation. |
 | `presentation/routes/<módulo>/*.controller.ts` | Recibe `req.body`, `req.query` y `req.params` ya validados, llama al servicio y responde. No vuelve a validar. | Reglas de negocio, consultas a la base. |
 | `presentation/routes/<módulo>/*.routes.ts` | Rutas y middlewares; `validate({ params, query, body })` va después de auth y de multer. | Handlers, construcción de servicios, consultas. |
 | `presentation/dependencies` | Composición de datasources, repositorios, adaptadores, servicios y controllers (`buildXController()`). | Lógica de negocio. |

@@ -7,7 +7,7 @@ import { buildModuleRepository, buildProjectRepository } from "./repositories.de
 import { buildPaymentProviderRepository } from "./repositories.dependencies";
 import { PaymentProviderController } from "../routes/parking/payment-provider.controller";
 import { PaymentProviderService } from "../../application/services/parking/payment-provider.service";
-import { PostgresExternalProviderDirectory } from "../../infrastructure/external-payments/provider-directory.postgres";
+import { PostgresExternalProviderDirectory } from "../../infrastructure/external-payment/provider-directory.postgres";
 
 
 export const buildModuleController = (): ModuleController => {

@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { buildExternalPaymentService } from "../../dependencies/external-payments.dependencies";
-import type { ExternalPaymentService } from "../../../application/services/payments/external-payment.service";
+import { buildExternalPaymentService } from "../../dependencies/external-payment.dependencies";
+import type { ExternalPaymentService } from "../../../application/services/external-payment/external-payment.service";
 import { ErrorService } from "../../helpers/error.service";
 import { CustomError } from "../../../domain/errors/custom.error";
 

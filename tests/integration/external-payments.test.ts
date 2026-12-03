@@ -9,17 +9,20 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { PostgresDatabase } from "../../src/data/postgres";
 import { JwtPlugin } from "../../src/config/plugins/jwt.plugin";
 import { envs } from "../../src/config";
-import { ExternalPaymentService } from "../../src/application/services/payments/external-payment.service";
-import type { ExternalIntent, ExternalOrder, ExternalPaymentGateway, ExternalProviderDirectory, ExternalQuote } from "../../src/domain/external-payments/external-payment";
+import { ExternalPaymentService } from "../../src/application/services/external-payment/external-payment.service";
+import type { ExternalIntent, ExternalOrder, ExternalQuote } from "../../src/domain/entities/external-payment/external-payment.entity";
+import type { ExternalPaymentGateway } from "../../src/domain/ports/external-payment/external-payment-gateway";
+import type { ExternalProviderDirectory } from "../../src/domain/ports/external-payment/external-provider-directory";
 import { CustomError } from "../../src/domain/errors/custom.error";
-import { ExternalOrderPostgresRepository } from "../../src/infrastructure/repositories/payments/external-order.repository.postgres";
+import { ExternalOrderPostgresRepository } from "../../src/infrastructure/repositories/external-payment/external-order.repository.postgres";
 import { PaymentPostgresDatasource } from "../../src/infrastructure/datasources/payments/payment.datasource.postgres";
-import { HttpProviderClient } from "../../src/infrastructure/external-payments/http-provider.client";
-import { externalPaymentRoutes } from "../../src/presentation/routes/payments/external-payment.routes";
-import { externalPaymentAdminRoutes } from "../../src/presentation/routes/payments/external-payment-admin.routes";
+import { HttpProviderClient } from "../../src/infrastructure/external-payment/http-provider.client";
+import { StaticCredentialAuth } from "../../src/infrastructure/external-payment/static-credential.auth";
+import { externalPaymentRoutes } from "../../src/presentation/routes/external-payment/external-payment.routes";
+import { externalPaymentAdminRoutes } from "../../src/presentation/routes/external-payment/external-payment-admin.routes";
 import { StripeWebhookController } from "../../src/presentation/routes/payments/stripe-webhook.controller";
 import { StripePlugin } from "../../src/config/plugins/stripe.plugin";
-import { StripeExternalGateway } from "../../src/infrastructure/external-payments/stripe-external.gateway";
+import { StripeExternalGateway } from "../../src/infrastructure/external-payment/stripe-external.gateway";
 import { buildMobileOperationRepository, buildPaymentRepository } from "../../src/presentation/dependencies/repositories.dependencies";
 import { AuthMiddleware } from "../../src/presentation/middlewares/auth.middleware";
 
@@ -121,7 +124,7 @@ beforeAll(async () => {
   });
   const providerHost = await listen(providerApp);
   providerServer = providerHost.server;
-  const provider = new HttpProviderClient("seguripass", { baseUrl: providerHost.url, headers: { Authorization: "Bearer test-only" },
+  const provider = new HttpProviderClient("seguripass", { baseUrl: providerHost.url, auth: new StaticCredentialAuth("test-only", null),
     allowLocalHttp: true, timeoutMs: 100,
     protocol: { quoteRequest: (qr, parkingId) => ({ path: "/fake/quote", body: { qr, parkingId } }), readQuote: body => body as ExternalQuote,
       confirmationRequest: input => ({ path: "/fake/confirm", body: input }),

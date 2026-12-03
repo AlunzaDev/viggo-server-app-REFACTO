@@ -1,8 +1,8 @@
 import { docsRoutes } from "../openapi/docs.routes";
 import { DashboardRoutes } from "./dashboard/dashboard.routes";
 import { StatisticsRoutes } from "./statistics/statistics.routes";
-import { externalPaymentRoutes } from "./payments/external-payment.routes";
-import { externalPaymentAdminRoutes } from "./payments/external-payment-admin.routes";
+import { externalPaymentRoutes } from "./external-payment/external-payment.routes";
+import { externalPaymentAdminRoutes } from "./external-payment/external-payment-admin.routes";
 import { Router } from "express";
 
 import { USER_APPS } from "../../domain/constants";

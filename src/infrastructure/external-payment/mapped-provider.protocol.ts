@@ -1,12 +1,14 @@
-import type { ExternalQuote } from "../../domain/external-payments/external-payment";
+import type { ExternalQuote } from "../../domain/entities/external-payment/external-payment.entity";
 import type { ProviderApiMapping } from "../../domain/entities/parking/provider-api-mapping";
 import { CustomError } from "../../domain/errors/custom.error";
 import type { ProviderProtocol } from "./http-provider.client";
+import { toMinorUnits } from "../../domain/policies/external-payment/external-payment-policy";
+import { mappedNumberSchema, mappedTextSchema } from "./standard-provider.schemas";
+import { ZodError, type ZodType } from "zod";
 
 type Variables = Record<string, string | number>;
 
 const VARIABLE = /\{([^{}]*)\}/g;
-const DECIMAL = /^\d{1,9}(\.\d{1,2})?$/;
 
 /** Path with URL-encoded variables; a value that would be a "." or ".." segment is refused. */
 const fillPath = (template: string, variables: Variables, invalid: () => Error) =>
@@ -38,29 +40,18 @@ const read = (value: unknown, path: string): unknown =>
       : undefined, value);
 
 /** Text or numeric ids, as text. Readers throw on anything else: the client answers "invalid response". */
-const text = (value: unknown) => {
-  const result = typeof value === "number" && Number.isFinite(value) ? String(value) : value;
-  if (typeof result !== "string" || !result.trim() || result.length > 256) throw new Error("Expected text");
-  return result.trim();
-};
-
-const number = (value: unknown) => {
-  const result = typeof value === "string" && value.trim() ? Number(value.trim()) : value;
-  if (typeof result !== "number" || !Number.isFinite(result)) throw new Error("Expected a number");
-  return result;
-};
-
-/** To centavos without float drift: pesos with at most 2 decimals, centavos as an integer. */
-const toMinor = (value: unknown, unit: ProviderApiMapping["quote"]["response"]["amountUnit"]) => {
-  const raw = typeof value === "number" ? String(value) : typeof value === "string" ? value.trim() : "";
-  if (unit === "centavos") {
-    if (!/^\d{1,11}$/.test(raw)) throw new Error("Invalid amount");
-    return Number(raw);
+const parseField = <T>(schema: ZodType<T>, value: unknown, path: string): T => {
+  try {
+    return schema.parse(value);
+  } catch (error) {
+    if (error instanceof ZodError) {
+      throw new ZodError(error.issues.map((issue) => ({ ...issue, path: [path, ...issue.path] })));
+    }
+    throw error;
   }
-  if (!DECIMAL.test(raw)) throw new Error("Invalid amount");
-  const [whole, cents = ""] = raw.split(".");
-  return Number(whole) * 100 + Number(cents.padEnd(2, "0"));
 };
+const text = (value: unknown, path = "value") => parseField(mappedTextSchema, value, path);
+const number = (value: unknown, path = "value") => parseField(mappedNumberSchema, value, path);
 
 const statusQuery = (status: NonNullable<ProviderApiMapping["confirmStatus"]>): Pick<ProviderProtocol, "confirmationStatusRequest" | "readConfirmationStatus"> => ({
   confirmationStatusRequest({ reference, idempotencyKey }) {
@@ -72,7 +63,9 @@ const statusQuery = (status: NonNullable<ProviderApiMapping["confirmStatus"]>): 
       ...(status.method === "POST" ? { body: fillBody(status.body ?? {}, variables) } : {}),
     };
   },
-  readConfirmationStatus: (body) => ({ confirmationReference: text(read(body, status.response.confirmationReference)) }),
+  readConfirmationStatus: (body) => ({
+    confirmationReference: text(read(body, status.response.confirmationReference), status.response.confirmationReference),
+  }),
 });
 
 /**
@@ -101,31 +94,31 @@ export const mappedProviderProtocol = (mapping: ProviderApiMapping, now: () => n
       const expiresAt = (() => {
         const value = answer.expiresAt ? field(answer.expiresAt) : undefined;
         switch (answer.expiresFormat) {
-          case "iso": { const time = Date.parse(text(value)); if (!Number.isFinite(time)) throw new Error("Invalid date"); return time; }
-          case "unixSeconds": return number(value) * 1000;
-          case "unixMilliseconds": return number(value);
-          case "secondsLeft": return now() + number(value) * 1000;
+          case "iso": { const time = Date.parse(text(value, answer.expiresAt || "expiresAt")); if (!Number.isFinite(time)) throw new Error("Invalid date"); return time; }
+          case "unixSeconds": return number(value, answer.expiresAt || "expiresAt") * 1000;
+          case "unixMilliseconds": return number(value, answer.expiresAt || "expiresAt");
+          case "secondsLeft": return now() + number(value, answer.expiresAt || "expiresAt") * 1000;
           case "fixedMinutes": return now() + (answer.expiresMinutes ?? 0) * 60_000;
           default: throw new Error("Unknown expiration format");
         }
       })();
       let status: ExternalQuote["status"] = "payable";
       if (answer.status) {
-        const value = text(field(answer.status));
+        const value = text(field(answer.status), answer.status);
         const translated = answer.statusValues && Object.hasOwn(answer.statusValues, value) ? answer.statusValues[value] : undefined;
         if (!translated) throw new Error("Unknown status");
         status = translated;
       }
-      const parkingId = answer.parkingId ? text(field(answer.parkingId)) : requestedParkingId;
+      const parkingId = answer.parkingId ? text(field(answer.parkingId), answer.parkingId) : requestedParkingId;
       return {
-        reference: text(field(answer.reference)),
-        ticket: text(field(answer.ticket)),
+        reference: text(field(answer.reference), answer.reference),
+        ticket: text(field(answer.ticket), answer.ticket),
         parking: {
           id: parkingId,
-          name: answer.parkingName ? text(field(answer.parkingName)) : parkingId,
+          name: answer.parkingName ? text(field(answer.parkingName), answer.parkingName) : parkingId,
         },
-        amountMinor: toMinor(field(answer.amount), answer.amountUnit),
-        currency: (answer.currency ? text(field(answer.currency)) : answer.fixedCurrency || "MXN").toUpperCase(),
+        amountMinor: toMinorUnits(field(answer.amount), answer.amountUnit),
+        currency: (answer.currency ? text(field(answer.currency), answer.currency) : answer.fixedCurrency || "MXN").toUpperCase(),
         expiresAt: Math.trunc(expiresAt),
         status,
       };
@@ -142,7 +135,9 @@ export const mappedProviderProtocol = (mapping: ProviderApiMapping, now: () => n
       };
     },
 
-    readConfirmation: (body) => ({ confirmationReference: text(read(body, confirm.response.confirmationReference)) }),
+    readConfirmation: (body) => ({
+      confirmationReference: text(read(body, confirm.response.confirmationReference), confirm.response.confirmationReference),
+    }),
 
     ...(mapping.confirmStatus ? statusQuery(mapping.confirmStatus) : {}),
   };

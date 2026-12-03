@@ -1,8 +1,9 @@
 import { PostgresDatabase } from "../../../data/postgres";
 import type { ExternalPaymentOrder as Row, Prisma } from "../../../generated/prisma/client";
-import { ExternalOrderRepository, type ExternalOrder, type ExternalQuote, type ExternalIntent, type ExternalRefund } from "../../../domain/external-payments/external-payment";
+import type { ExternalOrder, ExternalQuote, ExternalIntent, ExternalRefund } from "../../../domain/entities/external-payment/external-payment.entity";
+import { ExternalOrderRepository } from "../../../domain/repositories/external-payment/external-order.repository";
 import { CustomError } from "../../../domain/errors/custom.error";
-import type { ExternalOrderFilters, ExternalOrderAdmin } from "../../../domain/external-payments/external-payment";
+import type { ExternalOrderFilters, ExternalOrderAdmin } from "../../../domain/entities/external-payment/external-payment.entity";
 
 const map = (row: Row): ExternalOrder => ({ ...row, userId: row.usuarioId,
   expiresAt: row.expiresAt.getTime(), intentStartedAt: row.intentStartedAt?.getTime() ?? null });

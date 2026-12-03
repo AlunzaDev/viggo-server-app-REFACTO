@@ -1,12 +1,13 @@
 import { Router, type Request, type Response } from "express";
 import { AUTH_ROLES } from "../../../domain/constants";
-import type { ExternalOrderRepository, ExternalOrderStatus } from "../../../domain/external-payments/external-payment";
-import type { ExternalPaymentService } from "../../../application/services/payments/external-payment.service";
+import type { ExternalOrderStatus } from "../../../domain/entities/external-payment/external-payment.entity";
+import type { ExternalOrderRepository } from "../../../domain/repositories/external-payment/external-order.repository";
+import type { ExternalPaymentService } from "../../../application/services/external-payment/external-payment.service";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { AuthMiddleware } from "../../middlewares";
 import { ErrorService } from "../../helpers/error.service";
 import { buildPaginatedResponse, parsePaginationDateQuery } from "../../../application/services/shared/pagination-query";
-import { buildExternalOrderRepository, buildExternalPaymentService } from "../../dependencies/external-payments.dependencies";
+import { buildExternalOrderRepository, buildExternalPaymentService } from "../../dependencies/external-payment.dependencies";
 
 const statuses = new Set(["quoted", "payment_pending", "paid", "confirmed", "confirmation_failed", "expired", "refunded"]);
 const uuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);

@@ -40,13 +40,13 @@ import { ConnectionHistoryController } from "../../src/presentation/routes/heart
 import { StatisticsController } from "../../src/presentation/routes/statistics/statistics.controller";
 import { DashboardController } from "../../src/presentation/routes/dashboard/dashboard.controller";
 import { PushController } from "../../src/presentation/routes/push/push.controller";
-import { externalPaymentRoutes } from "../../src/presentation/routes/payments/external-payment.routes";
+import { externalPaymentRoutes } from "../../src/presentation/routes/external-payment/external-payment.routes";
 
 vi.mock("../../src/presentation/dependencies/repositories.dependencies", () => ({
   buildAuthRepository: () => ({}),
   buildPermissionProfileRepository: () => ({}),
 }));
-vi.mock("../../src/presentation/dependencies/external-payments.dependencies", () => ({
+vi.mock("../../src/presentation/dependencies/external-payment.dependencies", () => ({
   buildExternalPaymentService: vi.fn(),
 }));
 

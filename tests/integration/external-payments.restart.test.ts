@@ -6,8 +6,8 @@ import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PostgresDatabase } from "../../src/data/postgres";
-import type { ExternalIntent } from "../../src/domain/external-payments/external-payment";
-import { ExternalOrderPostgresRepository } from "../../src/infrastructure/repositories/payments/external-order.repository.postgres";
+import type { ExternalIntent } from "../../src/domain/entities/external-payment/external-payment.entity";
+import { ExternalOrderPostgresRepository } from "../../src/infrastructure/repositories/external-payment/external-order.repository.postgres";
 
 const repository = new ExternalOrderPostgresRepository();
 const intents = new Map<string, ExternalIntent>();

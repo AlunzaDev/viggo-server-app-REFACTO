@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { ConfirmationStatus, ExternalPaymentProvider, ExternalQuote } from "../../domain/external-payments/external-payment";
+import { ZodError } from "zod";
+import type { ConfirmationStatus, ExternalQuote } from "../../domain/entities/external-payment/external-payment.entity";
 import { CustomError } from "../../domain/errors/custom.error";
+import type { ExternalPaymentProvider } from "../../domain/ports/external-payment/external-payment-provider";
+import type { ProviderAuth } from "../../domain/ports/external-payment/provider-auth";
+import { providerHttpError } from "../../domain/policies/external-payment/external-payment-policy";
 
 type Confirmation = Parameters<ExternalPaymentProvider["confirmPayment"]>[0];
 const NOT_FOUND = Symbol("not found");
@@ -31,7 +35,7 @@ type StatusQuery = { reference: string; idempotencyKey: string };
 
 export interface ProviderConnection {
   baseUrl: string;
-  headers: Record<string, string>;
+  auth: ProviderAuth;
   protocol: ProviderProtocol;
   /** Only for local servers (tests, the reference provider). Real connections require HTTPS. */
   allowLocalHttp?: boolean;
@@ -63,7 +67,7 @@ export class HttpProviderClient implements ExternalPaymentProvider {
     const request = config.protocol.quoteRequest(qr, parkingId);
     // Read-only quotation can be retried; confirmation retries belong to the durable worker.
     for (let attempt = 0; ; attempt++) {
-      try { return this.parse((body) => config.protocol.readQuote(body, parkingId), await this.send(request)); }
+      try { return this.parse("quote", (body) => config.protocol.readQuote(body, parkingId), await this.send(request)); }
       catch (error) {
         if (attempt >= 2 || !(error instanceof CustomError) || error.code !== "EXTERNAL_PROVIDER_UNAVAILABLE") throw error;
         await new Promise(resolve => setTimeout(resolve, 100 * 2 ** attempt));
@@ -73,7 +77,7 @@ export class HttpProviderClient implements ExternalPaymentProvider {
 
   async confirmPayment(input: Confirmation) {
     const config = this.config();
-    return this.parse(config.protocol.readConfirmation.bind(config.protocol), await this.send(config.protocol.confirmationRequest(input), input.idempotencyKey));
+    return this.parse("confirmation", config.protocol.readConfirmation.bind(config.protocol), await this.send(config.protocol.confirmationRequest(input), input.idempotencyKey));
   }
 
   async confirmationStatus(input: StatusQuery): Promise<ConfirmationStatus> {
@@ -82,7 +86,7 @@ export class HttpProviderClient implements ExternalPaymentProvider {
     const body = await this.send(protocol.confirmationStatusRequest(input), undefined, true);
     if (body === NOT_FOUND) return { state: "not_applied" };
     const read = protocol.readConfirmationStatus.bind(protocol);
-    return { state: "applied", ...this.parse(read, body) };
+    return { state: "applied", ...this.parse("confirmationStatus", read, body) };
   }
 
   private config() {
@@ -90,9 +94,18 @@ export class HttpProviderClient implements ExternalPaymentProvider {
     return this.connection;
   }
 
-  private parse<T>(read: (value: unknown) => T, value: unknown): T {
+  private parse<T>(operation: "quote" | "confirmation" | "confirmationStatus", read: (value: unknown) => T, value: unknown): T {
     try { return read(value); }
-    catch { throw new CustomError(502, "Respuesta invalida del proveedor", "INVALID_EXTERNAL_RESPONSE"); }
+    catch (error) {
+      if (error instanceof ZodError) {
+        console.warn("[EXTERNAL PAYMENT] Invalid provider response", {
+          provider: this.code,
+          operation,
+          fields: error.issues.map((issue) => issue.path.join(".")).filter(Boolean),
+        });
+      }
+      throw new CustomError(502, "Respuesta invalida del proveedor", "INVALID_EXTERNAL_RESPONSE");
+    }
   }
 
   private async send(request: ProviderRequest, idempotencyKey?: string, notFoundIsAnswer = false): Promise<unknown> {
@@ -109,7 +122,7 @@ export class HttpProviderClient implements ExternalPaymentProvider {
       const response = await fetch(url, {
         method, redirect: "error", signal: AbortSignal.timeout(config.timeoutMs ?? 8000),
         headers: {
-          ...config.headers,
+          ...await config.auth.headers(),
           ...(method === "GET" ? {} : { "Content-Type": "application/json" }),
           "X-Viggo-Request-Id": randomUUID(),
           ...(idempotencyKey ? { [config.protocol.idempotencyHeader || "Idempotency-Key"]: idempotencyKey } : {}),
@@ -117,11 +130,8 @@ export class HttpProviderClient implements ExternalPaymentProvider {
         ...(method === "GET" ? {} : { body: JSON.stringify(request.body ?? {}) }),
       });
       if (notFoundIsAnswer && response.status === 404) return NOT_FOUND;
-      if (response.status === 404 || response.status === 410) throw CustomError.conflict("Ticket externo inexistente o expirado");
-      // Final answers (already paid, amount mismatch...): not retried, the order goes to review.
-      if (response.status === 409) throw CustomError.conflict("El proveedor rechazo la operacion", undefined, "EXTERNAL_PROVIDER_CONFLICT");
-      if (response.status === 429 || response.status >= 500) throw new CustomError(503, "Proveedor externo no disponible", "EXTERNAL_PROVIDER_UNAVAILABLE");
-      if (!response.ok) throw new CustomError(502, "Solicitud rechazada por el proveedor", "EXTERNAL_PROVIDER_REJECTED");
+      const httpError = providerHttpError(response.status);
+      if (httpError) throw httpError;
       try { return await response.json(); }
       catch { throw new CustomError(502, "Respuesta invalida del proveedor", "INVALID_EXTERNAL_RESPONSE"); }
     } catch (error) {

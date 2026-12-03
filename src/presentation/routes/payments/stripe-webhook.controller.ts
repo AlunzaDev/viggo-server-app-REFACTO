@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { ExternalPaymentService } from "../../../application/services/payments/external-payment.service";
-import { externalIntent } from "../../../infrastructure/external-payments/stripe-external.gateway";
+import type { ExternalPaymentService } from "../../../application/services/external-payment/external-payment.service";
+import { externalIntent } from "../../../infrastructure/external-payment/stripe-external.gateway";
 import { Request, Response } from "express";
 import { envs } from "../../../config";
 import { StripePlugin } from "../../../config/plugins/stripe.plugin";

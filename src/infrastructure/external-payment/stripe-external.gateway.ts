@@ -2,7 +2,8 @@ import type Stripe from "stripe";
 import { envs } from "../../config";
 import { StripePlugin } from "../../config/plugins/stripe.plugin";
 import { CustomError } from "../../domain/errors/custom.error";
-import type { ExternalIntent, ExternalOrder, ExternalPaymentGateway, ExternalRefund } from "../../domain/external-payments/external-payment";
+import type { ExternalIntent, ExternalOrder, ExternalRefund } from "../../domain/entities/external-payment/external-payment.entity";
+import type { ExternalPaymentGateway } from "../../domain/ports/external-payment/external-payment-gateway";
 
 export const externalIntent = (intent: Stripe.PaymentIntent): ExternalIntent => ({
   id: intent.id, clientSecret: intent.client_secret, status: intent.status,

@@ -1,10 +1,10 @@
 import {
   isUserAppAccess,
-  isUsuarioRol,
+  isUserRole,
   normalizeUserApps,
   normalizeUserParkings,
   type UserAppAccess,
-  type UsuarioRol,
+  type UserRole,
 } from "../../constants";
 import { CustomError } from "../../errors/custom.error";
 
@@ -13,7 +13,7 @@ export interface UserAppPermission {
   permissionProfileId: string;
 }
 
-export interface UsuarioEntityOptions {
+export interface UserEntityOptions {
   id: string;
   nombre: string;
   apellido: string;
@@ -22,7 +22,7 @@ export interface UsuarioEntityOptions {
   coordinates?: number[];
   password: string;
   emailValidated: boolean;
-  rol: UsuarioRol;
+  rol: UserRole;
   parkings: string[];
   nacimiento?: number;
   img?: string;
@@ -70,7 +70,7 @@ const normalizeUserAppPermissions = (
   return Array.from(permissionsByApp.values());
 };
 
-export class UsuarioEntity {
+export class UserEntity {
   public id: string;
   public nombre: string;
   public apellido: string;
@@ -79,7 +79,7 @@ export class UsuarioEntity {
   public coordinates?: number[];
   public password: string;
   public emailValidated: boolean;
-  public rol: UsuarioRol;
+  public rol: UserRole;
   public parkings: string[];
   public nacimiento?: number;
   public img?: string;
@@ -88,7 +88,7 @@ export class UsuarioEntity {
   public allowedApps: UserAppAccess[];
   public appPermissions: UserAppPermission[];
 
-  constructor(options: UsuarioEntityOptions) {
+  constructor(options: UserEntityOptions) {
     const {
       id,
       nombre,
@@ -126,7 +126,7 @@ export class UsuarioEntity {
     this.appPermissions = appPermissions;
   }
 
-  static fromObject(object: Record<string, unknown>): UsuarioEntity {
+  static fromObject(object: Record<string, unknown>): UserEntity {
     const {
       _id,
       id,
@@ -185,13 +185,13 @@ export class UsuarioEntity {
       throw CustomError.badRequest("Missing google");
     }
 
-    if (!isUsuarioRol(rol)) {
+    if (!isUserRole(rol)) {
       throw CustomError.badRequest("Rol inválido");
     }
 
     const normalizedAllowedApps = normalizeUserApps(allowedApps);
 
-    return new UsuarioEntity({
+    return new UserEntity({
       id: String(usuarioId),
       nombre: String(nombre).trim(),
       apellido: String(apellido).trim(),

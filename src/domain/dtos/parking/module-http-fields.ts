@@ -1,13 +1,13 @@
 import { z } from "../shared/zod";
-import { MODULO_TIPOS, parseModuloTipo } from "../../entities/parking/module-type.entity";
-import { MODULO_SUBMODULO_TIPOS } from "../../entities/parking/modulo.entity";
+import { MODULE_TYPES, parseModuleType } from "../../entities/parking/module-type.entity";
+import { MODULE_SUBMODULE_TYPES } from "../../entities/parking/module.entity";
 import { parseRemoteSupportProvider } from "../../entities/parking/remote-support.entity";
 
-export const moduleTypeInput = z.string().refine((value) => parseModuloTipo(value) !== null)
-  .meta({ description: `Tipo de módulo: ${MODULO_TIPOS.join(", ")}. Admite espacios y diferencias de mayúsculas.` });
+export const moduleTypeInput = z.string().refine((value) => parseModuleType(value) !== null)
+  .meta({ description: `Tipo de módulo: ${MODULE_TYPES.join(", ")}. Admite espacios y diferencias de mayúsculas.` });
 export const submoduleTypeInput = z.string().refine((value) =>
-  MODULO_SUBMODULO_TIPOS.some((type) => type === value.trim().toUpperCase()))
-  .meta({ description: `Tipo de submódulo: ${MODULO_SUBMODULO_TIPOS.join(", ")}.` });
+  MODULE_SUBMODULE_TYPES.some((type) => type === value.trim().toUpperCase()))
+  .meta({ description: `Tipo de submódulo: ${MODULE_SUBMODULE_TYPES.join(", ")}.` });
 const text = z.string().optional();
 const coordinate = z.union([z.number(), z.string().refine((value) => Number.isFinite(Number(value)))]);
 export const moduleHttpFields = {

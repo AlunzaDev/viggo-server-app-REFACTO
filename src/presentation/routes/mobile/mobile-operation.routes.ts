@@ -4,7 +4,7 @@ import { requireIdempotencyKey } from "../../middlewares/idempotency-key.middlew
 import { Router } from "express";
 import {
   buildMobileOperationController,
-  buildProyectoController,
+  buildProjectController,
   buildPensionController,
   buildPensionPassController,
   buildStripePaymentController,
@@ -16,12 +16,12 @@ export class MobileOperationRoutes {
     const controller = buildMobileOperationController();
     const pensionController = buildPensionPassController();
     const stripeController = buildStripePaymentController();
-    const projects = buildProyectoController();
+    const projects = buildProjectController();
     const pensions = buildPensionController();
     // All authenticated mobile users need active polygons to determine their current parking.
     router.get("/proyectos", projects.getMobileParkingAreas);
-    router.get("/proyectos/:id", projects.getProyectoById);
-    router.get("/pensiones/proyecto/:proyectoId", pensions.getPensionesByProyecto);
+    router.get("/proyectos/:id", projects.getProjectById);
+    router.get("/pensiones/proyecto/:proyectoId", pensions.getPensionsByProject);
     router.get("/pensiones/:id", pensions.getPensionById);
     router.post("/tickets", requireIdempotencyKey({ code: "VALIDATION_ERROR" }), validate({ body: CreateMobileTicketSchema }), controller.createTicket);
     router.get("/tickets/current", controller.getCurrentTicket);

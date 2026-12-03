@@ -6,7 +6,7 @@ import {
   buildPaymentRepository,
   buildPensionPassRepository,
   buildPensionRepository,
-  buildProyectoRepository,
+  buildProjectRepository,
 } from "./repositories.dependencies";
 
 export const buildPensionPassService = (): PensionPassService =>
@@ -14,7 +14,7 @@ export const buildPensionPassService = (): PensionPassService =>
 
 export const buildPensionController = (): PensionController =>
   new PensionController(
-    new PensionService(buildPensionRepository(), buildProyectoRepository()),
+    new PensionService(buildPensionRepository(), buildProjectRepository()),
   );
 
 export const buildPensionPassController = (): PensionPassController =>

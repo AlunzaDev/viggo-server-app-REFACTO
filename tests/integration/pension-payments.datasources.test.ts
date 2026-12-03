@@ -90,7 +90,7 @@ describe("PensionPostgresDatasource", () => {
     const updated = await pensiones.update(pension.id, { validez: week([0, 0], [23, 59]), precio: 999 });
     expect(updated?.validez[6]).toEqual({ weekDay: 6, from: [0, 0], to: [23, 59] });
     expect(updated?.precio).toBe(999);
-    expect((await pensiones.getByProyecto(proyectoId)).map((item) => item.id)).toContain(pension.id);
+    expect((await pensiones.getByProject(proyectoId)).map((item) => item.id)).toContain(pension.id);
   });
 
   it("rejects invalid schedules with 400 instead of a database error", async () => {

@@ -1,6 +1,6 @@
-import { ProyectoEntity } from "../../../domain/entities/parking/proyecto.entity";
+import { ProjectEntity } from "../../../domain/entities/parking/project.entity";
 
-export const toMobileParkingArea = (proyecto: ProyectoEntity) => ({
+export const toMobileParkingArea = (proyecto: ProjectEntity) => ({
   id: proyecto.id,
   uid: proyecto.id,
   nombre: proyecto.nombre,

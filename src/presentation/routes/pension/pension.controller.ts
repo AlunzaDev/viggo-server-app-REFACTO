@@ -70,7 +70,7 @@ export class PensionController {
       const allowedProjectIds = getAllowedProjectIdsFromRequest(req);
       const pensiones =
         !isSuperAdminRequest(req) && allowedProjectIds.length === 1
-          ? await this.pensionService.getPensionesByProyecto(allowedProjectIds[0])
+          ? await this.pensionService.getPensionsByProject(allowedProjectIds[0])
           : await this.pensionService.getPensiones();
       let visible = pensiones;
 
@@ -124,14 +124,14 @@ export class PensionController {
     }
   };
 
-  getPensionesByProyecto = async (req: Request, res: Response) => {
+  getPensionsByProject = async (req: Request, res: Response) => {
     try {
       const proyectoId = String(req.params.proyectoId);
       if (!canAccessProjectFromRequest(req, proyectoId)) {
         throw CustomError.forbidden("Acceso denegado");
       }
       const pensiones =
-        await this.pensionService.getPensionesByProyecto(proyectoId);
+        await this.pensionService.getPensionsByProject(proyectoId);
       return res.status(200).json({ pensiones });
     } catch (error) {
       return ErrorService.handleApiError(error, res);

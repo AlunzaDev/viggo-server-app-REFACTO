@@ -1,25 +1,25 @@
 import { PostgresDatabase } from "../../../data/postgres";
-import { ModuloDatasource, type ModuloFilters } from "../../../domain/datasources/parking/modulo.datasource";
+import { ModuleDatasource, type ModuleFilters } from "../../../domain/datasources/parking/module.datasource";
 import type { ModuleSubmoduleDto } from "../../../domain/dtos/parking/module-submodule.dto";
-import type { ModuloEntity, ModuloSubmodulo } from "../../../domain/entities/parking/modulo.entity";
+import type { ModuleEntity, ModuleSubmodule } from "../../../domain/entities/parking/module.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { UniqueConstraintError } from "../../../domain/errors/unique-constraint.error";
 import { isUuid, translatePrismaError, withPrismaErrors } from "../postgres/prisma-errors";
 import {
   fromCoordinates,
   moduloInclude,
-  toModuloEntity,
+  toModuleEntity,
   toRemoteSupportData,
-  toSubmoduloData,
-} from "./modulo.prisma-mapper";
+  toSubmoduleData,
+} from "./module.prisma-mapper";
 
-type ModuloInput = Partial<Omit<ModuloEntity, "id">>;
+type ModuleInput = Partial<Omit<ModuleEntity, "id">>;
 
-const invalidProyecto = CustomError.badRequest("El proyecto asociado no existe");
-const duplicatedSubmodulo = () => CustomError.badRequest("Ya existe un submodulo con ese identificador");
+const invalidProject = CustomError.badRequest("El proyecto asociado no existe");
+const duplicatedSubmodule = () => CustomError.badRequest("Ya existe un submodulo con ese identificador");
 
 // Device binding/runtime fields are a mirror written from OPERATIVO heartbeats (sync), not here.
-const toModuloScalars = (modulo: ModuloInput) => ({
+const toModuleScalars = (modulo: ModuleInput) => ({
   proyectoId: modulo.proyecto,
   nombre: modulo.nombre,
   tipo: modulo.tipo,
@@ -32,42 +32,42 @@ const toModuloScalars = (modulo: ModuloInput) => ({
   descripcion: modulo.descripcion,
 });
 
-const ensureProyectoId = (proyectoId: string | undefined) => {
-  if (proyectoId !== undefined && !isUuid(proyectoId)) throw invalidProyecto;
+const ensureProjectId = (proyectoId: string | undefined) => {
+  if (proyectoId !== undefined && !isUuid(proyectoId)) throw invalidProject;
 };
 
-export class ModuloPostgresDatasource extends ModuloDatasource {
+export class ModulePostgresDatasource extends ModuleDatasource {
   private get modulos() {
     return PostgresDatabase.client.modulo;
   }
 
-  private async findEntity(id: string): Promise<ModuloEntity | null> {
+  private async findEntity(id: string): Promise<ModuleEntity | null> {
     if (!isUuid(id)) return null;
     const row = await this.modulos.findUnique({ where: { id }, include: moduloInclude });
-    return row ? toModuloEntity(row) : null;
+    return row ? toModuleEntity(row) : null;
   }
 
-  private async requireModulo(id: string): Promise<void> {
+  private async requireModule(id: string): Promise<void> {
     const exists = isUuid(id) && (await this.modulos.count({ where: { id } })) > 0;
     if (!exists) throw CustomError.notFound("Modulo no encontrado");
   }
 
-  async create(modulo: Omit<ModuloEntity, "id">): Promise<ModuloEntity> {
-    ensureProyectoId(modulo.proyecto);
+  async create(modulo: Omit<ModuleEntity, "id">): Promise<ModuleEntity> {
+    ensureProjectId(modulo.proyecto);
     // Read back afterwards: an `include` on a nested write runs its relation queries in
     // parallel on the transaction's single connection, which pg@9 will reject (#12).
     const { id } = await withPrismaErrors(
       () =>
         this.modulos.create({
           data: {
-            ...toModuloScalars(modulo),
+            ...toModuleScalars(modulo),
             proyectoId: modulo.proyecto,
             nombre: modulo.nombre,
             tipo: modulo.tipo,
             identificador: modulo.identificador,
             submodulos: {
               create: (modulo.submodulos ?? []).map((submodulo, position) => ({
-                ...toSubmoduloData(submodulo),
+                ...toSubmoduleData(submodulo),
                 position,
               })),
             },
@@ -75,25 +75,25 @@ export class ModuloPostgresDatasource extends ModuloDatasource {
           },
           select: { id: true },
         }),
-      { foreignKey: invalidProyecto },
+      { foreignKey: invalidProject },
     );
     return (await this.findEntity(id))!;
   }
 
-  findById(id: string): Promise<ModuloEntity | null> {
+  findById(id: string): Promise<ModuleEntity | null> {
     return this.findEntity(id);
   }
 
-  async findByIdentificador(identificador: string): Promise<ModuloEntity | null> {
+  async findByIdentificador(identificador: string): Promise<ModuleEntity | null> {
     const row = await this.modulos.findUnique({ where: { identificador }, include: moduloInclude });
-    return row ? toModuloEntity(row) : null;
+    return row ? toModuleEntity(row) : null;
   }
 
-  async getAll(): Promise<ModuloEntity[]> {
+  async getAll(): Promise<ModuleEntity[]> {
     return this.getFiltered({});
   }
 
-  async getFiltered(filters: ModuloFilters): Promise<ModuloEntity[]> {
+  async getFiltered(filters: ModuleFilters): Promise<ModuleEntity[]> {
     if (filters.proyecto !== undefined && filters.proyecto !== "" && !isUuid(filters.proyecto)) return [];
     const proyectos = filters.proyectos?.filter(isUuid);
     if (proyectos && !proyectos.length) return [];
@@ -109,16 +109,16 @@ export class ModuloPostgresDatasource extends ModuloDatasource {
       include: moduloInclude,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
-    return rows.map(toModuloEntity);
+    return rows.map(toModuleEntity);
   }
 
-  getByProyecto(proyectoId: string): Promise<ModuloEntity[]> {
+  getByProject(proyectoId: string): Promise<ModuleEntity[]> {
     return isUuid(proyectoId) ? this.getFiltered({ proyecto: proyectoId }) : Promise.resolve([]);
   }
 
-  async update(id: string, modulo: ModuloInput): Promise<ModuloEntity | null> {
+  async update(id: string, modulo: ModuleInput): Promise<ModuleEntity | null> {
     if (!isUuid(id)) return null;
-    ensureProyectoId(modulo.proyecto);
+    ensureProjectId(modulo.proyecto);
     if ((await this.modulos.count({ where: { id } })) === 0) return null;
 
     await withPrismaErrors(
@@ -133,24 +133,24 @@ export class ModuloPostgresDatasource extends ModuloDatasource {
           if (modulo.submodulos !== undefined) {
             await tx.submodulo.deleteMany({ where: { moduloId: id } });
             await tx.submodulo.createMany({
-              data: modulo.submodulos.map((submodulo, position) => ({ ...toSubmoduloData(submodulo), moduloId: id, position })),
+              data: modulo.submodulos.map((submodulo, position) => ({ ...toSubmoduleData(submodulo), moduloId: id, position })),
             });
           }
-          await tx.modulo.update({ where: { id }, data: toModuloScalars(modulo) });
+          await tx.modulo.update({ where: { id }, data: toModuleScalars(modulo) });
         }),
-      { foreignKey: invalidProyecto },
+      { foreignKey: invalidProject },
     );
     // Read outside the transaction (see create).
     return this.findEntity(id);
   }
 
-  async getSubmodulos(id: string): Promise<ModuloSubmodulo[] | null> {
+  async getSubmodules(id: string): Promise<ModuleSubmodule[] | null> {
     return (await this.findEntity(id))?.submodulos ?? null;
   }
 
-  async addSubmodulo(id: string, submodulo: ModuleSubmoduleDto): Promise<ModuloSubmodulo | null> {
-    await this.requireModulo(id);
-    const data = toSubmoduloData(submodulo);
+  async addSubmodule(id: string, submodulo: ModuleSubmoduleDto): Promise<ModuleSubmodule | null> {
+    await this.requireModule(id);
+    const data = toSubmoduleData(submodulo);
 
     try {
       await PostgresDatabase.client.$transaction(async (tx) => {
@@ -159,48 +159,48 @@ export class ModuloPostgresDatasource extends ModuloDatasource {
       });
     } catch (error) {
       const translated = translatePrismaError(error);
-      throw translated instanceof UniqueConstraintError ? duplicatedSubmodulo() : translated;
+      throw translated instanceof UniqueConstraintError ? duplicatedSubmodule() : translated;
     }
 
     const modulo = await this.findEntity(id);
     return modulo?.submodulos.find((item) => item.submoduloId === data.submoduloId) ?? null;
   }
 
-  async updateSubmodulo(
+  async updateSubmodule(
     id: string,
     submoduloId: string,
     submodulo: ModuleSubmoduleDto,
-  ): Promise<ModuloSubmodulo | null> {
-    await this.requireModulo(id);
+  ): Promise<ModuleSubmodule | null> {
+    await this.requireModule(id);
     const current = await PostgresDatabase.client.submodulo.findUnique({
       where: { moduloId_submoduloId: { moduloId: id, submoduloId } },
       select: { id: true },
     });
     if (!current) throw CustomError.notFound("Submodulo no encontrado");
 
-    const nextSubmoduloId = submodulo.submoduloId || submoduloId;
+    const nextSubmoduleId = submodulo.submoduloId || submoduloId;
     try {
       await PostgresDatabase.client.submodulo.update({
         where: { id: current.id },
-        data: toSubmoduloData({ ...submodulo, submoduloId: nextSubmoduloId }),
+        data: toSubmoduleData({ ...submodulo, submoduloId: nextSubmoduleId }),
       });
     } catch (error) {
       const translated = translatePrismaError(error);
-      throw translated instanceof UniqueConstraintError ? duplicatedSubmodulo() : translated;
+      throw translated instanceof UniqueConstraintError ? duplicatedSubmodule() : translated;
     }
 
     const modulo = await this.findEntity(id);
-    return modulo?.submodulos.find((item) => item.submoduloId === nextSubmoduloId) ?? null;
+    return modulo?.submodulos.find((item) => item.submoduloId === nextSubmoduleId) ?? null;
   }
 
-  async deleteSubmodulo(id: string, submoduloId: string): Promise<ModuloEntity | null> {
-    await this.requireModulo(id);
+  async deleteSubmodule(id: string, submoduloId: string): Promise<ModuleEntity | null> {
+    await this.requireModule(id);
     const { count } = await PostgresDatabase.client.submodulo.deleteMany({ where: { moduloId: id, submoduloId } });
     if (count === 0) throw CustomError.notFound("Submodulo no encontrado");
     return this.findEntity(id);
   }
 
-  async delete(id: string): Promise<ModuloEntity | null> {
+  async delete(id: string): Promise<ModuleEntity | null> {
     const modulo = await this.findEntity(id);
     if (!modulo) return null;
     await this.modulos.delete({ where: { id } });

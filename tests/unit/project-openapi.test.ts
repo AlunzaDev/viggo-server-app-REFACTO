@@ -4,7 +4,7 @@ import { UpdateProjectInputSchema, UpdateProjectMultipartSchema, UpdateProjectSc
 import { ProjectListQueryInputSchema, ProjectListQuerySchema } from "../../src/domain/dtos/parking/project-list-query.dto";
 import { parseBooleanField, parseCoordinatesField, parseJsonField } from "../../src/presentation/helpers/multipart-fields";
 import { buildOpenApiDocument } from "../../src/presentation/openapi/document";
-import { ProjectLinkTokenResponseSchema, ProjectListResponseSchema, ProjectRateResponseSchema, projectDocs } from "../../src/presentation/routes/parking/proyecto.openapi";
+import { ProjectLinkTokenResponseSchema, ProjectListResponseSchema, ProjectRateResponseSchema, projectDocs } from "../../src/presentation/routes/parking/project.openapi";
 
 const project = {
   id: "p", nombre: "Estacionamiento", coordinates: [0, 0], ciudad: "Morelia", identificador: "P",

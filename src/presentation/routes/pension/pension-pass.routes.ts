@@ -17,7 +17,7 @@ export class PensionPassRoutes {
     router.get("/", AuthMiddleware.requireAuth, access, controller.getPensionPasses);
     router.get("/me", AuthMiddleware.requireAuth, access, controller.getMyPensionPasses);
     router.get("/pension/:pensionId", AuthMiddleware.requireAuth, access, controller.getPensionPassesByPension);
-    router.get("/usuario/:usuarioId", AuthMiddleware.requireAuth, adminRoles, access, controller.getPensionPassesByUsuario);
+    router.get("/usuario/:usuarioId", AuthMiddleware.requireAuth, adminRoles, access, controller.getPensionPassesByUser);
     router.post("/precontract", AuthMiddleware.requireAuth, access, requireIdempotencyKey(), controller.precontractPensionPass);
     router.patch("/:id/renew", AuthMiddleware.requireAuth, access, requireIdempotencyKey(), controller.renewPensionPass);
     router.patch("/:id/contract", AuthMiddleware.requireAuth, access, requireIdempotencyKey(), controller.contractPensionPass);

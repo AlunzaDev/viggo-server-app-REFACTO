@@ -1,6 +1,6 @@
 import { userHttpFields } from "./user-http-fields";
 import { isUserAppAccess, normalizeUserParkings, type UserAppAccess } from "../../constants";
-import type { UserAppPermission } from "../../entities/auth/usuario.entity";
+import type { UserAppPermission } from "../../entities/auth/user.entity";
 import { z } from "../shared/zod";
 import { allowedApps, birthNumber, coordinates, optionalBoolean, optionalText, role } from "./user-fields";
 

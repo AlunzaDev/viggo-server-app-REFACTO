@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ProyectoEntity } from "../../src/domain/entities/parking/proyecto.entity";
+import { ProjectEntity } from "../../src/domain/entities/parking/project.entity";
 import { toMobileParkingArea } from "../../src/application/services/parking/mobile-parking-area.presenter";
 
 describe("mobile parking area presenter", () => {
   it("exposes geofence data without local infrastructure secrets", () => {
-    const project = new ProyectoEntity({
+    const project = new ProjectEntity({
       id: "019a0000-0000-7000-8000-000000000010",
       nombre: "Centro",
       coordinates: [[-99.14, 19.42], [-99.12, 19.42], [-99.12, 19.44]],

@@ -1,32 +1,32 @@
 import { USER_APPS } from "../../../domain/constants";
 import {
-  UsuarioEntity,
+  UserEntity,
   type UserAppPermission,
-} from "../../../domain/entities/auth/usuario.entity";
+} from "../../../domain/entities/auth/user.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import type { PasswordHasher } from "../../../domain/ports/auth/password-hasher";
 import { PermissionProfileRepository } from "../../../domain/repositories/auth/permission-profile.repository";
-import { UsuarioRepository } from "../../../domain/repositories/auth/usuario.repository";
+import { UserRepository } from "../../../domain/repositories/auth/user.repository";
 import { AuthService } from "./auth.service";
 import { validateProjectAssignments } from "../../../domain/policies/auth/auth-access-policy";
 
-type SafeUsuario = Omit<UsuarioEntity, "password">;
+type SafeUser = Omit<UserEntity, "password">;
 
-type ResolvedAppAccess = Pick<UsuarioEntity, "allowedApps" | "appPermissions">;
+type ResolvedAppAccess = Pick<UserEntity, "allowedApps" | "appPermissions">;
 
-export class UsuarioService {
+export class UserService {
   constructor(
-    private readonly usuarioRepository: UsuarioRepository,
+    private readonly userRepository: UserRepository,
     private readonly permissionProfileRepository: PermissionProfileRepository,
     private readonly authService: AuthService,
     private readonly passwordHasher: PasswordHasher,
   ) {}
 
-  async createUsuario(
-    usuario: Omit<UsuarioEntity, "id" | "emailValidated"> & {
+  async createUser(
+    usuario: Omit<UserEntity, "id" | "emailValidated"> & {
       emailValidated?: boolean;
     },
-  ): Promise<SafeUsuario> {
+  ): Promise<SafeUser> {
     await this.validateUniqueFields(undefined, usuario);
     validateProjectAssignments(usuario);
 
@@ -35,53 +35,53 @@ export class UsuarioService {
       usuario.appPermissions,
     );
 
-    const usuarioCreated = await this.usuarioRepository.create({
+    const userCreated = await this.userRepository.create({
       ...usuario,
       ...resolvedAppAccess,
       emailValidated: usuario.emailValidated ?? false,
       password: this.passwordHasher.hash(usuario.password),
     });
 
-    if (usuarioCreated.emailValidated !== true) {
+    if (userCreated.emailValidated !== true) {
       await this.authService.sendEmailValidationLink(
-        usuarioCreated.id,
-        usuarioCreated.correo,
+        userCreated.id,
+        userCreated.correo,
       );
     }
 
-    return this.toSafeUsuario(usuarioCreated);
+    return this.toSafeUser(userCreated);
   }
 
-  async getUsuarios(): Promise<SafeUsuario[]> {
-    const usuarios = await this.usuarioRepository.getAll();
+  async getUsers(): Promise<SafeUser[]> {
+    const usuarios = await this.userRepository.getAll();
 
-    return usuarios.map((usuario) => this.toSafeUsuario(usuario));
+    return usuarios.map((usuario) => this.toSafeUser(usuario));
   }
 
-  async getUsuarioById(id: string): Promise<SafeUsuario> {
-    const usuario = await this.usuarioRepository.findById(id);
+  async getUserById(id: string): Promise<SafeUser> {
+    const usuario = await this.userRepository.findById(id);
 
     if (!usuario) {
       throw CustomError.notFound("Usuario no encontrado");
     }
 
-    return this.toSafeUsuario(usuario);
+    return this.toSafeUser(usuario);
   }
 
-  async updateUsuario(
+  async updateUser(
     id: string,
-    usuario: Partial<Omit<UsuarioEntity, "id">>,
-  ): Promise<SafeUsuario> {
-    const currentUsuario = await this.usuarioRepository.findById(id);
+    usuario: Partial<Omit<UserEntity, "id">>,
+  ): Promise<SafeUser> {
+    const currentUser = await this.userRepository.findById(id);
 
-    if (!currentUsuario) {
+    if (!currentUser) {
       throw CustomError.notFound("Usuario no encontrado");
     }
 
     await this.validateUniqueFields(id, usuario);
 
     validateProjectAssignments({
-      ...currentUsuario,
+      ...currentUser,
       ...usuario,
     });
 
@@ -90,12 +90,12 @@ export class UsuarioService {
 
     const resolvedAppAccess = accessWasUpdated
       ? await this.resolveAppAccess(
-          usuario.allowedApps ?? currentUsuario.allowedApps,
-          usuario.appPermissions ?? currentUsuario.appPermissions,
+          usuario.allowedApps ?? currentUser.allowedApps,
+          usuario.appPermissions ?? currentUser.appPermissions,
         )
       : {};
 
-    const usuarioToUpdate = {
+    const userToUpdate = {
       ...usuario,
       ...resolvedAppAccess,
       password: usuario.password
@@ -103,50 +103,50 @@ export class UsuarioService {
         : undefined,
     };
 
-    if (!usuarioToUpdate.password) {
-      delete usuarioToUpdate.password;
+    if (!userToUpdate.password) {
+      delete userToUpdate.password;
     }
 
-    const usuarioUpdated = await this.usuarioRepository.update(
+    const userUpdated = await this.userRepository.update(
       id,
-      usuarioToUpdate,
+      userToUpdate,
     );
 
-    if (!usuarioUpdated) {
+    if (!userUpdated) {
       throw CustomError.notFound("Usuario no encontrado");
     }
 
-    return this.toSafeUsuario(usuarioUpdated);
+    return this.toSafeUser(userUpdated);
   }
 
-  async updateUsuarioStatus(id: string, estado: boolean): Promise<SafeUsuario> {
-    const usuarioUpdated = await this.usuarioRepository.update(id, {
+  async updateUserStatus(id: string, estado: boolean): Promise<SafeUser> {
+    const userUpdated = await this.userRepository.update(id, {
       estado,
     });
 
-    if (!usuarioUpdated) {
+    if (!userUpdated) {
       throw CustomError.notFound("Usuario no encontrado");
     }
 
-    return this.toSafeUsuario(usuarioUpdated);
+    return this.toSafeUser(userUpdated);
   }
 
-  async deleteUsuario(id: string): Promise<SafeUsuario> {
-    const usuarioDeleted = await this.usuarioRepository.delete(id);
+  async deleteUser(id: string): Promise<SafeUser> {
+    const userDeleted = await this.userRepository.delete(id);
 
-    if (!usuarioDeleted) {
+    if (!userDeleted) {
       throw CustomError.notFound("Usuario no encontrado");
     }
 
-    return this.toSafeUsuario(usuarioDeleted);
+    return this.toSafeUser(userDeleted);
   }
 
   private async validateUniqueFields(
     id: string | undefined,
-    usuario: Partial<Omit<UsuarioEntity, "id">>,
+    usuario: Partial<Omit<UserEntity, "id">>,
   ): Promise<void> {
     if (usuario.correo) {
-      const userByCorreo = await this.usuarioRepository.findByCorreo(
+      const userByCorreo = await this.userRepository.findByCorreo(
         usuario.correo,
       );
 
@@ -156,7 +156,7 @@ export class UsuarioService {
     }
 
     if (usuario.telefono) {
-      const userByTelefono = await this.usuarioRepository.findByTelefono(
+      const userByTelefono = await this.userRepository.findByTelefono(
         usuario.telefono,
       );
 
@@ -168,7 +168,7 @@ export class UsuarioService {
 
 
   private async resolveAppAccess(
-    allowedApps: UsuarioEntity["allowedApps"],
+    allowedApps: UserEntity["allowedApps"],
     appPermissions: UserAppPermission[],
   ): Promise<ResolvedAppAccess> {
     const allowedAppSet = new Set(allowedApps);
@@ -235,9 +235,9 @@ export class UsuarioService {
     };
   }
 
-  private toSafeUsuario(usuario: UsuarioEntity): SafeUsuario {
-    const { password: _password, ...safeUsuario } = usuario;
+  private toSafeUser(usuario: UserEntity): SafeUser {
+    const { password: _password, ...safeUser } = usuario;
 
-    return safeUsuario;
+    return safeUser;
   }
 }

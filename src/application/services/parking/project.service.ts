@@ -1,13 +1,13 @@
 import type { ParkingRateCopyDatasource } from "../../../domain/datasources/parking/parking-rate-copy.datasource";
 import type {
-  CreateProyectoResult,
-  ProyectoInstallationLinkTokenResult,
-} from "../../../domain/datasources/parking/proyecto.datasource";
+  CreateProjectResult,
+  ProjectInstallationLinkTokenResult,
+} from "../../../domain/datasources/parking/project.datasource";
 import type { ProjectListQueryDto } from "../../../domain/dtos/parking/project-list-query.dto";
 import { canAccessProject, type ProjectAccess } from "../../../domain/entities/auth/project-access";
-import { ProyectoEntity } from "../../../domain/entities/parking/proyecto.entity";
+import { ProjectEntity } from "../../../domain/entities/parking/project.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
-import { ProyectoRepository } from "../../../domain/repositories/parking/proyecto.repository";
+import { ProjectRepository } from "../../../domain/repositories/parking/project.repository";
 
 /** Lowercase without accents, so "nunoa" finds "Ñuñoa". */
 const normalizeText = (value: string) =>
@@ -17,25 +17,25 @@ const normalizeText = (value: string) =>
  * The parkings. Operations on one parking receive the user's access and refuse the parkings
  * the user does not see.
  */
-export class ProyectoService {
+export class ProjectService {
   constructor(
-    private readonly proyectoRepository: ProyectoRepository,
+    private readonly projectRepository: ProjectRepository,
     private readonly parkingRates?: ParkingRateCopyDatasource,
   ) {}
 
-  async createProyecto(proyecto: Omit<ProyectoEntity, "id">): Promise<CreateProyectoResult> {
-    const proyectoExists = await this.proyectoRepository.findByIdentificador(proyecto.identificador);
-    if (proyectoExists) throw CustomError.badRequest(`El proyecto con identificador '${proyecto.identificador}' ya existe`);
-    return this.proyectoRepository.create(proyecto);
+  async createProject(proyecto: Omit<ProjectEntity, "id">): Promise<CreateProjectResult> {
+    const projectExists = await this.projectRepository.findByIdentificador(proyecto.identificador);
+    if (projectExists) throw CustomError.badRequest(`El proyecto con identificador '${proyecto.identificador}' ya existe`);
+    return this.projectRepository.create(proyecto);
   }
 
-  async getProyectos(): Promise<ProyectoEntity[]> {
-    return this.proyectoRepository.getAll();
+  async getProjects(): Promise<ProjectEntity[]> {
+    return this.projectRepository.getAll();
   }
 
   /** The user's parkings that match the filters and the free text. */
-  async listProyectos(query: ProjectListQueryDto, access: ProjectAccess): Promise<ProyectoEntity[]> {
-    let proyectos = (await this.proyectoRepository.getAll()).filter((proyecto) => canAccessProject(access, proyecto.id));
+  async listProjects(query: ProjectListQueryDto, access: ProjectAccess): Promise<ProjectEntity[]> {
+    let proyectos = (await this.projectRepository.getAll()).filter((proyecto) => canAccessProject(access, proyecto.id));
     if (query.estado !== undefined) proyectos = proyectos.filter((proyecto) => proyecto.estado === query.estado);
     if (query.ciudad) {
       const ciudad = normalizeText(query.ciudad);
@@ -51,23 +51,23 @@ export class ProyectoService {
     return proyectos;
   }
 
-  async getProyectoById(id: string, access?: ProjectAccess): Promise<ProyectoEntity> {
+  async getProjectById(id: string, access?: ProjectAccess): Promise<ProjectEntity> {
     if (access) this.ensureAccess(access, id);
-    const proyecto = await this.proyectoRepository.findById(id);
+    const proyecto = await this.projectRepository.findById(id);
     if (!proyecto) throw CustomError.notFound("Proyecto no encontrado");
     return proyecto;
   }
 
   /** The rate the parking's OPERATIVO charges with (read-only copy) and its earlier versions. */
   async getParkingRate(id: string, access: ProjectAccess) {
-    await this.getProyectoById(id, access);
+    await this.getProjectById(id, access);
     const historial = this.parkingRates ? await this.parkingRates.listRates(id, 20) : [];
     return { tarifa: historial[0] ?? null, historial };
   }
 
-  async getInstallationLinkToken(id: string, access: ProjectAccess): Promise<ProyectoInstallationLinkTokenResult> {
+  async getInstallationLinkToken(id: string, access: ProjectAccess): Promise<ProjectInstallationLinkTokenResult> {
     this.ensureAccess(access, id);
-    const result = await this.proyectoRepository.getInstallationLinkToken(id);
+    const result = await this.projectRepository.getInstallationLinkToken(id);
     if (!result) throw CustomError.notFound("Proyecto no encontrado");
     if (!result.installationLinkToken) {
       throw CustomError.badRequest("Este proyecto no tiene un token visible guardado. Solo se conserva el hash del token anterior.");
@@ -75,29 +75,29 @@ export class ProyectoService {
     return result;
   }
 
-  async regenerateInstallationLinkToken(id: string, access: ProjectAccess): Promise<ProyectoInstallationLinkTokenResult> {
+  async regenerateInstallationLinkToken(id: string, access: ProjectAccess): Promise<ProjectInstallationLinkTokenResult> {
     this.ensureAccess(access, id);
-    const result = await this.proyectoRepository.regenerateInstallationLinkToken(id);
+    const result = await this.projectRepository.regenerateInstallationLinkToken(id);
     if (!result) throw CustomError.notFound("Proyecto no encontrado");
     return result;
   }
 
-  async updateProyecto(id: string, proyecto: Partial<Omit<ProyectoEntity, "id">>, access: ProjectAccess): Promise<ProyectoEntity> {
+  async updateProject(id: string, proyecto: Partial<Omit<ProjectEntity, "id">>, access: ProjectAccess): Promise<ProjectEntity> {
     this.ensureAccess(access, id);
-    const proyectoUpdated = await this.proyectoRepository.update(id, proyecto);
-    if (!proyectoUpdated) throw CustomError.notFound("Proyecto no encontrado");
-    return proyectoUpdated;
+    const projectUpdated = await this.projectRepository.update(id, proyecto);
+    if (!projectUpdated) throw CustomError.notFound("Proyecto no encontrado");
+    return projectUpdated;
   }
 
-  async updateProyectoStatus(id: string, estado: boolean, access: ProjectAccess): Promise<ProyectoEntity> {
-    return this.updateProyecto(id, { estado }, access);
+  async updateProjectStatus(id: string, estado: boolean, access: ProjectAccess): Promise<ProjectEntity> {
+    return this.updateProject(id, { estado }, access);
   }
 
-  async deleteProyecto(id: string, access: ProjectAccess): Promise<ProyectoEntity> {
+  async deleteProject(id: string, access: ProjectAccess): Promise<ProjectEntity> {
     this.ensureAccess(access, id);
-    const proyectoDeleted = await this.proyectoRepository.delete(id);
-    if (!proyectoDeleted) throw CustomError.notFound("Proyecto no encontrado");
-    return proyectoDeleted;
+    const projectDeleted = await this.projectRepository.delete(id);
+    if (!projectDeleted) throw CustomError.notFound("Proyecto no encontrado");
+    return projectDeleted;
   }
 
   private ensureAccess(access: ProjectAccess, projectId: string) {

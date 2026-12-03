@@ -4,17 +4,17 @@ import type { PrismaClient } from "../../src/generated/prisma/client";
 import { PostgresDatabase } from "../../src/data/postgres";
 import { CustomError } from "../../src/domain/errors/custom.error";
 import { UniqueConstraintError } from "../../src/domain/errors/unique-constraint.error";
-import type { UsuarioEntity } from "../../src/domain/entities/auth/usuario.entity";
+import type { UserEntity } from "../../src/domain/entities/auth/user.entity";
 import { AuthPostgresDatasource } from "../../src/infrastructure/datasources/auth/auth.datasource.postgres";
 import { PermissionProfilePostgresDatasource } from "../../src/infrastructure/datasources/auth/permission-profile.datasource.postgres";
-import { UsuarioPostgresDatasource } from "../../src/infrastructure/datasources/auth/usuario.datasource.postgres";
+import { UserPostgresDatasource } from "../../src/infrastructure/datasources/auth/user.datasource.postgres";
 
 let db: PrismaClient;
 const suffix = Date.now().toString(36);
 const tag = (value: string) => `t-${suffix}-${value}`;
 
 const profiles = new PermissionProfilePostgresDatasource();
-const usuarios = new UsuarioPostgresDatasource();
+const usuarios = new UserPostgresDatasource();
 const auth = new AuthPostgresDatasource();
 
 let proyectoA = "";
@@ -22,7 +22,7 @@ let proyectoB = "";
 let adminProfileId = "";
 let mobileProfileId = "";
 
-const newUsuario = (name: string, overrides: Partial<Omit<UsuarioEntity, "id">> = {}): Omit<UsuarioEntity, "id"> => ({
+const newUser = (name: string, overrides: Partial<Omit<UserEntity, "id">> = {}): Omit<UserEntity, "id"> => ({
   nombre: name,
   apellido: "Prueba",
   correo: `${tag(name)}@example.com`,
@@ -87,12 +87,12 @@ describe("PermissionProfilePostgresDatasource", () => {
   });
 });
 
-describe("UsuarioPostgresDatasource", () => {
+describe("UserPostgresDatasource", () => {
   let usuarioId = "";
 
   it("creates a user with parkings and per-app permissions", async () => {
     const created = await usuarios.create(
-      newUsuario("Ana", {
+      newUser("Ana", {
         correo: `${tag("ANA")}@Example.com`,
         coordinates: [-103.35, 20.67, 5],
         nacimiento: Date.UTC(1990, 4, 10, 6, 0, 0),
@@ -123,18 +123,18 @@ describe("UsuarioPostgresDatasource", () => {
 
   it("rejects duplicate email or phone with a DUPLICATE_KEY error", async () => {
     const error = await usuarios
-      .create(newUsuario("other", { correo: `${tag("ana")}@example.com` }))
+      .create(newUser("other", { correo: `${tag("ana")}@example.com` }))
       .catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(UniqueConstraintError);
     expect((error as UniqueConstraintError).fields).toContain("correo");
     expect(CustomError.fromUnknown(error).code).toBe("DUPLICATE_KEY");
 
-    await expect(usuarios.create(newUsuario("other2", { telefono: tag("Ana") }))).rejects.toBeInstanceOf(UniqueConstraintError);
+    await expect(usuarios.create(newUser("other2", { telefono: tag("Ana") }))).rejects.toBeInstanceOf(UniqueConstraintError);
   });
 
   it("rejects parkings or profiles that do not exist", async () => {
-    await expect(usuarios.create(newUsuario("badpk", { parkings: ["abc"] }))).rejects.toMatchObject({ statusCode: 400 });
-    await expect(usuarios.create(newUsuario("badpk2", { parkings: [randomUUID()] }))).rejects.toMatchObject({ statusCode: 400 });
+    await expect(usuarios.create(newUser("badpk", { parkings: ["abc"] }))).rejects.toMatchObject({ statusCode: 400 });
+    await expect(usuarios.create(newUser("badpk2", { parkings: [randomUUID()] }))).rejects.toMatchObject({ statusCode: 400 });
     await expect(
       usuarios.update(usuarioId, { appPermissions: [{ app: "ADMIN_WEB", permissionProfileId: randomUUID() }] }),
     ).rejects.toMatchObject({ statusCode: 400 });
@@ -154,7 +154,7 @@ describe("UsuarioPostgresDatasource", () => {
   });
 
   it("lists users in creation order", async () => {
-    const second = await usuarios.create(newUsuario("Beto"));
+    const second = await usuarios.create(newUser("Beto"));
     const ours = (await usuarios.getAll()).filter((usuario) => usuario.telefono.startsWith(tag("")));
     expect(ours.map((usuario) => usuario.id)).toEqual([usuarioId, second.id]);
   });
@@ -175,7 +175,7 @@ describe("UsuarioPostgresDatasource", () => {
     });
     await expect(usuarios.delete(usuarioId)).rejects.toMatchObject({ statusCode: 409 });
 
-    const temp = await usuarios.create(newUsuario("Temp", { parkings: [proyectoA] }));
+    const temp = await usuarios.create(newUser("Temp", { parkings: [proyectoA] }));
     expect((await usuarios.delete(temp.id))?.id).toBe(temp.id);
     expect(await usuarios.findById(temp.id)).toBeNull();
     expect(await usuarios.delete(temp.id)).toBeNull();
@@ -186,7 +186,7 @@ describe("AuthPostgresDatasource", () => {
   let userId = "";
 
   it("registers and updates the password", async () => {
-    const registered = await auth.register(newUsuario("Carla", { emailValidated: false }));
+    const registered = await auth.register(newUser("Carla", { emailValidated: false }));
     userId = registered.id;
     expect((await auth.findByCorreo(`${tag("carla")}@example.com`))?.id).toBe(userId);
     expect((await auth.updatePassword(userId, "new-hash"))?.password).toBe("new-hash");

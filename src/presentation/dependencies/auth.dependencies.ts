@@ -1,17 +1,17 @@
 import { envs } from "../../config";
 import { AuthController } from "../routes/auth/auth.controller";
 import { PermissionProfileController } from "../routes/auth/permission-profile.controller";
-import { UsuarioController } from "../routes/auth/usuario.controller";
+import { UserController } from "../routes/auth/user.controller";
 import { AuthService } from "../../application/services/auth/auth.service";
 import { PermissionProfileService } from "../../application/services/auth/permission-profile.service";
-import { UsuarioService } from "../../application/services/auth/usuario.service";
+import { UserService } from "../../application/services/auth/user.service";
 import { EmailService } from "../../infrastructure/email/email.service";
 import { BcryptPasswordHasher } from "../../infrastructure/auth/bcrypt-password-hasher";
 import { JwtTokenSigner } from "../../infrastructure/auth/jwt-token-signer";
 import {
   buildAuthRepository,
   buildPermissionProfileRepository,
-  buildUsuarioRepository,
+  buildUserRepository,
 } from "./repositories.dependencies";
 
 const buildAuthService = () =>
@@ -27,10 +27,10 @@ const buildAuthService = () =>
 export const buildAuthController = (): AuthController =>
   new AuthController(buildAuthService());
 
-export const buildUsuarioController = (): UsuarioController =>
-  new UsuarioController(
-    new UsuarioService(
-      buildUsuarioRepository(),
+export const buildUserController = (): UserController =>
+  new UserController(
+    new UserService(
+      buildUserRepository(),
       buildPermissionProfileRepository(),
       buildAuthService(),
       new BcryptPasswordHasher(),
@@ -39,5 +39,5 @@ export const buildUsuarioController = (): UsuarioController =>
 
 export const buildPermissionProfileController = (): PermissionProfileController =>
   new PermissionProfileController(
-    new PermissionProfileService(buildPermissionProfileRepository(), buildUsuarioRepository()),
+    new PermissionProfileService(buildPermissionProfileRepository(), buildUserRepository()),
   );

@@ -37,7 +37,7 @@ export class PensionPassService {
     return this.pensionPassRepository.getAll();
   }
 
-  async getPensionPassesByProyecto(proyectoId: string): Promise<PensionPassEntity[]> {
+  async getPensionPassesByProject(proyectoId: string): Promise<PensionPassEntity[]> {
     const passes = await this.pensionPassRepository.getAll();
     const resolved = await Promise.all(
       passes.map(async (pass) => {
@@ -69,19 +69,19 @@ export class PensionPassService {
     return this.pensionPassRepository.getByPension(pensionId);
   }
 
-  getPensionPassesByUsuario(usuarioId: string): Promise<PensionPassEntity[]> {
-    return this.pensionPassRepository.getByUsuario(usuarioId);
+  getPensionPassesByUser(usuarioId: string): Promise<PensionPassEntity[]> {
+    return this.pensionPassRepository.getByUser(usuarioId);
   }
 
-  async getProyectoIdByPensionId(pensionId: string): Promise<string> {
+  async getProjectIdByPensionId(pensionId: string): Promise<string> {
     const pension = await this.pensionRepository.findById(pensionId);
     if (!pension) throw CustomError.notFound("Pension no encontrada");
     return pension.proyecto;
   }
 
-  async getProyectoIdByPensionPassId(pensionPassId: string): Promise<string> {
+  async getProjectIdByPensionPassId(pensionPassId: string): Promise<string> {
     const pass = await this.getPensionPassById(pensionPassId);
-    return this.getProyectoIdByPensionId(pass.pension);
+    return this.getProjectIdByPensionId(pass.pension);
   }
 
   async precontractPensionPass(
@@ -105,7 +105,7 @@ export class PensionPassService {
     const pension = await this.pensionRepository.findById(pensionId);
     if (!pension || !pension.estado) throw CustomError.notFound("Pension no encontrada");
 
-    const existing = await this.pensionPassRepository.findByUsuarioAndPension(
+    const existing = await this.pensionPassRepository.findByUserAndPension(
       usuarioId,
       pensionId,
     );

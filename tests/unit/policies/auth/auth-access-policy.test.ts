@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { AUTH_ROLES, USER_APPS } from "../../../../src/domain/constants";
-import { UsuarioEntity } from "../../../../src/domain/entities/auth/usuario.entity";
+import { UserEntity } from "../../../../src/domain/entities/auth/user.entity";
 import { validateApplicationAccess, validateProjectAssignments, validateUserStatus } from "../../../../src/domain/policies/auth/auth-access-policy";
 
-const user = (overrides: Partial<UsuarioEntity> = {}): UsuarioEntity => new UsuarioEntity({
+const user = (overrides: Partial<UserEntity> = {}): UserEntity => new UserEntity({
   id: "user-1", nombre: "Test", apellido: "User", correo: "test@example.com",
   telefono: "1234567890", password: "unused", emailValidated: true,
   rol: AUTH_ROLES.ADMIN, parkings: [], estado: true, google: false,

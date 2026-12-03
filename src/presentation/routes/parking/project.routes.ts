@@ -4,16 +4,16 @@ import { normalizeProjectBody } from "../../middlewares/project-body.middleware"
 import { CreateProjectSchema } from "../../../domain/dtos/parking/create-project.dto";
 import { UpdateProjectSchema } from "../../../domain/dtos/parking/update-project.dto";
 import { ProjectListQuerySchema } from "../../../domain/dtos/parking/project-list-query.dto";
-import { buildProyectoController } from "../../dependencies";
+import { buildProjectController } from "../../dependencies";
 import { AuthMiddleware } from "../../middlewares";
 import { AUTH_ROLES } from "../../../domain/constants";
 import { uploadProjectImage } from "../../middlewares/project-image-upload.middleware";
 
-export class ProyectoRoutes {
+export class ProjectRoutes {
   static get routes(): Router {
     const router = Router();
 
-    const controller = buildProyectoController();
+    const controller = buildProjectController();
     const adminRoles = AuthMiddleware.requireRoles(
       AUTH_ROLES.ADMIN,
       AUTH_ROLES.SUPER,
@@ -28,10 +28,10 @@ export class ProyectoRoutes {
       uploadProjectImage,
       normalizeProjectBody(),
       validate({ body: CreateProjectSchema }),
-      controller.createProyecto,
+      controller.createProject,
     );
-    router.get("/", AuthMiddleware.requireAuth, projectModuleAccess, validate({ query: ProjectListQuerySchema }), controller.getProyectos);
-    router.get("/:id", AuthMiddleware.requireAuth, projectModuleAccess, controller.getProyectoById);
+    router.get("/", AuthMiddleware.requireAuth, projectModuleAccess, validate({ query: ProjectListQuerySchema }), controller.getProjects);
+    router.get("/:id", AuthMiddleware.requireAuth, projectModuleAccess, controller.getProjectById);
     router.get("/:id/tarifa", AuthMiddleware.requireAuth, projectModuleAccess, controller.getParkingRate);
     router.get(
       "/:id/installation-link-token",
@@ -52,7 +52,7 @@ export class ProyectoRoutes {
       AuthMiddleware.requireAuth,
       adminRoles,
       projectModuleAccess,
-      controller.updateProyectoStatus,
+      controller.updateProjectStatus,
     );
     router.patch(
       "/:id",
@@ -62,14 +62,14 @@ export class ProyectoRoutes {
       uploadProjectImage,
       normalizeProjectBody(true),
       validate({ body: UpdateProjectSchema }),
-      controller.updateProyecto,
+      controller.updateProject,
     );
     router.delete(
       "/:id",
       AuthMiddleware.requireAuth,
       AuthMiddleware.requireRoles(AUTH_ROLES.SUPER),
       projectModuleAccess,
-      controller.deleteProyecto,
+      controller.deleteProject,
     );
 
     return router;

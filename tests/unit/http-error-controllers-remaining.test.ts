@@ -23,13 +23,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { envs } from "../../src/config";
 import { StripePlugin } from "../../src/config/plugins/stripe.plugin";
 import { CustomError } from "../../src/domain/errors/custom.error";
-import { ModuloCrudService } from "../../src/application/services/parking/modulo-crud.service";
+import { ModuleCrudService } from "../../src/application/services/parking/module-crud.service";
 import { OperationalIncidentService } from "../../src/application/services/incidents/operational-incident.service";
 import { AuthController } from "../../src/presentation/routes/auth/auth.controller";
-import { UsuarioController } from "../../src/presentation/routes/auth/usuario.controller";
+import { UserController } from "../../src/presentation/routes/auth/user.controller";
 import { PermissionProfileController } from "../../src/presentation/routes/auth/permission-profile.controller";
-import { ModuloController } from "../../src/presentation/routes/parking/modulo.controller";
-import { ProyectoController } from "../../src/presentation/routes/parking/proyecto.controller";
+import { ModuleController } from "../../src/presentation/routes/parking/module.controller";
+import { ProjectController } from "../../src/presentation/routes/parking/project.controller";
 import { PaymentProviderController } from "../../src/presentation/routes/parking/payment-provider.controller";
 import { OperationalIncidentController } from "../../src/presentation/routes/incidents/operational-incident.controller";
 import { MobileOperationAdminController } from "../../src/presentation/routes/mobile/mobile-operation-admin.controller";
@@ -137,10 +137,10 @@ describe("Errores HTTP de autenticación y usuarios", () => {
   });
 
   it("valida un usuario antes de invocar el servicio", async () => {
-    const createUsuario = vi.fn();
-    const controller = new UsuarioController(stub({ createUsuario }));
-    await assertValidationError(CreateUserSchema, controller.createUsuario, "'nombre' es requerido", true);
-    expect(createUsuario).not.toHaveBeenCalled();
+    const createUser = vi.fn();
+    const controller = new UserController(stub({ createUser }));
+    await assertValidationError(CreateUserSchema, controller.createUser, "'nombre' es requerido", true);
+    expect(createUser).not.toHaveBeenCalled();
   });
 
   it("valida el DTO de perfil de permisos", async () => {
@@ -156,34 +156,34 @@ describe("Errores HTTP de autenticación y usuarios", () => {
 
 describe("Errores HTTP de módulos, proyectos y proveedores", () => {
   it("valida un DTO real de módulo", async () => {
-    const createModulo = vi.fn();
-    const controller = new ModuloController(stub({ createModulo }));
-    await assertValidationError(CreateModuleSchema, controller.createModulo, "'nombre' es requerido");
-    expect(createModulo).not.toHaveBeenCalled();
+    const createModule = vi.fn();
+    const controller = new ModuleController(stub({ createModule }));
+    await assertValidationError(CreateModuleSchema, controller.createModule, "'nombre' es requerido");
+    expect(createModule).not.toHaveBeenCalled();
   });
 
-  it("conserva el 403 de ModuloCrudService con texto en español", async () => {
+  it("conserva el 403 de ModuleCrudService con texto en español", async () => {
     const findById = vi.fn();
-    const service = new ModuloCrudService(stub(), stub({ findById }));
-    const controller = new ModuloController(service);
+    const service = new ModuleCrudService(stub(), stub({ findById }));
+    const controller = new ModuleController(service);
     const req = request({ body: CreateModuleSchema.parse({ nombre: "Entrada", proyecto: "otro", tipo: "ENTRADA", identificador: "ENT-1" }) });
-    await assertHandlerError(controller.createModulo, req, 403, "Acceso denegado", "FORBIDDEN");
+    await assertHandlerError(controller.createModule, req, 403, "Acceso denegado", "FORBIDDEN");
     expect(findById).not.toHaveBeenCalled();
   });
 
   it("conserva la validación manual del estado", async () => {
-    const controller = new ModuloController(stub());
-    await assertHandlerError(controller.updateModuloStatus, request({ body: { estado: "true" } }), 400, "'estado' debe ser boolean", "BAD_REQUEST");
+    const controller = new ModuleController(stub());
+    await assertHandlerError(controller.updateModuleStatus, request({ body: { estado: "true" } }), 400, "'estado' debe ser boolean", "BAD_REQUEST");
   });
 
   it("valida el DTO de creación de proyecto", async () => {
-    const controller = new ProyectoController(stub());
-    await assertValidationError(CreateProjectSchema, controller.createProyecto, "'nombre' es requerido", false, { project: true });
+    const controller = new ProjectController(stub());
+    await assertValidationError(CreateProjectSchema, controller.createProject, "'nombre' es requerido", false, { project: true });
   });
 
   it("valida los filtros de proyectos", async () => {
-    const controller = new ProyectoController(stub());
-    await assertValidationError(ProjectListQuerySchema, controller.getProyectos, "'estado' debe ser boolean", false, { query: "?estado=otro" });
+    const controller = new ProjectController(stub());
+    await assertValidationError(ProjectListQuerySchema, controller.getProjects, "'estado' debe ser boolean", false, { query: "?estado=otro" });
   });
 
   it("valida un DTO de proveedor de pago", async () => {

@@ -1,8 +1,8 @@
 import { AUTH_ROLES, isRoleAllowedForApp, type UserAppAccess } from "../../constants";
-import type { UsuarioEntity } from "../../entities/auth/usuario.entity";
+import type { UserEntity } from "../../entities/auth/user.entity";
 import { CustomError } from "../../errors/custom.error";
 
-export function validateUserStatus(usuario: UsuarioEntity): void {
+export function validateUserStatus(usuario: UserEntity): void {
   if (!usuario.estado) {
     throw CustomError.forbidden("Usuario inactivo");
   }
@@ -13,7 +13,7 @@ export function validateUserStatus(usuario: UsuarioEntity): void {
 }
 
 export function validateApplicationAccess(
-  usuario: UsuarioEntity,
+  usuario: UserEntity,
   app: UserAppAccess,
 ): void {
   if (!usuario.allowedApps.includes(app)) {
@@ -25,7 +25,7 @@ export function validateApplicationAccess(
 }
 
 export function validateProjectAssignments(
-  usuario: Partial<Omit<UsuarioEntity, "id">>,
+  usuario: Partial<Omit<UserEntity, "id">>,
 ): void {
   if (!usuario.parkings) return;
 

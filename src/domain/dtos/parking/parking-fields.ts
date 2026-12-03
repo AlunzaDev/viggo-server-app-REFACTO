@@ -1,4 +1,4 @@
-import type { ModuloRemoteSupport } from "../../entities/parking/modulo.entity";
+import type { ModuleRemoteSupport } from "../../entities/parking/module.entity";
 import { parseRemoteSupportProvider } from "../../entities/parking/remote-support.entity";
 import { z } from "../shared/zod";
 
@@ -14,7 +14,7 @@ function parseModuleCoordinates(value: unknown): [number, number] | undefined {
     return [longitude, latitude];
 }
 
-function parseModuleRemoteSupport(value: unknown): ModuloRemoteSupport | null | undefined {
+function parseModuleRemoteSupport(value: unknown): ModuleRemoteSupport | null | undefined {
     if (value === undefined) return undefined;
     if (value === null) return null;
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;

@@ -1,4 +1,4 @@
-import { emailTheme, emailThemeStyles } from "./emailTheme";
+import { emailTheme, emailThemeStyles } from "./email-theme";
 
 const escapeHtml = (value: string): string =>
   value

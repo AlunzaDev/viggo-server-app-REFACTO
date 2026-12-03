@@ -131,7 +131,7 @@ export class InstallationsPostgresDatasource implements InstallationsDatasource 
     return row ? toInstallationRecord(row) : null;
   }
 
-  async findApprovedByProyectoId(proyectoId: string): Promise<LocalInstallationRecord | null> {
+  async findApprovedByProjectId(proyectoId: string): Promise<LocalInstallationRecord | null> {
     if (!isUuid(proyectoId)) return null;
     const row = await this.installations.findFirst({
       where: { proyectoId, status: "approved" },

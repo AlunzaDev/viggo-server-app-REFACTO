@@ -6,20 +6,20 @@ import { StripePaymentProvider } from "../../infrastructure/payments/stripe-paym
 import {
   buildInstallationsRepository,
   buildMobileOperationRepository,
-  buildModuloRepository,
+  buildModuleRepository,
   buildPaymentRepository,
   buildPensionPassRepository,
   buildPensionRepository,
-  buildUsuarioRepository,
+  buildUserRepository,
 } from "./repositories.dependencies";
 
 export const buildMobileOperationService = (): MobileOperationService =>
   new MobileOperationService(
     buildMobileOperationRepository(),
     buildPaymentRepository(),
-    buildModuloRepository(),
+    buildModuleRepository(),
     buildInstallationsRepository(),
-    buildUsuarioRepository(),
+    buildUserRepository(),
     buildPensionPassRepository(),
     buildPensionRepository(),
     new StripePaymentProvider(),

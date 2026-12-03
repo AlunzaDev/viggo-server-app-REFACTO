@@ -1,18 +1,18 @@
 import type { Prisma } from "../../../generated/prisma/client";
 import { CustomError } from "../../../domain/errors/custom.error";
-import { UsuarioEntity, type UserAppPermission } from "../../../domain/entities/auth/usuario.entity";
+import { UserEntity, type UserAppPermission } from "../../../domain/entities/auth/user.entity";
 import { fromEpochMs, isUuid, toEpochMs } from "../postgres/prisma-errors";
 
-/** Relations needed to build a UsuarioEntity (parkings and per-app permission profiles). */
+/** Relations needed to build a UserEntity (parkings and per-app permission profiles). */
 export const usuarioInclude = {
   parkings: { select: { proyectoId: true } },
   appPermissions: { select: { app: true, permissionProfileId: true } },
 } satisfies Prisma.UsuarioInclude;
 
-export type UsuarioRow = Prisma.UsuarioGetPayload<{ include: typeof usuarioInclude }>;
+export type UserRow = Prisma.UsuarioGetPayload<{ include: typeof usuarioInclude }>;
 
-export const toUsuarioEntity = (row: UsuarioRow): UsuarioEntity =>
-  UsuarioEntity.fromObject({
+export const toUserEntity = (row: UserRow): UserEntity =>
+  UserEntity.fromObject({
     id: row.id,
     nombre: row.nombre,
     apellido: row.apellido,
@@ -31,10 +31,10 @@ export const toUsuarioEntity = (row: UsuarioRow): UsuarioEntity =>
     appPermissions: row.appPermissions,
   });
 
-type UsuarioInput = Partial<Omit<UsuarioEntity, "id">>;
+type UserInput = Partial<Omit<UserEntity, "id">>;
 
 /** Scalar columns of usuarios; undefined fields are left untouched by Prisma. */
-export const toUsuarioScalars = (usuario: UsuarioInput) => ({
+export const toUserScalars = (usuario: UserInput) => ({
   nombre: usuario.nombre,
   apellido: usuario.apellido,
   correo: usuario.correo?.trim().toLowerCase(),

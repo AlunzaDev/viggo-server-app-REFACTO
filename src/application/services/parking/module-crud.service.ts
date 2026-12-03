@@ -2,14 +2,14 @@ import type { ModuleSubmoduleDto } from "../../../domain/dtos/parking/module-sub
 import type { ModuleListQueryDto } from "../../../domain/dtos/parking/module-list-query.dto";
 import { canAccessProject, type ProjectAccess } from "../../../domain/entities/auth/project-access";
 import {
-  ModuloCreateValues,
-  ModuloEntity,
-  ModuloSubmodulo,
-  ModuloUpdateValues,
-} from "../../../domain/entities/parking/modulo.entity";
+  ModuleCreateValues,
+  ModuleEntity,
+  ModuleSubmodule,
+  ModuleUpdateValues,
+} from "../../../domain/entities/parking/module.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
-import { ModuloRepository } from "../../../domain/repositories/parking/modulo.repository";
-import { ProyectoRepository } from "../../../domain/repositories/parking/proyecto.repository";
+import { ModuleRepository } from "../../../domain/repositories/parking/module.repository";
+import { ProjectRepository } from "../../../domain/repositories/parking/project.repository";
 
 /** Lowercase without accents, so "nandu" finds "Ñandú". */
 const normalizeText = (value: string) =>
@@ -19,31 +19,31 @@ const normalizeText = (value: string) =>
  * The device catalog of each parking. Every operation receives the user's access and only
  * touches modules of parkings the user can see.
  */
-export class ModuloCrudService {
+export class ModuleCrudService {
   constructor(
-    private readonly moduloRepository: ModuloRepository,
-    private readonly proyectoRepository: ProyectoRepository,
+    private readonly moduleRepository: ModuleRepository,
+    private readonly projectRepository: ProjectRepository,
   ) {}
 
-  async createModulo(modulo: ModuloCreateValues, access: ProjectAccess): Promise<ModuloEntity> {
+  async createModule(modulo: ModuleCreateValues, access: ProjectAccess): Promise<ModuleEntity> {
     this.ensureAccess(access, modulo.proyecto);
-    const proyecto = await this.proyectoRepository.findById(modulo.proyecto);
+    const proyecto = await this.projectRepository.findById(modulo.proyecto);
     if (!proyecto) throw CustomError.badRequest("El proyecto asociado no existe");
 
-    const moduloExists = await this.moduloRepository.findByIdentificador(modulo.identificador);
-    if (moduloExists) throw CustomError.badRequest(`El modulo con identificador '${modulo.identificador}' ya existe`);
+    const moduleExists = await this.moduleRepository.findByIdentificador(modulo.identificador);
+    if (moduleExists) throw CustomError.badRequest(`El modulo con identificador '${modulo.identificador}' ya existe`);
 
-    return this.moduloRepository.create(modulo);
+    return this.moduleRepository.create(modulo);
   }
 
   /** Modules of the user's parkings that match the filters and the free text. */
-  async listModulos(query: ModuleListQueryDto, access: ProjectAccess): Promise<ModuloEntity[]> {
+  async listModules(query: ModuleListQueryDto, access: ProjectAccess): Promise<ModuleEntity[]> {
     if (query.proyecto) {
       this.ensureAccess(access, query.proyecto);
-      const proyecto = await this.proyectoRepository.findById(query.proyecto);
+      const proyecto = await this.projectRepository.findById(query.proyecto);
       if (!proyecto) throw CustomError.notFound("Proyecto no encontrado");
     }
-    const modulos = await this.moduloRepository.getFiltered({
+    const modulos = await this.moduleRepository.getFiltered({
       proyecto: query.proyecto,
       proyectos: access.all ? undefined : access.allowed,
       tipos: query.tipos,
@@ -58,85 +58,85 @@ export class ModuloCrudService {
   }
 
   /** A module of a parking the user can see (404 if it does not exist, 403 if not theirs). */
-  async getModuloById(id: string, access: ProjectAccess): Promise<ModuloEntity> {
-    const modulo = await this.moduloRepository.findById(id);
+  async getModuleById(id: string, access: ProjectAccess): Promise<ModuleEntity> {
+    const modulo = await this.moduleRepository.findById(id);
     if (!modulo) throw CustomError.notFound("Modulo no encontrado");
     this.ensureAccess(access, modulo.proyecto);
     return modulo;
   }
 
-  async getModuloByIdentificador(identificador: string, access: ProjectAccess): Promise<ModuloEntity> {
-    const modulo = await this.moduloRepository.findByIdentificador(identificador);
+  async getModuleByIdentificador(identificador: string, access: ProjectAccess): Promise<ModuleEntity> {
+    const modulo = await this.moduleRepository.findByIdentificador(identificador);
     if (!modulo) throw CustomError.notFound("Modulo no encontrado");
     this.ensureAccess(access, modulo.proyecto);
     return modulo;
   }
 
-  async getModulosByProyecto(proyectoId: string, access: ProjectAccess): Promise<ModuloEntity[]> {
+  async getModulesByProject(proyectoId: string, access: ProjectAccess): Promise<ModuleEntity[]> {
     this.ensureAccess(access, proyectoId);
-    const proyecto = await this.proyectoRepository.findById(proyectoId);
+    const proyecto = await this.projectRepository.findById(proyectoId);
     if (!proyecto) throw CustomError.notFound("Proyecto no encontrado");
-    return this.moduloRepository.getByProyecto(proyectoId);
+    return this.moduleRepository.getByProject(proyectoId);
   }
 
-  async updateModulo(id: string, modulo: ModuloUpdateValues, access: ProjectAccess): Promise<ModuloEntity> {
-    const current = await this.getModuloById(id, access);
+  async updateModule(id: string, modulo: ModuleUpdateValues, access: ProjectAccess): Promise<ModuleEntity> {
+    const current = await this.getModuleById(id, access);
     // Moving it is allowed only to a parking the user also sees.
     if (modulo.proyecto) this.ensureAccess(access, modulo.proyecto);
 
     if (modulo.proyecto && modulo.proyecto !== current.proyecto) {
-      const proyecto = await this.proyectoRepository.findById(modulo.proyecto);
+      const proyecto = await this.projectRepository.findById(modulo.proyecto);
       if (!proyecto) throw CustomError.badRequest("El proyecto asociado no existe");
     }
 
     if (modulo.identificador && modulo.identificador !== current.identificador) {
-      const duplicate = await this.moduloRepository.findByIdentificador(modulo.identificador);
+      const duplicate = await this.moduleRepository.findByIdentificador(modulo.identificador);
       if (duplicate && duplicate.id !== id) throw CustomError.badRequest(`El modulo con identificador '${modulo.identificador}' ya existe`);
     }
 
-    const updated = await this.moduloRepository.update(id, modulo);
+    const updated = await this.moduleRepository.update(id, modulo);
     if (!updated) throw CustomError.notFound("Modulo no encontrado");
     return updated;
   }
 
-  async updateModuloStatus(id: string, estado: boolean, access: ProjectAccess): Promise<ModuloEntity> {
-    await this.getModuloById(id, access);
-    const updated = await this.moduloRepository.update(id, { estado });
+  async updateModuleStatus(id: string, estado: boolean, access: ProjectAccess): Promise<ModuleEntity> {
+    await this.getModuleById(id, access);
+    const updated = await this.moduleRepository.update(id, { estado });
     if (!updated) throw CustomError.notFound("Modulo no encontrado");
     return updated;
   }
 
-  async getSubmodulos(id: string, access: ProjectAccess): Promise<ModuloSubmodulo[]> {
-    await this.getModuloById(id, access);
-    const submodulos = await this.moduloRepository.getSubmodulos(id);
+  async getSubmodules(id: string, access: ProjectAccess): Promise<ModuleSubmodule[]> {
+    await this.getModuleById(id, access);
+    const submodulos = await this.moduleRepository.getSubmodules(id);
     if (!submodulos) throw CustomError.notFound("Modulo no encontrado");
     return submodulos;
   }
 
-  async addSubmodulo(id: string, submodulo: ModuleSubmoduleDto, access: ProjectAccess): Promise<ModuloSubmodulo> {
-    await this.getModuloById(id, access);
-    const created = await this.moduloRepository.addSubmodulo(id, submodulo);
+  async addSubmodule(id: string, submodulo: ModuleSubmoduleDto, access: ProjectAccess): Promise<ModuleSubmodule> {
+    await this.getModuleById(id, access);
+    const created = await this.moduleRepository.addSubmodule(id, submodulo);
     if (!created) throw CustomError.notFound("Modulo no encontrado");
     return created;
   }
 
-  async updateSubmodulo(id: string, submoduloId: string, submodulo: ModuleSubmoduleDto, access: ProjectAccess): Promise<ModuloSubmodulo> {
-    await this.getModuloById(id, access);
-    const updated = await this.moduloRepository.updateSubmodulo(id, submoduloId, submodulo);
+  async updateSubmodule(id: string, submoduloId: string, submodulo: ModuleSubmoduleDto, access: ProjectAccess): Promise<ModuleSubmodule> {
+    await this.getModuleById(id, access);
+    const updated = await this.moduleRepository.updateSubmodule(id, submoduloId, submodulo);
     if (!updated) throw CustomError.notFound("Submodulo no encontrado");
     return updated;
   }
 
-  async deleteSubmodulo(id: string, submoduloId: string, access: ProjectAccess): Promise<ModuloEntity> {
-    await this.getModuloById(id, access);
-    const updated = await this.moduloRepository.deleteSubmodulo(id, submoduloId);
+  async deleteSubmodule(id: string, submoduloId: string, access: ProjectAccess): Promise<ModuleEntity> {
+    await this.getModuleById(id, access);
+    const updated = await this.moduleRepository.deleteSubmodule(id, submoduloId);
     if (!updated) throw CustomError.notFound("Submodulo no encontrado");
     return updated;
   }
 
-  async deleteModulo(id: string, access: ProjectAccess): Promise<ModuloEntity> {
-    await this.getModuloById(id, access);
-    const deleted = await this.moduloRepository.delete(id);
+  async deleteModule(id: string, access: ProjectAccess): Promise<ModuleEntity> {
+    await this.getModuleById(id, access);
+    const deleted = await this.moduleRepository.delete(id);
     if (!deleted) throw CustomError.notFound("Modulo no encontrado");
     return deleted;
   }

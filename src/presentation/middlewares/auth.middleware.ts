@@ -7,15 +7,15 @@ import {
   hasUserModuleAccess,
   isRoleAllowedForApp,
   isUserAppAccess,
-  isUsuarioRol,
+  isUserRole,
   normalizeUserApps,
   normalizeUserModules,
   normalizeUserParkings,
   type UserAppAccess,
   type UserModuleAccess,
-  type UsuarioRol,
+  type UserRole,
 } from "../../domain/constants";
-import type { UsuarioEntity } from "../../domain/entities/auth/usuario.entity";
+import type { UserEntity } from "../../domain/entities/auth/user.entity";
 import { CustomError } from "../../domain/errors/custom.error";
 import { canAccessProject, type ProjectAccess } from "../../domain/entities/auth/project-access";
 
@@ -26,7 +26,7 @@ type AuthenticatedRequest = Request & {
     id: string;
     nombre?: string;
     apellido?: string;
-    rol: UsuarioRol;
+    rol: UserRole;
     parkings: string[];
     permissionProfileId?: string;
     modules: UserModuleAccess[];
@@ -43,11 +43,11 @@ const authRepository = buildAuthRepository();
 
 const permissionProfileRepository = buildPermissionProfileRepository();
 
-const normalizeRole = (value: unknown): UsuarioRol | null =>
-  isUsuarioRol(value) ? value : null;
+const normalizeRole = (value: unknown): UserRole | null =>
+  isUserRole(value) ? value : null;
 
 const resolveApplicationPermissions = async (
-  usuario: UsuarioEntity,
+  usuario: UserEntity,
   app: UserAppAccess,
 ): Promise<ResolvedApplicationPermissions> => {
   const appPermission = usuario.appPermissions.find(
@@ -239,7 +239,7 @@ export class AuthMiddleware {
     return Object.defineProperty(middleware, "allowedApps", { value: Object.freeze([...allowedApps]) });
   };
 
-  static requireRoles = (...allowedRoles: UsuarioRol[]) => {
+  static requireRoles = (...allowedRoles: UserRole[]) => {
     const middleware = (req: Request, res: Response, next: NextFunction) => {
       const authRequest = req as AuthenticatedRequest;
 

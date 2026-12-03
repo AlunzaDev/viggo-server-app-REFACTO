@@ -17,8 +17,8 @@ export class PensionRepositoryImpl implements PensionRepository {
         return this.pensionDatasource.getAll();
     }
 
-    getByProyecto(proyectoId: string): Promise<PensionEntity[]> {
-        return this.pensionDatasource.getByProyecto(proyectoId);
+    getByProject(proyectoId: string): Promise<PensionEntity[]> {
+        return this.pensionDatasource.getByProject(proyectoId);
     }
 
     update(

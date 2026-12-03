@@ -3,21 +3,21 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../../src/generated/prisma/client";
 import { PostgresDatabase } from "../../src/data/postgres";
 import { UniqueConstraintError } from "../../src/domain/errors/unique-constraint.error";
-import type { ProyectoEntity } from "../../src/domain/entities/parking/proyecto.entity";
-import type { ModuloEntity } from "../../src/domain/entities/parking/modulo.entity";
+import type { ProjectEntity } from "../../src/domain/entities/parking/project.entity";
+import type { ModuleEntity } from "../../src/domain/entities/parking/module.entity";
 import { InstallationsPostgresDatasource } from "../../src/infrastructure/datasources/installations/installations.datasource.postgres";
-import { ModuloPostgresDatasource } from "../../src/infrastructure/datasources/parking/modulo.datasource.postgres";
-import { ProyectoPostgresDatasource } from "../../src/infrastructure/datasources/parking/proyecto.datasource.postgres";
+import { ModulePostgresDatasource } from "../../src/infrastructure/datasources/parking/module.datasource.postgres";
+import { ProjectPostgresDatasource } from "../../src/infrastructure/datasources/parking/project.datasource.postgres";
 
 let db: PrismaClient;
 const suffix = Date.now().toString(36);
 const tag = (value: string) => `t-${suffix}-${value}`;
 
-const proyectos = new ProyectoPostgresDatasource();
-const modulos = new ModuloPostgresDatasource();
+const proyectos = new ProjectPostgresDatasource();
+const modulos = new ModulePostgresDatasource();
 const installations = new InstallationsPostgresDatasource();
 
-const newProyecto = (name: string, overrides: Partial<Omit<ProyectoEntity, "id">> = {}): Omit<ProyectoEntity, "id"> => ({
+const newProject = (name: string, overrides: Partial<Omit<ProjectEntity, "id">> = {}): Omit<ProjectEntity, "id"> => ({
   nombre: name,
   coordinates: [-103.35, 20.67],
   ciudad: "Guadalajara",
@@ -26,7 +26,7 @@ const newProyecto = (name: string, overrides: Partial<Omit<ProyectoEntity, "id">
   ...overrides,
 });
 
-const newModulo = (proyecto: string, name: string, overrides: Partial<Omit<ModuloEntity, "id">> = {}) =>
+const newModule = (proyecto: string, name: string, overrides: Partial<Omit<ModuleEntity, "id">> = {}) =>
   ({
     nombre: name,
     proyecto,
@@ -35,7 +35,7 @@ const newModulo = (proyecto: string, name: string, overrides: Partial<Omit<Modul
     identificador: tag(name),
     submodulos: [],
     ...overrides,
-  }) as Omit<ModuloEntity, "id">;
+  }) as Omit<ModuleEntity, "id">;
 
 const cleanup = async () => {
   await db.localInstallation.deleteMany({ where: { installationId: { startsWith: tag("") } } });
@@ -53,13 +53,13 @@ afterAll(async () => {
   await PostgresDatabase.disconnect();
 });
 
-describe("ProyectoPostgresDatasource", () => {
+describe("ProjectPostgresDatasource", () => {
   let proyectoId = "";
   let token = "";
 
   it("creates a project with a sequential code and a link token bound to it", async () => {
-    const first = await proyectos.create(newProyecto("uno", { serverMac: "aa:bb:cc" }));
-    const second = await proyectos.create(newProyecto("dos"));
+    const first = await proyectos.create(newProject("uno", { serverMac: "aa:bb:cc" }));
+    const second = await proyectos.create(newProject("dos"));
     proyectoId = first.proyecto.id;
     token = first.installationLinkToken;
 
@@ -84,14 +84,14 @@ describe("ProyectoPostgresDatasource", () => {
   });
 
   it("keeps an explicit project code and rejects a duplicated identifier", async () => {
-    const imported = await proyectos.create(newProyecto("import", { codigoProyecto: "9001" }));
+    const imported = await proyectos.create(newProject("import", { codigoProyecto: "9001" }));
     expect(imported.proyecto.codigoProyecto).toBe("9001");
-    await expect(proyectos.create(newProyecto("uno"))).rejects.toBeInstanceOf(UniqueConstraintError);
+    await expect(proyectos.create(newProject("uno"))).rejects.toBeInstanceOf(UniqueConstraintError);
   });
 
   it("stores point and polygon coordinates", async () => {
     const polygon = [[-103.1, 20.1], [-103.2, 20.2], [-103.3, 20.1]];
-    const created = await proyectos.create(newProyecto("poly", { coordinates: polygon }));
+    const created = await proyectos.create(newProject("poly", { coordinates: polygon }));
     expect((await proyectos.findById(created.proyecto.id))?.coordinates).toEqual(polygon);
     expect((await proyectos.findById(proyectoId))?.coordinates).toEqual([-103.35, 20.67]);
   });
@@ -118,17 +118,17 @@ describe("ProyectoPostgresDatasource", () => {
   });
 });
 
-describe("ModuloPostgresDatasource", () => {
+describe("ModulePostgresDatasource", () => {
   let proyectoId = "";
   let moduloId = "";
 
   beforeAll(async () => {
-    proyectoId = (await proyectos.create(newProyecto("mods"))).proyecto.id;
+    proyectoId = (await proyectos.create(newProject("mods"))).proyecto.id;
   });
 
   it("creates a module with ordered sub-modules and remote support", async () => {
     const created = await modulos.create(
-      newModulo(proyectoId, "entrada", {
+      newModule(proyectoId, "entrada", {
         coordinates: [-103.4, 20.6],
         remoteSupport: { provider: "RUSTDESK", enabled: true, deviceId: "dev-1" },
         submodulos: [
@@ -151,21 +151,21 @@ describe("ModuloPostgresDatasource", () => {
   });
 
   it("rejects modules for unknown projects or duplicated identifiers", async () => {
-    await expect(modulos.create(newModulo(randomUUID(), "huerfano"))).rejects.toMatchObject({ statusCode: 400 });
-    await expect(modulos.create(newModulo("abc", "huerfano2"))).rejects.toMatchObject({ statusCode: 400 });
-    await expect(modulos.create(newModulo(proyectoId, "entrada"))).rejects.toBeInstanceOf(UniqueConstraintError);
+    await expect(modulos.create(newModule(randomUUID(), "huerfano"))).rejects.toMatchObject({ statusCode: 400 });
+    await expect(modulos.create(newModule("abc", "huerfano2"))).rejects.toMatchObject({ statusCode: 400 });
+    await expect(modulos.create(newModule(proyectoId, "entrada"))).rejects.toBeInstanceOf(UniqueConstraintError);
   });
 
   it("adds, updates and deletes sub-modules like before", async () => {
-    const added = await modulos.addSubmodulo(moduloId, { submoduloId: "CAM-1", nombre: "Cámara", tipo: "CAMERA" });
+    const added = await modulos.addSubmodule(moduloId, { submoduloId: "CAM-1", nombre: "Cámara", tipo: "CAMERA" });
     expect(added).toMatchObject({ submoduloId: "CAM-1", tipo: "CAMERA", estado: true });
-    expect((await modulos.getSubmodulos(moduloId))?.map((item) => item.submoduloId).slice(-1)).toEqual(["CAM-1"]);
+    expect((await modulos.getSubmodules(moduloId))?.map((item) => item.submoduloId).slice(-1)).toEqual(["CAM-1"]);
 
     await expect(
-      modulos.addSubmodulo(moduloId, { submoduloId: "QR-1", nombre: "Otro", tipo: "OTHER" }),
+      modulos.addSubmodule(moduloId, { submoduloId: "QR-1", nombre: "Otro", tipo: "OTHER" }),
     ).rejects.toMatchObject({ statusCode: 400 });
 
-    const renamed = await modulos.updateSubmodulo(moduloId, "CAM-1", {
+    const renamed = await modulos.updateSubmodule(moduloId, "CAM-1", {
       submoduloId: "CAM-2",
       nombre: "Cámara salida",
       tipo: "CAMERA",
@@ -173,19 +173,19 @@ describe("ModuloPostgresDatasource", () => {
     });
     expect(renamed).toMatchObject({ submoduloId: "CAM-2", nombre: "Cámara salida", estado: false });
     await expect(
-      modulos.updateSubmodulo(moduloId, "CAM-2", { submoduloId: "QR-1", nombre: "x", tipo: "OTHER" }),
+      modulos.updateSubmodule(moduloId, "CAM-2", { submoduloId: "QR-1", nombre: "x", tipo: "OTHER" }),
     ).rejects.toMatchObject({ statusCode: 400 });
-    await expect(modulos.updateSubmodulo(moduloId, "NOPE", { nombre: "x", tipo: "OTHER" })).rejects.toMatchObject({
+    await expect(modulos.updateSubmodule(moduloId, "NOPE", { nombre: "x", tipo: "OTHER" })).rejects.toMatchObject({
       statusCode: 404,
     });
 
-    const afterDelete = await modulos.deleteSubmodulo(moduloId, "CAM-2");
+    const afterDelete = await modulos.deleteSubmodule(moduloId, "CAM-2");
     expect(afterDelete?.submodulos.map((item) => item.submoduloId)).not.toContain("CAM-2");
-    await expect(modulos.deleteSubmodulo(moduloId, "CAM-2")).rejects.toMatchObject({ statusCode: 404 });
-    await expect(modulos.addSubmodulo(randomUUID(), { nombre: "x", tipo: "OTHER" })).rejects.toMatchObject({
+    await expect(modulos.deleteSubmodule(moduloId, "CAM-2")).rejects.toMatchObject({ statusCode: 404 });
+    await expect(modulos.addSubmodule(randomUUID(), { nombre: "x", tipo: "OTHER" })).rejects.toMatchObject({
       statusCode: 404,
     });
-    expect(await modulos.getSubmodulos(randomUUID())).toBeNull();
+    expect(await modulos.getSubmodules(randomUUID())).toBeNull();
   });
 
   it("updates fields, clears coordinates and removes remote support", async () => {
@@ -198,17 +198,17 @@ describe("ModuloPostgresDatasource", () => {
   });
 
   it("filters by project, type and status", async () => {
-    await modulos.create(newModulo(proyectoId, "salida", { tipo: "SALIDA", estado: false }));
-    expect((await modulos.getByProyecto(proyectoId)).map((item) => item.tipo)).toEqual(["ENTRADA", "SALIDA"]);
+    await modulos.create(newModule(proyectoId, "salida", { tipo: "SALIDA", estado: false }));
+    expect((await modulos.getByProject(proyectoId)).map((item) => item.tipo)).toEqual(["ENTRADA", "SALIDA"]);
     expect((await modulos.getFiltered({ proyecto: proyectoId, tipos: ["SALIDA"] })).map((item) => item.nombre)).toEqual(["salida"]);
     expect(await modulos.getFiltered({ proyecto: proyectoId, estado: true })).toHaveLength(1);
-    expect(await modulos.getByProyecto("not-a-uuid")).toEqual([]);
+    expect(await modulos.getByProject("not-a-uuid")).toEqual([]);
     expect((await modulos.findByIdentificador(tag("salida")))?.estado).toBe(false);
   });
 
   it("refuses to delete a project that still has modules", async () => {
     await expect(proyectos.delete(proyectoId)).rejects.toMatchObject({ statusCode: 409 });
-    for (const modulo of await modulos.getByProyecto(proyectoId)) {
+    for (const modulo of await modulos.getByProject(proyectoId)) {
       expect((await modulos.delete(modulo.id))?.id).toBe(modulo.id);
     }
     expect((await proyectos.delete(proyectoId))?.id).toBe(proyectoId);
@@ -221,7 +221,7 @@ describe("InstallationsPostgresDatasource", () => {
   let requestId = "";
 
   beforeAll(async () => {
-    const created = await proyectos.create(newProyecto("inst"));
+    const created = await proyectos.create(newProject("inst"));
     proyectoId = created.proyecto.id;
     const row = await db.localInstallation.create({
       data: {
@@ -259,7 +259,7 @@ describe("InstallationsPostgresDatasource", () => {
     expect(proyecto?.localApiBaseUrl).toBe("http://192.168.1.10:3002");
     expect(proyecto?.serverIp).toBe("192.168.1.10");
 
-    expect((await installations.findApprovedByProyectoId(proyectoId))?.installationId).toBe(tag("inst-1"));
+    expect((await installations.findApprovedByProjectId(proyectoId))?.installationId).toBe(tag("inst-1"));
     // The sync token is issued when the installation asks for its status, not on approval.
     expect(await installations.authenticateSyncToken(tag("inst-1"), "")).toBeNull();
     expect(await installations.approveRequest({ requestId: randomUUID(), userId: "x", userName: "x" })).toBeNull();

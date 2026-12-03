@@ -5,16 +5,16 @@ import {
     RemoteSupportProvider,
 } from "./remote-support.entity";
 
-export type ProyectoRemoteSupportProvider = RemoteSupportProvider;
+export type ProjectRemoteSupportProvider = RemoteSupportProvider;
 
-export interface ProyectoRemoteSupport {
-    provider: ProyectoRemoteSupportProvider;
+export interface ProjectRemoteSupport {
+    provider: ProjectRemoteSupportProvider;
     enabled: boolean;
     baseUrl?: string;
     groupId?: string;
 }
 
-export interface ProyectoEntityOptions {
+export interface ProjectEntityOptions {
     id: string;
     nombre: string;
     coordinates: number[] | number[][];
@@ -28,7 +28,7 @@ export interface ProyectoEntityOptions {
     paymentProvider?: string;
     externalParkingId?: string;
     paymentProviderId?: string;
-    remoteSupport?: ProyectoRemoteSupport | null;
+    remoteSupport?: ProjectRemoteSupport | null;
     img?: string;
     descripcion?: string;
     /** IANA zone; its days, hours and pension schedules are local to the parking. */
@@ -38,7 +38,7 @@ export interface ProyectoEntityOptions {
     estado: boolean;
 }
 
-export class ProyectoEntity {
+export class ProjectEntity {
     public id: string;
     public nombre: string;
     public coordinates: number[] | number[][];
@@ -52,14 +52,14 @@ export class ProyectoEntity {
     public paymentProvider?: string;
     public externalParkingId?: string;
     public paymentProviderId?: string;
-    public remoteSupport?: ProyectoRemoteSupport | null;
+    public remoteSupport?: ProjectRemoteSupport | null;
     public img?: string;
     public descripcion?: string;
     public zonaHoraria?: string;
     public capacidad?: number | null;
     public estado: boolean;
 
-    constructor(options: ProyectoEntityOptions) {
+    constructor(options: ProjectEntityOptions) {
         const { id, nombre, coordinates, ciudad, direccion, identificador, codigoProyecto, serverIp, serverMac, localApiBaseUrl, paymentProvider, externalParkingId, paymentProviderId, remoteSupport, img, descripcion, zonaHoraria, capacidad, estado } =
             options;
 
@@ -84,7 +84,7 @@ export class ProyectoEntity {
         this.estado = estado;
     }
 
-    static fromObject(object: { [key: string]: unknown }): ProyectoEntity {
+    static fromObject(object: { [key: string]: unknown }): ProjectEntity {
         const { _id, id, nombre, coordinates, ciudad, direccion, identificador, codigoProyecto, serverIp, serverMac, localApiBaseUrl, paymentProvider, externalParkingId, paymentProviderId, remoteSupport, img, descripcion, zonaHoraria, capacidad, estado } =
             object;
 
@@ -99,10 +99,10 @@ export class ProyectoEntity {
             throw CustomError.badRequest("Missing estado");
         }
 
-        return new ProyectoEntity({
+        return new ProjectEntity({
             id: String(proyectoId),
             nombre: String(nombre).trim(),
-            coordinates: ProyectoEntity.parseCoordinates(coordinates),
+            coordinates: ProjectEntity.parseCoordinates(coordinates),
             ciudad: String(ciudad).trim(),
             direccion:
                 typeof direccion === "string" && direccion.trim().length > 0
@@ -128,7 +128,7 @@ export class ProyectoEntity {
             paymentProvider: typeof paymentProvider === "string" && paymentProvider.trim() ? paymentProvider.trim().toUpperCase() : undefined,
             externalParkingId: typeof externalParkingId === "string" && externalParkingId.trim() ? externalParkingId.trim() : undefined,
             paymentProviderId: typeof paymentProviderId === "string" && paymentProviderId.trim() ? paymentProviderId.trim() : undefined,
-            remoteSupport: ProyectoEntity.parseRemoteSupport(remoteSupport),
+            remoteSupport: ProjectEntity.parseRemoteSupport(remoteSupport),
             img: typeof img === "string" ? img : undefined,
             descripcion: typeof descripcion === "string" ? descripcion : undefined,
             zonaHoraria: isValidTimeZone(zonaHoraria) ? zonaHoraria : DEFAULT_TIME_ZONE,
@@ -137,7 +137,7 @@ export class ProyectoEntity {
         });
     }
 
-    private static parseRemoteSupport(value: unknown): ProyectoRemoteSupport | null {
+    private static parseRemoteSupport(value: unknown): ProjectRemoteSupport | null {
         if (!value || typeof value !== "object" || Array.isArray(value)) return null;
 
         const source = value as Record<string, unknown>;

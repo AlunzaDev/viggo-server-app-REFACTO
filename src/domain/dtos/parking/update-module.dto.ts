@@ -1,14 +1,14 @@
 import { moduleHttpFields, moduleRemoteSupportInput, moduleTypeInput } from "./module-http-fields";
-import { MODULO_TIPOS, parseModuloTipo } from "../../entities/parking/module-type.entity";
+import { MODULE_TYPES, parseModuleType } from "../../entities/parking/module-type.entity";
 import { z } from "../shared/zod";
 import { trimmedText, optionalBoolean, moduleCoordinates, moduleRemoteSupport } from "./parking-fields";
 
 export const UpdateModuleSchema = z.object({
   tipo: z.unknown().optional().transform((value, ctx) => {
     if (value === undefined) return undefined;
-    const tipo = parseModuloTipo(value);
+    const tipo = parseModuleType(value);
     if (!tipo) {
-      ctx.addIssue({ code: "custom", message: `'tipo' debe ser uno de: ${MODULO_TIPOS.join(", ")}` });
+      ctx.addIssue({ code: "custom", message: `'tipo' debe ser uno de: ${MODULE_TYPES.join(", ")}` });
       return z.NEVER;
     }
     return tipo;

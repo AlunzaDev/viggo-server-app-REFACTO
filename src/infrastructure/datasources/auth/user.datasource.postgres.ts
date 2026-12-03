@@ -1,17 +1,17 @@
 import { PostgresDatabase } from "../../../data/postgres";
 import type { Prisma } from "../../../generated/prisma/client";
-import { UsuarioDatasource } from "../../../domain/datasources/auth/usuario.datasource";
-import { UsuarioEntity } from "../../../domain/entities/auth/usuario.entity";
+import { UserDatasource } from "../../../domain/datasources/auth/user.datasource";
+import { UserEntity } from "../../../domain/entities/auth/user.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { deleteManagedUserImage } from "../../../config/plugins/user-image.plugin";
 import { isUuid, withPrismaErrors } from "../postgres/prisma-errors";
 import {
   toAppPermissionRows,
   toParkingRows,
-  toUsuarioEntity,
-  toUsuarioScalars,
+  toUserEntity,
+  toUserScalars,
   usuarioInclude,
-} from "./usuario.prisma-mapper";
+} from "./user.prisma-mapper";
 
 const invalidReference = CustomError.badRequest(
   "Un estacionamiento o perfil de permisos asignado no existe",
@@ -21,10 +21,10 @@ const usuarioInUse = CustomError.conflict(
 );
 
 /** Writes scalars plus parkings/appPermissions (replaced as a whole when provided). */
-export const writeUsuario = async (
+export const writeUser = async (
   tx: Prisma.TransactionClient,
   id: string,
-  usuario: Partial<Omit<UsuarioEntity, "id">>,
+  usuario: Partial<Omit<UserEntity, "id">>,
 ) => {
   if (usuario.parkings !== undefined) {
     await tx.usuarioParking.deleteMany({ where: { usuarioId: id } });
@@ -38,15 +38,15 @@ export const writeUsuario = async (
       data: toAppPermissionRows(usuario.appPermissions).map((row) => ({ ...row, usuarioId: id })),
     });
   }
-  return tx.usuario.update({ where: { id }, data: toUsuarioScalars(usuario), include: usuarioInclude });
+  return tx.usuario.update({ where: { id }, data: toUserScalars(usuario), include: usuarioInclude });
 };
 
-export const createUsuario = (usuario: Omit<UsuarioEntity, "id">) =>
+export const createUser = (usuario: Omit<UserEntity, "id">) =>
   withPrismaErrors(
     () =>
       PostgresDatabase.client.usuario.create({
         data: {
-          ...toUsuarioScalars(usuario),
+          ...toUserScalars(usuario),
           nombre: usuario.nombre,
           apellido: usuario.apellido,
           correo: usuario.correo.trim().toLowerCase(),
@@ -58,44 +58,44 @@ export const createUsuario = (usuario: Omit<UsuarioEntity, "id">) =>
         include: usuarioInclude,
       }),
     { foreignKey: invalidReference },
-  ).then(toUsuarioEntity);
+  ).then(toUserEntity);
 
-export const findUsuario = async (where: Prisma.UsuarioWhereUniqueInput) => {
+export const findUser = async (where: Prisma.UsuarioWhereUniqueInput) => {
   const row = await PostgresDatabase.client.usuario.findUnique({ where, include: usuarioInclude });
-  return row ? toUsuarioEntity(row) : null;
+  return row ? toUserEntity(row) : null;
 };
 
-export class UsuarioPostgresDatasource extends UsuarioDatasource {
-  async create(usuario: Omit<UsuarioEntity, "id">): Promise<UsuarioEntity> {
+export class UserPostgresDatasource extends UserDatasource {
+  async create(usuario: Omit<UserEntity, "id">): Promise<UserEntity> {
     try {
-      return await createUsuario(usuario);
+      return await createUser(usuario);
     } catch (error) {
       deleteManagedUserImage(usuario.img);
       throw error;
     }
   }
 
-  findById(id: string): Promise<UsuarioEntity | null> {
-    return isUuid(id) ? findUsuario({ id }) : Promise.resolve(null);
+  findById(id: string): Promise<UserEntity | null> {
+    return isUuid(id) ? findUser({ id }) : Promise.resolve(null);
   }
 
-  findByCorreo(correo: string): Promise<UsuarioEntity | null> {
-    return findUsuario({ correo: correo.trim().toLowerCase() });
+  findByCorreo(correo: string): Promise<UserEntity | null> {
+    return findUser({ correo: correo.trim().toLowerCase() });
   }
 
-  findByTelefono(telefono: string): Promise<UsuarioEntity | null> {
-    return findUsuario({ telefono });
+  findByTelefono(telefono: string): Promise<UserEntity | null> {
+    return findUser({ telefono });
   }
 
-  async getAll(): Promise<UsuarioEntity[]> {
+  async getAll(): Promise<UserEntity[]> {
     const rows = await PostgresDatabase.client.usuario.findMany({
       include: usuarioInclude,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
-    return rows.map(toUsuarioEntity);
+    return rows.map(toUserEntity);
   }
 
-  async update(id: string, usuario: Partial<Omit<UsuarioEntity, "id">>): Promise<UsuarioEntity | null> {
+  async update(id: string, usuario: Partial<Omit<UserEntity, "id">>): Promise<UserEntity | null> {
     const existing = isUuid(id)
       ? await PostgresDatabase.client.usuario.findUnique({ where: { id }, select: { img: true } })
       : null;
@@ -110,7 +110,7 @@ export class UsuarioPostgresDatasource extends UsuarioDatasource {
 
     try {
       const row = await withPrismaErrors(
-        () => PostgresDatabase.client.$transaction((tx) => writeUsuario(tx, id, usuario)),
+        () => PostgresDatabase.client.$transaction((tx) => writeUser(tx, id, usuario)),
         { foreignKey: invalidReference },
       );
 
@@ -118,7 +118,7 @@ export class UsuarioPostgresDatasource extends UsuarioDatasource {
         deleteManagedUserImage(previousImage);
       }
 
-      return toUsuarioEntity(row);
+      return toUserEntity(row);
     } catch (error) {
       if (nextImage && nextImage !== previousImage) {
         deleteManagedUserImage(nextImage);
@@ -127,10 +127,10 @@ export class UsuarioPostgresDatasource extends UsuarioDatasource {
     }
   }
 
-  async delete(id: string): Promise<UsuarioEntity | null> {
+  async delete(id: string): Promise<UserEntity | null> {
     if (!isUuid(id)) return null;
 
-    const usuario = await findUsuario({ id });
+    const usuario = await findUser({ id });
     if (!usuario) return null;
 
     await withPrismaErrors(() => PostgresDatabase.client.usuario.delete({ where: { id } }), {

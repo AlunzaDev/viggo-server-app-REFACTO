@@ -1,6 +1,6 @@
 import { moduleHttpFields, moduleRemoteSupportInput, moduleTypeInput } from "./module-http-fields";
-import { MODULO_TIPOS, parseModuloTipo } from "../../entities/parking/module-type.entity";
-import type { ModuloSubmodulo } from "../../entities/parking/modulo.entity";
+import { MODULE_TYPES, parseModuleType } from "../../entities/parking/module-type.entity";
+import type { ModuleSubmodule } from "../../entities/parking/module.entity";
 import { z, requiredText } from "../shared/zod";
 import { nonEmptyText, optionalBoolean, moduleCoordinates, moduleRemoteSupport } from "./parking-fields";
 
@@ -8,9 +8,9 @@ export const CreateModuleSchema = z.object({
   nombre: requiredText("'nombre' es requerido"),
   proyecto: requiredText("'proyecto' es requerido"),
   tipo: z.unknown().optional().transform((value, ctx) => {
-    const tipo = parseModuloTipo(value);
+    const tipo = parseModuleType(value);
     if (!value || !tipo) {
-      ctx.addIssue({ code: "custom", message: !value ? "'tipo' es requerido" : `'tipo' debe ser uno de: ${MODULO_TIPOS.join(", ")}` });
+      ctx.addIssue({ code: "custom", message: !value ? "'tipo' es requerido" : `'tipo' debe ser uno de: ${MODULE_TYPES.join(", ")}` });
       return z.NEVER;
     }
     return tipo;
@@ -31,7 +31,7 @@ export const CreateModuleSchema = z.object({
   coordinates: body.coordinates,
   descripcion: body.descripcion,
   remoteSupport: body.remoteSupport,
-  submodulos: [] as ModuloSubmodulo[],
+  submodulos: [] as ModuleSubmodule[],
 }));
 
 export type CreateModuleDto = z.infer<typeof CreateModuleSchema>;

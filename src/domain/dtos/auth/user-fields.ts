@@ -1,4 +1,4 @@
-import { isUserAppAccess, isUsuarioRol, normalizeUserApps, type UserAppAccess, type UsuarioRol } from "../../constants";
+import { isUserAppAccess, isUserRole, normalizeUserApps, type UserAppAccess, type UserRole } from "../../constants";
 import { z } from "../shared/zod";
 
 export const optionalText = (message: string) => z.preprocess(
@@ -11,7 +11,7 @@ export const optionalBoolean = z.preprocess(
   z.boolean().optional(),
 );
 
-export const role = z.custom<UsuarioRol>(isUsuarioRol, "'rol' no es válido");
+export const role = z.custom<UserRole>(isUserRole, "'rol' no es válido");
 
 export const allowedApps = z.custom<UserAppAccess[]>(
   (value) => Array.isArray(value) && value.every(isUserAppAccess),

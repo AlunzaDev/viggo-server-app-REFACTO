@@ -4,15 +4,15 @@ import { CreateUserSchema } from "../../../domain/dtos/auth/create-user.dto";
 import { UpdateUserSchema } from "../../../domain/dtos/auth/update-user.dto";
 import { normalizeUserBody } from "../../middlewares/user-body.middleware";
 import { AUTH_ROLES } from "../../../domain/constants";
-import { buildUsuarioController } from "../../dependencies";
+import { buildUserController } from "../../dependencies";
 import { AuthMiddleware } from "../../middlewares";
 import { uploadUserImage } from "../../middlewares/user-image-upload.middleware";
 
-export class UsuarioRoutes {
+export class UserRoutes {
   static get routes(): Router {
     const router = Router();
 
-    const controller = buildUsuarioController();
+    const controller = buildUserController();
     const adminRoles = AuthMiddleware.requireRoles(
       AUTH_ROLES.ADMIN,
       AUTH_ROLES.SUPER,
@@ -27,20 +27,20 @@ export class UsuarioRoutes {
       uploadUserImage,
       normalizeUserBody(),
       validate({ body: CreateUserSchema }),
-      controller.createUsuario,
+      controller.createUser,
     );
-    router.get("/", controller.getUsuarios);
-    router.get("/:id", controller.getUsuarioById);
-    router.patch("/:id/status", AuthMiddleware.protectSuperUser, controller.updateUsuarioStatus);
+    router.get("/", controller.getUsers);
+    router.get("/:id", controller.getUserById);
+    router.patch("/:id/status", AuthMiddleware.protectSuperUser, controller.updateUserStatus);
     router.patch(
       "/:id",
       AuthMiddleware.protectSuperUser,
       uploadUserImage,
       normalizeUserBody(true),
       validate({ body: UpdateUserSchema }),
-      controller.updateUsuario,
+      controller.updateUser,
     );
-    router.delete("/:id", AuthMiddleware.requireRoles(AUTH_ROLES.SUPER), controller.deleteUsuario);
+    router.delete("/:id", AuthMiddleware.requireRoles(AUTH_ROLES.SUPER), controller.deleteUser);
 
     return router;
   }

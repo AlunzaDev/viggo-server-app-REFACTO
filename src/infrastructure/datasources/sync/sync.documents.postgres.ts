@@ -3,10 +3,10 @@
 import type { Prisma } from "../../../generated/prisma/client";
 
 export const proyectoDocumentInclude = { remoteSupport: true } satisfies Prisma.ProyectoInclude;
-type ProyectoRow = Prisma.ProyectoGetPayload<{ include: typeof proyectoDocumentInclude }>;
+type ProjectRow = Prisma.ProyectoGetPayload<{ include: typeof proyectoDocumentInclude }>;
 
 /** Project as OPERATIVO stores it. Link token hash/ciphertext are never sent. */
-export const toProyectoDocument = (row: ProyectoRow) => ({
+export const toProjectDocument = (row: ProjectRow) => ({
   _id: row.id,
   nombre: row.nombre,
   coordinates: row.coordinates,
@@ -38,13 +38,13 @@ export const moduloDocumentInclude = {
   submodulos: { orderBy: { position: "asc" } },
   remoteSupport: true,
 } satisfies Prisma.ModuloInclude;
-type ModuloRow = Prisma.ModuloGetPayload<{ include: typeof moduloDocumentInclude }>;
+type ModuleRow = Prisma.ModuloGetPayload<{ include: typeof moduloDocumentInclude }>;
 
 const coordinates = (longitude: number | null, latitude: number | null) =>
   longitude !== null && latitude !== null ? [longitude, latitude] : [];
 
 /** Module configuration only; device binding/runtime belongs to OPERATIVO. */
-export const toModuloDocument = (row: ModuloRow) => ({
+export const toModuleDocument = (row: ModuleRow) => ({
   _id: row.id,
   nombre: row.nombre,
   proyecto: row.proyectoId,
@@ -125,10 +125,10 @@ export const usuarioDocumentInclude = {
   parkings: { select: { proyectoId: true } },
   appPermissions: { select: { app: true, permissionProfileId: true } },
 } satisfies Prisma.UsuarioInclude;
-type UsuarioRow = Prisma.UsuarioGetPayload<{ include: typeof usuarioDocumentInclude }>;
+type UserRow = Prisma.UsuarioGetPayload<{ include: typeof usuarioDocumentInclude }>;
 
 /** User for offline login in OPERATIVO (includes the bcrypt hash; never reset/validation tokens). */
-export const toUsuarioDocument = (row: UsuarioRow) => ({
+export const toUserDocument = (row: UserRow) => ({
   _id: row.id,
   nombre: row.nombre,
   apellido: row.apellido,

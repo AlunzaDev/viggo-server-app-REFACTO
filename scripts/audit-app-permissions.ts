@@ -10,7 +10,7 @@ import { PostgresDatabase } from "../src/data/postgres";
 import { USER_MODULES_BY_APP } from "../src/domain/constants/user-modules";
 import { isRoleAllowedForApp } from "../src/domain/constants/app-access-policy";
 import type { UserAppAccess } from "../src/domain/constants/user-apps";
-import type { UsuarioRol } from "../src/domain/constants/auth-roles";
+import type { UserRole } from "../src/domain/constants/auth-roles";
 
 const appEnv = (process.env.APP_ENV ?? "dev").trim().toLowerCase();
 const envFilePath = resolve(process.cwd(), `.env.${appEnv}`);
@@ -55,7 +55,7 @@ const main = async () => {
       if (!user.appPermissions.some((permission) => permission.app === app)) {
         addIssue("critical", "user", user.id, "WEB_APP_WITHOUT_PROFILE", { app });
       }
-      if (!isRoleAllowedForApp(user.rol as UsuarioRol, app)) {
+      if (!isRoleAllowedForApp(user.rol as UserRole, app)) {
         addIssue("critical", "user", user.id, "ROLE_NOT_ALLOWED_FOR_WEB_APP", { app, role: user.rol });
       }
     }

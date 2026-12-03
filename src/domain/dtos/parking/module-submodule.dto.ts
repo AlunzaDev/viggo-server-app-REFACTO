@@ -1,5 +1,5 @@
 import { moduleHttpFields, submoduleTypeInput } from "./module-http-fields";
-import { MODULO_SUBMODULO_TIPOS, type ModuloSubmoduloTipo } from "../../entities/parking/modulo.entity";
+import { MODULE_SUBMODULE_TYPES, type ModuleSubmoduleType } from "../../entities/parking/module.entity";
 import { z, requiredText } from "../shared/zod";
 import { trimmedText, optionalBoolean, moduleCoordinates } from "./parking-fields";
 
@@ -7,11 +7,11 @@ const submoduleFields = z.object({
   nombre: requiredText("'nombre' es requerido"),
   tipo: z.unknown().optional().transform((value, ctx) => {
     const tipo = typeof value === "string" ? value.trim().toUpperCase() : "";
-    if (!tipo || !MODULO_SUBMODULO_TIPOS.includes(tipo as ModuloSubmoduloTipo)) {
-      ctx.addIssue({ code: "custom", message: !tipo ? "'tipo' es requerido" : `'tipo' debe ser uno de: ${MODULO_SUBMODULO_TIPOS.join(", ")}` });
+    if (!tipo || !MODULE_SUBMODULE_TYPES.includes(tipo as ModuleSubmoduleType)) {
+      ctx.addIssue({ code: "custom", message: !tipo ? "'tipo' es requerido" : `'tipo' debe ser uno de: ${MODULE_SUBMODULE_TYPES.join(", ")}` });
       return z.NEVER;
     }
-    return tipo as ModuloSubmoduloTipo;
+    return tipo as ModuleSubmoduleType;
   }),
   submoduloId: trimmedText.optional(),
   identificador: trimmedText.optional(),

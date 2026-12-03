@@ -1,25 +1,25 @@
-import { ModuloController } from "../routes/parking/modulo.controller";
+import { ModuleController } from "../routes/parking/module.controller";
 import { ParkingRateCopyPostgresDatasource } from "../../infrastructure/datasources/parking/parking-rate-copy.datasource.postgres";
-import { ProyectoController } from "../routes/parking/proyecto.controller";
-import { ModuloCrudService } from "../../application/services/parking/modulo-crud.service";
-import { ProyectoService } from "../../application/services/parking/proyecto.service";
-import { buildModuloRepository, buildProyectoRepository } from "./repositories.dependencies";
+import { ProjectController } from "../routes/parking/project.controller";
+import { ModuleCrudService } from "../../application/services/parking/module-crud.service";
+import { ProjectService } from "../../application/services/parking/project.service";
+import { buildModuleRepository, buildProjectRepository } from "./repositories.dependencies";
 import { buildPaymentProviderRepository } from "./repositories.dependencies";
 import { PaymentProviderController } from "../routes/parking/payment-provider.controller";
 import { PaymentProviderService } from "../../application/services/parking/payment-provider.service";
 import { PostgresExternalProviderDirectory } from "../../infrastructure/external-payments/provider-directory.postgres";
 
 
-export const buildModuloController = (): ModuloController => {
-  const service = new ModuloCrudService(
-    buildModuloRepository(),
-    buildProyectoRepository(),
+export const buildModuleController = (): ModuleController => {
+  const service = new ModuleCrudService(
+    buildModuleRepository(),
+    buildProjectRepository(),
   );
-  return new ModuloController(service);
+  return new ModuleController(service);
 };
 
-export const buildProyectoController = (): ProyectoController => {
-  return new ProyectoController(new ProyectoService(buildProyectoRepository(), new ParkingRateCopyPostgresDatasource()));
+export const buildProjectController = (): ProjectController => {
+  return new ProjectController(new ProjectService(buildProjectRepository(), new ParkingRateCopyPostgresDatasource()));
 };
 
 export const buildPaymentProviderController = () =>

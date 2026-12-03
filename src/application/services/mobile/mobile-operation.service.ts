@@ -13,11 +13,11 @@ import { UniqueConstraintError } from "../../../domain/errors/unique-constraint.
 import type { PaymentProvider } from "../../../domain/ports/payments/payment-provider";
 import type { InstallationsRepository } from "../../../domain/repositories/installations/installations.repository";
 import type { MobileOperationRepository } from "../../../domain/repositories/mobile/mobile-operation.repository";
-import type { ModuloRepository } from "../../../domain/repositories/parking/modulo.repository";
+import type { ModuleRepository } from "../../../domain/repositories/parking/module.repository";
 import type { PaymentRepository } from "../../../domain/repositories/payments/payment.repository";
 import type { PensionPassRepository } from "../../../domain/repositories/pension/pension-pass.repository";
 import type { PensionRepository } from "../../../domain/repositories/pension/pension.repository";
-import type { UsuarioRepository } from "../../../domain/repositories/auth/usuario.repository";
+import type { UserRepository } from "../../../domain/repositories/auth/user.repository";
 
 /** A parking whose OPERATIVO has not asked for commands in this long is offline. */
 const ONLINE_WINDOW_MS = 10_000;
@@ -55,9 +55,9 @@ export class MobileOperationService {
   constructor(
     private readonly operations: MobileOperationRepository,
     private readonly payments: PaymentRepository,
-    private readonly modulos: ModuloRepository,
+    private readonly modulos: ModuleRepository,
     private readonly installations: InstallationsRepository,
-    private readonly usuarios: UsuarioRepository,
+    private readonly usuarios: UserRepository,
     private readonly pensionPasses?: PensionPassRepository,
     private readonly pensions?: PensionRepository,
     private readonly paymentProvider?: PaymentProvider,
@@ -79,7 +79,7 @@ export class MobileOperationService {
       if (proyectoId !== dto.projectId || modulo.tipo !== "ENTRADA") {
         throw CustomError.conflict("El QR de entrada no pertenece al estacionamiento detectado", undefined, "PARKING_QR_MISMATCH");
       }
-      const installation = await this.installations.findApprovedByProyectoId(proyectoId);
+      const installation = await this.installations.findApprovedByProjectId(proyectoId);
       if (!installation) throw CustomError.serviceUnavailable("El estacionamiento no esta disponible para operaciones moviles");
 
       const now = Date.now();
@@ -142,7 +142,7 @@ export class MobileOperationService {
         throw CustomError.conflict("El QR no pertenece al estacionamiento de la pension", undefined, "PARKING_QR_MISMATCH");
       }
 
-      const installation = await this.installations.findApprovedByProyectoId(proyectoId);
+      const installation = await this.installations.findApprovedByProjectId(proyectoId);
       if (!installation || Date.now() - Number(installation.lastCommandPollAt ?? 0) > ONLINE_WINDOW_MS) {
         throw CustomError.serviceUnavailable("El estacionamiento esta desconectado; no se abrio la pluma", undefined, "PARKING_OFFLINE");
       }

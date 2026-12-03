@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { AppRoutes } from "../../src/presentation/routes/routes";
 import { errorHandlerMiddleware } from "../../src/presentation/middlewares/error-handler.middleware";
 import { AuthPostgresDatasource } from "../../src/infrastructure/datasources/auth/auth.datasource.postgres";
-import { UsuarioEntity } from "../../src/domain/entities/auth/usuario.entity";
+import { UserEntity } from "../../src/domain/entities/auth/user.entity";
 import { BcryptPasswordHasher } from "../../src/infrastructure/auth/bcrypt-password-hasher";
 import { fetchContract, expectContract } from "../support/contract";
 import { SessionSchema } from "../../src/presentation/openapi/schemas";
@@ -61,7 +61,7 @@ describe("Respuestas HTTP publicadas de la ronda 1", () => {
 
   it("valida la sesión serializada por el servicio real y excluye la contraseña", async () => {
     const password = "contract-password";
-    const user = new UsuarioEntity({ id: "12345678-1234-1234-1234-123456789abc", nombre: "Ana", apellido: "Prueba", correo: "ana@example.com", telefono: "1234567890", password: new BcryptPasswordHasher().hash(password), emailValidated: true, rol: "CLIENT_ROLE", parkings: [], estado: true, google: false, allowedApps: ["OPERATIVE_MOBILE"], appPermissions: [] });
+    const user = new UserEntity({ id: "12345678-1234-1234-1234-123456789abc", nombre: "Ana", apellido: "Prueba", correo: "ana@example.com", telefono: "1234567890", password: new BcryptPasswordHasher().hash(password), emailValidated: true, rol: "CLIENT_ROLE", parkings: [], estado: true, google: false, allowedApps: ["OPERATIVE_MOBILE"], appPermissions: [] });
     vi.spyOn(AuthPostgresDatasource.prototype, "findByCorreo").mockResolvedValue(user);
     const reply = await post("/api/auth/login-correo", { correo: user.correo, password, app: "OPERATIVE_MOBILE" });
     expect(reply.status).toBe(200);

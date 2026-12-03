@@ -18,9 +18,9 @@ import {
   ResetPasswordDto,
 } from "../../../domain/dtos";
 import {
-  UsuarioEntity,
+  UserEntity,
   type UserAppPermission,
-} from "../../../domain/entities/auth/usuario.entity";
+} from "../../../domain/entities/auth/user.entity";
 import type { PermissionProfileEntity } from "../../../domain/entities/auth/permission-profile.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import type { PasswordHasher } from "../../../domain/ports/auth/password-hasher";
@@ -46,7 +46,7 @@ const DEFAULT_REGISTER_ALLOWED_APPS: UserAppAccess[] = [
   USER_APPS.OPERATIVE_MOBILE,
 ];
 
-type SafeUsuario = Omit<UsuarioEntity, "password">;
+type SafeUser = Omit<UserEntity, "password">;
 
 type ResolvedApplicationAccess = {
   permissionProfileId?: string;
@@ -54,7 +54,7 @@ type ResolvedApplicationAccess = {
   appPermissions: UserAppPermission[];
 };
 
-type SessionUsuario = SafeUsuario & ResolvedApplicationAccess;
+type SessionUser = SafeUser & ResolvedApplicationAccess;
 
 export class AuthService {
   constructor(
@@ -68,7 +68,7 @@ export class AuthService {
 
   async registerUser(user: RegisterUserDto): Promise<{
     message: string;
-    usuario: SafeUsuario;
+    usuario: SafeUser;
   }> {
     const userByCorreo = await this.authRepository.findByCorreo(user.correo);
 
@@ -98,7 +98,7 @@ export class AuthService {
 
     return {
       message: REGISTER_RESPONSE_MESSAGE,
-      usuario: this.toSafeUsuario(usuario),
+      usuario: this.toSafeUser(usuario),
     };
   }
 
@@ -108,7 +108,7 @@ export class AuthService {
     app: UserAppAccess,
   ): Promise<{
     token: unknown;
-    usuario: SessionUsuario;
+    usuario: SessionUser;
   }> {
     const usuario = await this.authRepository.findByCorreo(correo);
 
@@ -125,7 +125,7 @@ export class AuthService {
     validateUserStatus(usuario);
     validateApplicationAccess(usuario, app);
 
-    const safeUsuario = await this.resolveApplicationUser(usuario, app);
+    const safeUser = await this.resolveApplicationUser(usuario, app);
 
     const token = await this.tokenSigner.generateToken({
       id: usuario.id,
@@ -138,7 +138,7 @@ export class AuthService {
 
     return {
       token,
-      usuario: safeUsuario,
+      usuario: safeUser,
     };
   }
 
@@ -148,7 +148,7 @@ export class AuthService {
     app: UserAppAccess,
   ): Promise<{
     token: unknown;
-    usuario: SessionUsuario;
+    usuario: SessionUser;
   }> {
     const usuario = await this.authRepository.findByTelefono(telefono);
 
@@ -165,7 +165,7 @@ export class AuthService {
     validateUserStatus(usuario);
     validateApplicationAccess(usuario, app);
 
-    const safeUsuario = await this.resolveApplicationUser(usuario, app);
+    const safeUser = await this.resolveApplicationUser(usuario, app);
 
     const token = await this.tokenSigner.generateToken({
       id: usuario.id,
@@ -178,7 +178,7 @@ export class AuthService {
 
     return {
       token,
-      usuario: safeUsuario,
+      usuario: safeUser,
     };
   }
 
@@ -187,7 +187,7 @@ export class AuthService {
     app: UserAppAccess,
   ): Promise<{
     token: unknown;
-    usuario: SafeUsuario;
+    usuario: SafeUser;
   }> {
     const usuario = await this.authRepository.findById(id);
 
@@ -198,7 +198,7 @@ export class AuthService {
     validateUserStatus(usuario);
     validateApplicationAccess(usuario, app);
 
-    const safeUsuario = await this.resolveApplicationUser(usuario, app);
+    const safeUser = await this.resolveApplicationUser(usuario, app);
 
     const token = await this.tokenSigner.generateToken({
       id: usuario.id,
@@ -211,7 +211,7 @@ export class AuthService {
 
     return {
       token,
-      usuario: safeUsuario,
+      usuario: safeUser,
     };
   }
 
@@ -351,7 +351,7 @@ export class AuthService {
     return true;
   }
 
-  async validateEmail(token: string): Promise<UsuarioEntity> {
+  async validateEmail(token: string): Promise<UserEntity> {
     const tokenHash = this.hashEmailValidationToken(token);
 
     const usuario =
@@ -387,24 +387,24 @@ export class AuthService {
   }
 
   private async resolveApplicationUser(
-    usuario: UsuarioEntity,
+    usuario: UserEntity,
     app: UserAppAccess,
-  ): Promise<SessionUsuario> {
+  ): Promise<SessionUser> {
     const resolvedAccess = await this.resolveApplicationPermissions(
       usuario,
       app,
     );
 
-    const safeUsuario = this.toSafeUsuario(usuario);
+    const safeUser = this.toSafeUser(usuario);
 
     return {
-      ...safeUsuario,
+      ...safeUser,
       ...resolvedAccess,
     };
   }
 
   private async resolveApplicationPermissions(
-    usuario: UsuarioEntity,
+    usuario: UserEntity,
     app: UserAppAccess,
   ): Promise<ResolvedApplicationAccess> {
     const assignment = usuario.appPermissions.find(
@@ -460,10 +460,10 @@ export class AuthService {
     };
   }
 
-  private toSafeUsuario(usuario: UsuarioEntity): SafeUsuario {
-    const { password: _password, ...safeUsuario } = usuario;
+  private toSafeUser(usuario: UserEntity): SafeUser {
+    const { password: _password, ...safeUser } = usuario;
 
-    return safeUsuario;
+    return safeUser;
   }
 
   private hashResetToken(token: string): string {

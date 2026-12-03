@@ -11,7 +11,7 @@ import { AuthMiddleware } from "../middlewares";
 
 import { AuthRoutes } from "./auth/auth.routes";
 import { PermissionProfileRoutes } from "./auth/permission-profile.routes";
-import { UsuarioRoutes } from "./auth/usuario.routes";
+import { UserRoutes } from "./auth/user.routes";
 
 import { InstallationsRoutes } from "./installations/installations.routes";
 import { LocalProjectsRoutes } from "./local-projects/local-projects.routes";
@@ -20,8 +20,8 @@ import { OccupancyOverviewRoutes } from "./occupancy/occupancy-overview.routes";
 import { PushRoutes } from "./push/push.routes";
 import { ReleasesRoutes } from "./releases/releases.routes";
 
-import { ModuloRoutes } from "./parking/modulo.routes";
-import { ProyectoRoutes } from "./parking/proyecto.routes";
+import { ModuleRoutes } from "./parking/module.routes";
+import { ProjectRoutes } from "./parking/project.routes";
 import { PaymentProviderRoutes } from "./parking/payment-provider.routes";
 
 import { PaymentRoutes } from "./payments/payment.routes";
@@ -92,7 +92,7 @@ export class AppRoutes {
       "/api/usuarios",
       AuthMiddleware.requireAuth,
       requireAdminApp,
-      UsuarioRoutes.routes,
+      UserRoutes.routes,
     );
     router.use(
       "/api/permission-profiles",
@@ -104,7 +104,7 @@ export class AppRoutes {
       "/api/proyectos",
       AuthMiddleware.requireAuth,
       requireAdminApp,
-      ProyectoRoutes.routes,
+      ProjectRoutes.routes,
     );
     router.use(
       "/api/payment-providers",
@@ -116,7 +116,7 @@ export class AppRoutes {
       "/api/modulos",
       AuthMiddleware.requireAuth,
       requireAdminApp,
-      ModuloRoutes.routes,
+      ModuleRoutes.routes,
     );
     router.use(
       "/api/pensiones",

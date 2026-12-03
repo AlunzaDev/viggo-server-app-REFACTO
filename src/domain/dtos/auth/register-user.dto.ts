@@ -1,4 +1,4 @@
-import { AUTH_ROLES, type UserModuleAccess, type UsuarioRol } from "../../constants";
+import { AUTH_ROLES, type UserModuleAccess, type UserRole } from "../../constants";
 import { z, requiredText } from "../shared/zod";
 
 export const RegisterUserInputSchema = z.object({
@@ -13,7 +13,7 @@ export const RegisterUserInputSchema = z.object({
 
 export const RegisterUserSchema = RegisterUserInputSchema.transform((body) => ({
   ...body,
-  rol: AUTH_ROLES.CLIENT as UsuarioRol,
+  rol: AUTH_ROLES.CLIENT as UserRole,
   parkings: [] as string[],
   modules: [] as UserModuleAccess[],
   estado: true,

@@ -1,27 +1,27 @@
 import { AuthDatasource } from "../../../domain/datasources/auth/auth.datasource";
-import { UsuarioEntity } from "../../../domain/entities/auth/usuario.entity";
+import { UserEntity } from "../../../domain/entities/auth/user.entity";
 import { AuthRepository } from "../../../domain/repositories/auth/auth.repository";
 
 export class AuthRepositoryImpl implements AuthRepository {
   constructor(private readonly authDatasource: AuthDatasource) {}
 
-  register(user: Omit<UsuarioEntity, "id">): Promise<UsuarioEntity> {
+  register(user: Omit<UserEntity, "id">): Promise<UserEntity> {
     return this.authDatasource.register(user);
   }
 
-  findByCorreo(correo: string): Promise<UsuarioEntity | null> {
+  findByCorreo(correo: string): Promise<UserEntity | null> {
     return this.authDatasource.findByCorreo(correo);
   }
 
-  findByTelefono(telefono: string): Promise<UsuarioEntity | null> {
+  findByTelefono(telefono: string): Promise<UserEntity | null> {
     return this.authDatasource.findByTelefono(telefono);
   }
 
-  findById(id: string): Promise<UsuarioEntity | null> {
+  findById(id: string): Promise<UserEntity | null> {
     return this.authDatasource.findById(id);
   }
 
-  updatePassword(id: string, password: string): Promise<UsuarioEntity | null> {
+  updatePassword(id: string, password: string): Promise<UserEntity | null> {
     return this.authDatasource.updatePassword(id, password);
   }
   savePasswordResetToken(
@@ -38,7 +38,7 @@ export class AuthRepositoryImpl implements AuthRepository {
 
   getUserByPasswordResetToken(
     tokenHash: string,
-  ): Promise<UsuarioEntity | null> {
+  ): Promise<UserEntity | null> {
     return this.authDatasource.getUserByPasswordResetToken(tokenHash);
   }
 
@@ -60,11 +60,11 @@ export class AuthRepositoryImpl implements AuthRepository {
 
   getUserByEmailValidationToken(
     tokenHash: string,
-  ): Promise<UsuarioEntity | null> {
+  ): Promise<UserEntity | null> {
     return this.authDatasource.getUserByEmailValidationToken(tokenHash);
   }
 
-  consumeEmailValidationToken(userId: string): Promise<UsuarioEntity> {
+  consumeEmailValidationToken(userId: string): Promise<UserEntity> {
     return this.authDatasource.consumeEmailValidationToken(userId);
   }
 }

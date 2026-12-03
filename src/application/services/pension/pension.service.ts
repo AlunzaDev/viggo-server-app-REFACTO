@@ -1,18 +1,18 @@
 import { PensionEntity } from "../../../domain/entities/pension/pension.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { PensionRepository } from "../../../domain/repositories/pension/pension.repository";
-import { ProyectoRepository } from "../../../domain/repositories/parking/proyecto.repository";
+import { ProjectRepository } from "../../../domain/repositories/parking/project.repository";
 
 export class PensionService {
   constructor(
     private readonly pensionRepository: PensionRepository,
-    private readonly proyectoRepository: ProyectoRepository,
+    private readonly projectRepository: ProjectRepository,
   ) {}
 
   async createPension(
     pension: Omit<PensionEntity, "id">,
   ): Promise<PensionEntity> {
-    const proyecto = await this.proyectoRepository.findById(pension.proyecto);
+    const proyecto = await this.projectRepository.findById(pension.proyecto);
 
     if (!proyecto) {
       throw CustomError.badRequest("El proyecto asociado no existe");
@@ -35,14 +35,14 @@ export class PensionService {
     return pension;
   }
 
-  async getPensionesByProyecto(proyectoId: string): Promise<PensionEntity[]> {
-    const proyecto = await this.proyectoRepository.findById(proyectoId);
+  async getPensionsByProject(proyectoId: string): Promise<PensionEntity[]> {
+    const proyecto = await this.projectRepository.findById(proyectoId);
 
     if (!proyecto) {
       throw CustomError.notFound("Proyecto no encontrado");
     }
 
-    return this.pensionRepository.getByProyecto(proyectoId);
+    return this.pensionRepository.getByProject(proyectoId);
   }
 
   async updatePension(

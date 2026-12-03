@@ -29,7 +29,7 @@ export class PensionRoutes {
       "/proyecto/:proyectoId",
       AuthMiddleware.requireAuth,
       pensionModuleAccess,
-      controller.getPensionesByProyecto,
+      controller.getPensionsByProject,
     );
     router.get("/:id", AuthMiddleware.requireAuth, pensionModuleAccess, controller.getPensionById);
     router.patch(

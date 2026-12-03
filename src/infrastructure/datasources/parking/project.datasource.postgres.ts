@@ -2,11 +2,11 @@ import { createHash, randomBytes } from "node:crypto";
 import { PostgresDatabase } from "../../../data/postgres";
 import type { Prisma } from "../../../generated/prisma/client";
 import {
-  ProyectoDatasource,
-  type CreateProyectoResult,
-  type ProyectoInstallationLinkTokenResult,
-} from "../../../domain/datasources/parking/proyecto.datasource";
-import { ProyectoEntity } from "../../../domain/entities/parking/proyecto.entity";
+  ProjectDatasource,
+  type CreateProjectResult,
+  type ProjectInstallationLinkTokenResult,
+} from "../../../domain/datasources/parking/project.datasource";
+import { ProjectEntity } from "../../../domain/entities/parking/project.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { deleteManagedProjectImage } from "../../../config/plugins/project-image.plugin";
 import {
@@ -16,10 +16,10 @@ import {
 import { isUuid, translatePrismaError, withPrismaErrors } from "../postgres/prisma-errors";
 
 const proyectoInclude = { remoteSupport: true } satisfies Prisma.ProyectoInclude;
-type ProyectoRow = Prisma.ProyectoGetPayload<{ include: typeof proyectoInclude }>;
+type ProjectRow = Prisma.ProyectoGetPayload<{ include: typeof proyectoInclude }>;
 
-type ProyectoInput = Partial<Omit<ProyectoEntity, "id">> & {
-  remoteSupport?: (ProyectoEntity["remoteSupport"] & { updatedAt?: Date }) | null;
+type ProjectInput = Partial<Omit<ProjectEntity, "id">> & {
+  remoteSupport?: (ProjectEntity["remoteSupport"] & { updatedAt?: Date }) | null;
 };
 
 const createInstallationLinkToken = (codigoProyecto?: string) => {
@@ -30,8 +30,8 @@ const createInstallationLinkToken = (codigoProyecto?: string) => {
 const hashInstallationLinkToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 
-const toProyectoEntity = (row: ProyectoRow) =>
-  ProyectoEntity.fromObject({
+const toProjectEntity = (row: ProjectRow) =>
+  ProjectEntity.fromObject({
     id: row.id,
     nombre: row.nombre,
     coordinates: row.coordinates,
@@ -53,7 +53,7 @@ const toProyectoEntity = (row: ProyectoRow) =>
     estado: row.estado,
   });
 
-const toProyectoScalars = (proyecto: ProyectoInput) => ({
+const toProjectScalars = (proyecto: ProjectInput) => ({
   nombre: proyecto.nombre,
   coordinates: proyecto.coordinates as Prisma.InputJsonValue | undefined,
   ciudad: proyecto.ciudad,
@@ -72,7 +72,7 @@ const toProyectoScalars = (proyecto: ProyectoInput) => ({
   estado: proyecto.estado,
 });
 
-const toRemoteSupportData = (remoteSupport: NonNullable<ProyectoInput["remoteSupport"]>) => ({
+const toRemoteSupportData = (remoteSupport: NonNullable<ProjectInput["remoteSupport"]>) => ({
   provider: remoteSupport.provider,
   enabled: remoteSupport.enabled,
   baseUrl: remoteSupport.baseUrl ?? "",
@@ -90,18 +90,18 @@ const proyectoInUse = CustomError.conflict(
   "No se puede eliminar el proyecto porque tiene módulos, pensiones, pagos u otros registros asociados",
 );
 
-export class ProyectoPostgresDatasource extends ProyectoDatasource {
+export class ProjectPostgresDatasource extends ProjectDatasource {
   private get proyectos() {
     return PostgresDatabase.client.proyecto;
   }
 
-  async create(proyecto: Omit<ProyectoEntity, "id">): Promise<CreateProyectoResult> {
-    const input = proyecto as ProyectoInput;
+  async create(proyecto: Omit<ProjectEntity, "id">): Promise<CreateProjectResult> {
+    const input = proyecto as ProjectInput;
     try {
       return await PostgresDatabase.client.$transaction(async (tx) => {
         const created = await tx.proyecto.create({
           data: {
-            ...toProyectoScalars(input),
+            ...toProjectScalars(input),
             nombre: proyecto.nombre,
             coordinates: proyecto.coordinates as Prisma.InputJsonValue,
             ciudad: proyecto.ciudad,
@@ -123,7 +123,7 @@ export class ProyectoPostgresDatasource extends ProyectoDatasource {
           },
           include: proyectoInclude,
         });
-        return { proyecto: toProyectoEntity(row), installationLinkToken };
+        return { proyecto: toProjectEntity(row), installationLinkToken };
       });
     } catch (error) {
       deleteManagedProjectImage(proyecto.img);
@@ -131,18 +131,18 @@ export class ProyectoPostgresDatasource extends ProyectoDatasource {
     }
   }
 
-  async getInstallationLinkToken(id: string): Promise<ProyectoInstallationLinkTokenResult | null> {
+  async getInstallationLinkToken(id: string): Promise<ProjectInstallationLinkTokenResult | null> {
     if (!isUuid(id)) return null;
     const row = await this.proyectos.findUnique({ where: { id }, include: proyectoInclude });
     if (!row) return null;
 
     return {
-      proyecto: toProyectoEntity(row),
+      proyecto: toProjectEntity(row),
       installationLinkToken: decryptInstallationLinkToken(row.installationLinkTokenEncrypted.trim()) || "",
     };
   }
 
-  async regenerateInstallationLinkToken(id: string): Promise<ProyectoInstallationLinkTokenResult | null> {
+  async regenerateInstallationLinkToken(id: string): Promise<ProjectInstallationLinkTokenResult | null> {
     if (!isUuid(id)) return null;
     const existing = await this.proyectos.findUnique({ where: { id }, select: { codigoProyecto: true } });
     if (!existing) return null;
@@ -157,30 +157,30 @@ export class ProyectoPostgresDatasource extends ProyectoDatasource {
       },
       include: proyectoInclude,
     });
-    return { proyecto: toProyectoEntity(row), installationLinkToken };
+    return { proyecto: toProjectEntity(row), installationLinkToken };
   }
 
-  async findById(id: string): Promise<ProyectoEntity | null> {
+  async findById(id: string): Promise<ProjectEntity | null> {
     if (!isUuid(id)) return null;
     const row = await this.proyectos.findUnique({ where: { id }, include: proyectoInclude });
-    return row ? toProyectoEntity(row) : null;
+    return row ? toProjectEntity(row) : null;
   }
 
-  async findByIdentificador(identificador: string): Promise<ProyectoEntity | null> {
+  async findByIdentificador(identificador: string): Promise<ProjectEntity | null> {
     const row = await this.proyectos.findUnique({ where: { identificador }, include: proyectoInclude });
-    return row ? toProyectoEntity(row) : null;
+    return row ? toProjectEntity(row) : null;
   }
 
-  async getAll(): Promise<ProyectoEntity[]> {
+  async getAll(): Promise<ProjectEntity[]> {
     const rows = await this.proyectos.findMany({
       include: proyectoInclude,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
-    return rows.map(toProyectoEntity);
+    return rows.map(toProjectEntity);
   }
 
-  async update(id: string, proyecto: Partial<Omit<ProyectoEntity, "id">>): Promise<ProyectoEntity | null> {
-    const input = proyecto as ProyectoInput;
+  async update(id: string, proyecto: Partial<Omit<ProjectEntity, "id">>): Promise<ProjectEntity | null> {
+    const input = proyecto as ProjectInput;
     const existing = isUuid(id)
       ? await this.proyectos.findUnique({ where: { id }, select: { img: true } })
       : null;
@@ -205,14 +205,14 @@ export class ProyectoPostgresDatasource extends ProyectoDatasource {
               update: data,
             });
           }
-          return tx.proyecto.update({ where: { id }, data: toProyectoScalars(input), include: proyectoInclude });
+          return tx.proyecto.update({ where: { id }, data: toProjectScalars(input), include: proyectoInclude });
         }),
       );
 
       if (nextImage !== undefined && nextImage !== previousImage) {
         deleteManagedProjectImage(previousImage);
       }
-      return toProyectoEntity(row);
+      return toProjectEntity(row);
     } catch (error) {
       if (nextImage && nextImage !== previousImage) {
         deleteManagedProjectImage(nextImage);
@@ -221,13 +221,13 @@ export class ProyectoPostgresDatasource extends ProyectoDatasource {
     }
   }
 
-  async delete(id: string): Promise<ProyectoEntity | null> {
+  async delete(id: string): Promise<ProjectEntity | null> {
     if (!isUuid(id)) return null;
     const row = await this.proyectos.findUnique({ where: { id }, include: proyectoInclude });
     if (!row) return null;
 
     await withPrismaErrors(() => this.proyectos.delete({ where: { id } }), { foreignKey: proyectoInUse });
     deleteManagedProjectImage(row.img);
-    return toProyectoEntity(row);
+    return toProjectEntity(row);
   }
 }

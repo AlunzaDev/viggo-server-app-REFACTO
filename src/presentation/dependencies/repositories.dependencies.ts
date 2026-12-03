@@ -3,7 +3,7 @@
 // Only infrastructure imports here, so any module can use them without import cycles.
 import { AuthPostgresDatasource } from "../../infrastructure/datasources/auth/auth.datasource.postgres";
 import { PermissionProfilePostgresDatasource } from "../../infrastructure/datasources/auth/permission-profile.datasource.postgres";
-import { UsuarioPostgresDatasource } from "../../infrastructure/datasources/auth/usuario.datasource.postgres";
+import { UserPostgresDatasource } from "../../infrastructure/datasources/auth/user.datasource.postgres";
 import { OperationalIncidentPostgresDatasource } from "../../infrastructure/datasources/incidents/operational-incident.datasource.postgres";
 import { HeartbeatOverviewPostgresDatasource } from "../../infrastructure/datasources/heartbeat/heartbeat-overview.datasource.postgres";
 import { ConnectionHistoryPostgresDatasource } from "../../infrastructure/datasources/heartbeat/connection-history.datasource.postgres";
@@ -14,8 +14,8 @@ import { ReleasesPostgresDatasource } from "../../infrastructure/datasources/rel
 import { InstallationsPostgresDatasource } from "../../infrastructure/datasources/installations/installations.datasource.postgres";
 import { LocalProjectsPostgresDatasource } from "../../infrastructure/datasources/local-projects/local-projects.datasource.postgres";
 import { MobileOperationPostgresDatasource } from "../../infrastructure/datasources/mobile/mobile-operation.datasource.postgres";
-import { ModuloPostgresDatasource } from "../../infrastructure/datasources/parking/modulo.datasource.postgres";
-import { ProyectoPostgresDatasource } from "../../infrastructure/datasources/parking/proyecto.datasource.postgres";
+import { ModulePostgresDatasource } from "../../infrastructure/datasources/parking/module.datasource.postgres";
+import { ProjectPostgresDatasource } from "../../infrastructure/datasources/parking/project.datasource.postgres";
 import { PaymentProviderPostgresDatasource } from "../../infrastructure/datasources/parking/payment-provider.datasource.postgres";
 import { PaymentPostgresDatasource } from "../../infrastructure/datasources/payments/payment.datasource.postgres";
 import { StripePaymentPostgresDatasource } from "../../infrastructure/datasources/payments/stripe-payment.datasource.postgres";
@@ -25,7 +25,7 @@ import { SyncPostgresDatasource } from "../../infrastructure/datasources/sync/sy
 import { JobLockPostgresDatasource } from "../../infrastructure/datasources/system/job-lock.datasource.postgres";
 import { AuthRepositoryImpl } from "../../infrastructure/repositories/auth/auth.repository.impl";
 import { PermissionProfileRepositoryImpl } from "../../infrastructure/repositories/auth/permission-profile.repository.impl";
-import { UsuarioRepositoryImpl } from "../../infrastructure/repositories/auth/usuario.repository.impl";
+import { UserRepositoryImpl } from "../../infrastructure/repositories/auth/user.repository.impl";
 import { OperationalIncidentRepositoryImpl } from "../../infrastructure/repositories/incidents/operational-incident.repository.impl";
 import { HeartbeatOverviewRepositoryImpl } from "../../infrastructure/repositories/heartbeat/heartbeat-overview.repository.impl";
 import { ConnectionHistoryRepositoryImpl } from "../../infrastructure/repositories/heartbeat/connection-history.repository.impl";
@@ -36,8 +36,8 @@ import { ReleasesRepositoryImpl } from "../../infrastructure/repositories/releas
 import { InstallationsRepositoryImpl } from "../../infrastructure/repositories/installations/installations.repository.impl";
 import { LocalProjectsRepositoryImpl } from "../../infrastructure/repositories/local-projects/local-projects.repository.impl";
 import { MobileOperationRepositoryImpl } from "../../infrastructure/repositories/mobile/mobile-operation.repository.impl";
-import { ModuloRepositoryImpl } from "../../infrastructure/repositories/parking/modulo.repository.impl";
-import { ProyectoRepositoryImpl } from "../../infrastructure/repositories/parking/proyecto.repository.impl";
+import { ModuleRepositoryImpl } from "../../infrastructure/repositories/parking/module.repository.impl";
+import { ProjectRepositoryImpl } from "../../infrastructure/repositories/parking/project.repository.impl";
 import { PaymentProviderRepositoryImpl } from "../../infrastructure/repositories/parking/payment-provider.repository.impl";
 import { PaymentRepositoryImpl } from "../../infrastructure/repositories/payments/payment.repository.impl";
 import { StripePaymentRepositoryImpl } from "../../infrastructure/repositories/payments/stripe-payment.repository.impl";
@@ -53,20 +53,20 @@ import { PostgresMetricsReader } from "../../infrastructure/statistics/metrics-r
 export const buildAuthRepository = () =>
   new AuthRepositoryImpl(new AuthPostgresDatasource());
 
-export const buildUsuarioRepository = () =>
-  new UsuarioRepositoryImpl(new UsuarioPostgresDatasource());
+export const buildUserRepository = () =>
+  new UserRepositoryImpl(new UserPostgresDatasource());
 
 export const buildPermissionProfileRepository = () =>
   new PermissionProfileRepositoryImpl(new PermissionProfilePostgresDatasource());
 
-export const buildProyectoRepository = () =>
-  new ProyectoRepositoryImpl(new ProyectoPostgresDatasource());
+export const buildProjectRepository = () =>
+  new ProjectRepositoryImpl(new ProjectPostgresDatasource());
 
 export const buildPaymentProviderRepository = () =>
   new PaymentProviderRepositoryImpl(new PaymentProviderPostgresDatasource());
 
-export const buildModuloRepository = () =>
-  new ModuloRepositoryImpl(new ModuloPostgresDatasource());
+export const buildModuleRepository = () =>
+  new ModuleRepositoryImpl(new ModulePostgresDatasource());
 
 export const buildPensionRepository = () =>
   new PensionRepositoryImpl(new PensionPostgresDatasource());

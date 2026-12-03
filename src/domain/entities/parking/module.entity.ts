@@ -4,20 +4,20 @@ import {
   parseRemoteSupportProvider,
   RemoteSupportProvider,
 } from "./remote-support.entity";
-import { ModuloTipo, parseModuloTipo } from "./module-type.entity";
+import { ModuleType, parseModuleType } from "./module-type.entity";
 import {
-  getModuloTypeCapabilities,
-  ModuloTypeCapabilities,
+  getModuleTypeCapabilities,
+  ModuleTypeCapabilities,
 } from "./module-type-capabilities.entity";
 
-export const MODULO_SUBMODULO_TIPOS = SUBMODULE_TYPES;
+export const MODULE_SUBMODULE_TYPES = SUBMODULE_TYPES;
 
-export type ModuloSubmoduloTipo = (typeof MODULO_SUBMODULO_TIPOS)[number];
+export type ModuleSubmoduleType = (typeof MODULE_SUBMODULE_TYPES)[number];
 
-export interface ModuloSubmodulo {
+export interface ModuleSubmodule {
   submoduloId: string;
   nombre: string;
-  tipo: ModuloSubmoduloTipo;
+  tipo: ModuleSubmoduleType;
   identificador?: string;
   ip?: string;
   mac?: string;
@@ -27,7 +27,7 @@ export interface ModuloSubmodulo {
   estado: boolean;
 }
 
-export interface ModuloDeviceBinding {
+export interface ModuleDeviceBinding {
   fingerprint: string;
   cpuSerial?: string;
   machineId?: string;
@@ -36,25 +36,25 @@ export interface ModuloDeviceBinding {
   lastSeenAt: Date;
 }
 
-export type ModuloDeviceBindingRequestStatus =
+export type ModuleDeviceBindingRequestStatus =
   | "PENDING"
   | "APPROVED"
   | "REJECTED";
 
-export interface ModuloDeviceBindingRequest {
+export interface ModuleDeviceBindingRequest {
   fingerprint: string;
   cpuSerial?: string;
   machineId?: string;
   primaryMac?: string;
   ipAddress?: string;
   locationLabel?: string;
-  status: ModuloDeviceBindingRequestStatus;
+  status: ModuleDeviceBindingRequestStatus;
   requestedAt: Date;
   resolvedAt?: Date;
   notes?: string;
 }
 
-export interface ModuloDeviceRuntimeSnapshot {
+export interface ModuleDeviceRuntimeSnapshot {
   fingerprint?: string;
   socketId?: string;
   ipAddress?: string;
@@ -71,10 +71,10 @@ export interface ModuloDeviceRuntimeSnapshot {
   syncedAt?: Date;
 }
 
-export type ModuloRemoteSupportProvider = RemoteSupportProvider;
+export type ModuleRemoteSupportProvider = RemoteSupportProvider;
 
-export interface ModuloRemoteSupport {
-  provider: ModuloRemoteSupportProvider;
+export interface ModuleRemoteSupport {
+  provider: ModuleRemoteSupportProvider;
   enabled: boolean;
   deviceName?: string;
   deviceId?: string;
@@ -87,11 +87,11 @@ export interface ModuloRemoteSupport {
   updatedAt?: Date;
 }
 
-export interface ModuloEntityOptions {
+export interface ModuleEntityOptions {
   id: string;
   nombre: string;
   proyecto: string;
-  tipo: ModuloTipo;
+  tipo: ModuleType;
   estado: boolean;
   identificador: string;
   ip?: string;
@@ -99,22 +99,22 @@ export interface ModuloEntityOptions {
   ubicacion?: string;
   coordinates?: [number, number];
   descripcion?: string;
-  deviceBinding?: ModuloDeviceBinding | null;
-  deviceBindingRequests?: ModuloDeviceBindingRequest[];
-  deviceRuntimeSnapshot?: ModuloDeviceRuntimeSnapshot | null;
-  remoteSupport?: ModuloRemoteSupport | null;
-  submodulos?: ModuloSubmodulo[];
+  deviceBinding?: ModuleDeviceBinding | null;
+  deviceBindingRequests?: ModuleDeviceBindingRequest[];
+  deviceRuntimeSnapshot?: ModuleDeviceRuntimeSnapshot | null;
+  remoteSupport?: ModuleRemoteSupport | null;
+  submodulos?: ModuleSubmodule[];
 }
 
-export type ModuloCreateValues = Omit<ModuloEntityOptions, "id">;
+export type ModuleCreateValues = Omit<ModuleEntityOptions, "id">;
 
-export type ModuloUpdateValues = Partial<ModuloCreateValues>;
+export type ModuleUpdateValues = Partial<ModuleCreateValues>;
 
-export class ModuloEntity {
+export class ModuleEntity {
   public id: string;
   public nombre: string;
   public proyecto: string;
-  public tipo: ModuloTipo;
+  public tipo: ModuleType;
   public estado: boolean;
   public identificador: string;
   public ip?: string;
@@ -122,13 +122,13 @@ export class ModuloEntity {
   public ubicacion?: string;
   public coordinates?: [number, number];
   public descripcion?: string;
-  public deviceBinding?: ModuloDeviceBinding | null;
-  public deviceBindingRequests?: ModuloDeviceBindingRequest[];
-  public deviceRuntimeSnapshot?: ModuloDeviceRuntimeSnapshot | null;
-  public remoteSupport?: ModuloRemoteSupport | null;
-  public submodulos: ModuloSubmodulo[];
+  public deviceBinding?: ModuleDeviceBinding | null;
+  public deviceBindingRequests?: ModuleDeviceBindingRequest[];
+  public deviceRuntimeSnapshot?: ModuleDeviceRuntimeSnapshot | null;
+  public remoteSupport?: ModuleRemoteSupport | null;
+  public submodulos: ModuleSubmodule[];
 
-  constructor(options: ModuloEntityOptions) {
+  constructor(options: ModuleEntityOptions) {
     this.id = options.id;
     this.nombre = options.nombre;
     this.proyecto = options.proyecto;
@@ -147,8 +147,8 @@ export class ModuloEntity {
     this.submodulos = options.submodulos ?? [];
   }
 
-  get capabilities(): ModuloTypeCapabilities {
-    return getModuloTypeCapabilities(this.tipo);
+  get capabilities(): ModuleTypeCapabilities {
+    return getModuleTypeCapabilities(this.tipo);
   }
 
   get requiresDeviceBinding(): boolean {
@@ -159,9 +159,9 @@ export class ModuloEntity {
     return this.capabilities.supportsRemoteSupport;
   }
 
-  static fromObject(object: Record<string, unknown>): ModuloEntity {
+  static fromObject(object: Record<string, unknown>): ModuleEntity {
     const id = object.id ?? (object._id ? String(object._id) : undefined);
-    const tipo = parseModuloTipo(object.tipo);
+    const tipo = parseModuleType(object.tipo);
 
     if (!id) throw CustomError.badRequest("Missing id");
     if (!object.nombre) throw CustomError.badRequest("Missing nombre");
@@ -170,7 +170,7 @@ export class ModuloEntity {
     if (!object.identificador)
       throw CustomError.badRequest("Missing identificador");
 
-    return new ModuloEntity({
+    return new ModuleEntity({
       id: String(id),
       nombre: String(object.nombre).trim(),
       proyecto: String(object.proyecto),
@@ -190,7 +190,7 @@ export class ModuloEntity {
         object.deviceRuntimeSnapshot,
       ),
       remoteSupport: parseRemoteSupport(object.remoteSupport),
-      submodulos: parseSubmodulos(object.submodulos),
+      submodulos: parseSubmodules(object.submodulos),
     });
   }
 }
@@ -211,7 +211,7 @@ function normalizeOptionalText(value: unknown): string | undefined {
   return normalized || undefined;
 }
 
-function parseDeviceBinding(value: unknown): ModuloDeviceBinding | null {
+function parseDeviceBinding(value: unknown): ModuleDeviceBinding | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
 
   const source = value as Record<string, unknown>;
@@ -230,11 +230,11 @@ function parseDeviceBinding(value: unknown): ModuloDeviceBinding | null {
 
 function parseDeviceBindingRequests(
   value: unknown,
-): ModuloDeviceBindingRequest[] {
+): ModuleDeviceBindingRequest[] {
   if (!Array.isArray(value)) return [];
 
   return value
-    .map((item): ModuloDeviceBindingRequest | null => {
+    .map((item): ModuleDeviceBindingRequest | null => {
       if (!item || typeof item !== "object" || Array.isArray(item)) return null;
 
       const source = item as Record<string, unknown>;
@@ -257,7 +257,7 @@ function parseDeviceBindingRequests(
         primaryMac: normalizeOptionalText(source.primaryMac),
         ipAddress: normalizeOptionalText(source.ipAddress),
         locationLabel: normalizeOptionalText(source.locationLabel),
-        status: status as ModuloDeviceBindingRequestStatus,
+        status: status as ModuleDeviceBindingRequestStatus,
         requestedAt: parseDate(source.requestedAt),
         resolvedAt: source.resolvedAt
           ? parseDate(source.resolvedAt)
@@ -265,12 +265,12 @@ function parseDeviceBindingRequests(
         notes: normalizeOptionalText(source.notes),
       };
     })
-    .filter((item): item is ModuloDeviceBindingRequest => item !== null);
+    .filter((item): item is ModuleDeviceBindingRequest => item !== null);
 }
 
 function parseDeviceRuntimeSnapshot(
   value: unknown,
-): ModuloDeviceRuntimeSnapshot | null {
+): ModuleDeviceRuntimeSnapshot | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
 
   const source = value as Record<string, unknown>;
@@ -297,7 +297,7 @@ function parseDeviceRuntimeSnapshot(
   };
 }
 
-function parseRemoteSupport(value: unknown): ModuloRemoteSupport | null {
+function parseRemoteSupport(value: unknown): ModuleRemoteSupport | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
 
   const source = value as Record<string, unknown>;
@@ -319,15 +319,15 @@ function parseRemoteSupport(value: unknown): ModuloRemoteSupport | null {
   };
 }
 
-function parseSubmodulos(value: unknown): ModuloSubmodulo[] {
+function parseSubmodules(value: unknown): ModuleSubmodule[] {
   if (!Array.isArray(value)) return [];
 
   return value
-    .map((item) => parseSubmodulo(item))
-    .filter((item): item is ModuloSubmodulo => Boolean(item));
+    .map((item) => parseSubmodule(item))
+    .filter((item): item is ModuleSubmodule => Boolean(item));
 }
 
-function parseSubmodulo(value: unknown): ModuloSubmodulo | null {
+function parseSubmodule(value: unknown): ModuleSubmodule | null {
   if (!value || typeof value !== "object") return null;
 
   const source = value as Record<string, unknown>;
@@ -344,8 +344,8 @@ function parseSubmodulo(value: unknown): ModuloSubmodulo | null {
   return {
     submoduloId,
     nombre,
-    tipo: MODULO_SUBMODULO_TIPOS.includes(tipo as ModuloSubmoduloTipo)
-      ? (tipo as ModuloSubmoduloTipo)
+    tipo: MODULE_SUBMODULE_TYPES.includes(tipo as ModuleSubmoduleType)
+      ? (tipo as ModuleSubmoduleType)
       : "OTHER",
     identificador: String(source.identificador ?? "").trim() || undefined,
     ip: String(source.ip ?? "").trim() || undefined,

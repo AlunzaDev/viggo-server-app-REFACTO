@@ -8,7 +8,7 @@ import type {
 
 export abstract class InstallationsRepository {
   abstract findByInstallationId(installationId: string): Promise<LocalInstallationRecord | null>;
-  abstract findApprovedByProyectoId(proyectoId: string): Promise<LocalInstallationRecord | null>;
+  abstract findApprovedByProjectId(proyectoId: string): Promise<LocalInstallationRecord | null>;
   abstract authenticateSyncToken(
     installationId: string,
     syncTokenHash: string,

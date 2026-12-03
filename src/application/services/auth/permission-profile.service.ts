@@ -2,13 +2,13 @@ import type { UserAppAccess } from "../../../domain/constants";
 import { PermissionProfileEntity } from "../../../domain/entities/auth/permission-profile.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { PermissionProfileRepository } from "../../../domain/repositories/auth/permission-profile.repository";
-import { UsuarioRepository } from "../../../domain/repositories/auth/usuario.repository";
+import { UserRepository } from "../../../domain/repositories/auth/user.repository";
 import { validateModulesForApp } from "../../../domain/policies/auth/permission-profile-policy";
 
 export class PermissionProfileService {
   constructor(
     private readonly repository: PermissionProfileRepository,
-    private readonly usuarioRepository: UsuarioRepository,
+    private readonly userRepository: UserRepository,
   ) {}
 
   async createProfile(
@@ -69,7 +69,7 @@ export class PermissionProfileService {
       throw CustomError.notFound("Perfil de permisos no encontrado");
     }
 
-    const usuarios = await this.usuarioRepository.getAll();
+    const usuarios = await this.userRepository.getAll();
 
     const profileIsAssigned = usuarios.some(
       (usuario) =>

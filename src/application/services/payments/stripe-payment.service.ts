@@ -25,7 +25,7 @@ export class StripePaymentService {
     if (!input.pensionPassId || !["contract", "renew"].includes(input.operation) || !Number.isInteger(months) || months < 1 || months > 24) {
       throw CustomError.badRequest("Datos de cobro de pension invalidos");
     }
-    const pass = await this.pensionPasses.findActiveByIdAndUsuario(input.pensionPassId, usuarioId);
+    const pass = await this.pensionPasses.findActiveByIdAndUser(input.pensionPassId, usuarioId);
     if (!pass) throw CustomError.notFound("Pension pass no encontrada");
     const pension = await this.pensions.findById(pass.pension);
     if (!pension || !pension.estado) throw CustomError.notFound("Pension no disponible");

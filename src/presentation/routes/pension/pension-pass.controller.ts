@@ -29,7 +29,7 @@ export class PensionPassController {
   createPensionPass = async (req: Request, res: Response) => {
     try {
       const dto = req.body as CreatePensionPassDto;
-      const projectId = await this.service.getProyectoIdByPensionId(dto.pension);
+      const projectId = await this.service.getProjectIdByPensionId(dto.pension);
       if (!canAccessProjectFromRequest(req, projectId)) {
         throw CustomError.forbidden("Acceso denegado");
       }
@@ -50,7 +50,7 @@ export class PensionPassController {
       if (!isSuperAdminRequest(req)) {
         const allowed = getAllowedProjectIdsFromRequest(req);
         const batches = await Promise.all(
-          allowed.map((id) => this.service.getPensionPassesByProyecto(id)),
+          allowed.map((id) => this.service.getPensionPassesByProject(id)),
         );
         const ids = new Set(batches.flat().map((pass) => pass.id));
         pensionPasses = pensionPasses.filter((pass) => ids.has(pass.id));
@@ -64,7 +64,7 @@ export class PensionPassController {
   getPensionPassById = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const projectId = await this.service.getProyectoIdByPensionPassId(id);
+      const projectId = await this.service.getProjectIdByPensionPassId(id);
       if (!canAccessProjectFromRequest(req, projectId)) {
         throw CustomError.forbidden("Acceso denegado");
       }
@@ -77,7 +77,7 @@ export class PensionPassController {
   getPensionPassesByPension = async (req: Request, res: Response) => {
     try {
       const pensionId = String(req.params.pensionId);
-      const projectId = await this.service.getProyectoIdByPensionId(pensionId);
+      const projectId = await this.service.getProjectIdByPensionId(pensionId);
       if (!canAccessProjectFromRequest(req, projectId)) {
         throw CustomError.forbidden("Acceso denegado");
       }
@@ -89,9 +89,9 @@ export class PensionPassController {
     }
   };
 
-  getPensionPassesByUsuario = async (req: Request, res: Response) => {
+  getPensionPassesByUser = async (req: Request, res: Response) => {
     try {
-      const pensionPasses = await this.service.getPensionPassesByUsuario(
+      const pensionPasses = await this.service.getPensionPassesByUser(
         String(req.params.usuarioId),
       );
       return res.status(200).json({ pensionPasses });
@@ -105,7 +105,7 @@ export class PensionPassController {
       const uid = (req as AuthenticatedRequest).uid;
       if (!uid) throw CustomError.unauthorized("No autorizado");
       return res.status(200).json({
-        pensionPasses: await this.service.getPensionPassesByUsuario(uid),
+        pensionPasses: await this.service.getPensionPassesByUser(uid),
       });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -161,13 +161,13 @@ export class PensionPassController {
   updatePensionPass = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const currentProject = await this.service.getProyectoIdByPensionPassId(id);
+      const currentProject = await this.service.getProjectIdByPensionPassId(id);
       if (!canAccessProjectFromRequest(req, currentProject)) {
         throw CustomError.forbidden("Acceso denegado");
       }
       const dto = req.body as UpdatePensionPassDto;
       if (dto.pension) {
-        const nextProject = await this.service.getProyectoIdByPensionId(dto.pension);
+        const nextProject = await this.service.getProjectIdByPensionId(dto.pension);
         if (!canAccessProjectFromRequest(req, nextProject)) {
           throw CustomError.forbidden("Acceso denegado");
         }
@@ -192,7 +192,7 @@ export class PensionPassController {
   updatePensionPassStatus = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const projectId = await this.service.getProyectoIdByPensionPassId(id);
+      const projectId = await this.service.getProjectIdByPensionPassId(id);
       if (!canAccessProjectFromRequest(req, projectId)) {
         throw CustomError.forbidden("Acceso denegado");
       }
@@ -211,7 +211,7 @@ export class PensionPassController {
   deletePensionPass = async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);
-      const projectId = await this.service.getProyectoIdByPensionPassId(id);
+      const projectId = await this.service.getProjectIdByPensionPassId(id);
       if (!canAccessProjectFromRequest(req, projectId)) {
         throw CustomError.forbidden("Acceso denegado");
       }

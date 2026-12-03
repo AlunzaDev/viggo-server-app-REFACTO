@@ -1,4 +1,4 @@
-import { parseModuloTipo, type ModuloTipo } from "../../entities/parking/module-type.entity";
+import { parseModuleType, type ModuleType } from "../../entities/parking/module-type.entity";
 import { z } from "../shared/zod";
 import { trimmedText } from "./parking-fields";
 
@@ -15,7 +15,7 @@ export const ModuleListQuerySchema = z.object({
 }).transform((query, ctx) => {
   const rawTipos = query.tipos ?? query.tipo;
   const values = rawTipos === undefined ? [] : Array.isArray(rawTipos) ? rawTipos : String(rawTipos).split(",").map((item) => item.trim()).filter(Boolean);
-  const tipos = values.map(parseModuloTipo);
+  const tipos = values.map(parseModuleType);
   if (tipos.some((tipo) => tipo === null)) {
     ctx.addIssue({ code: "custom", path: ["tipo"], message: "'tipo' no es valido" });
     return z.NEVER;
@@ -29,7 +29,7 @@ export const ModuleListQuerySchema = z.object({
     }
     estado = normalized === "true";
   }
-  return { proyecto: query.proyecto, tipos: tipos.filter((tipo): tipo is ModuloTipo => Boolean(tipo)), estado, search: query.search,
+  return { proyecto: query.proyecto, tipos: tipos.filter((tipo): tipo is ModuleType => Boolean(tipo)), estado, search: query.search,
     ...(query.page !== undefined ? { page: query.page } : {}),
     ...(query.limit !== undefined ? { limit: query.limit } : {}),
     ...(query.from !== undefined ? { from: query.from } : {}),

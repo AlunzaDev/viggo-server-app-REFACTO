@@ -4,8 +4,8 @@ export * from "./plugins/bcrypt.plugin";
 export * from "./plugins/jwt.plugin";
 export * from "./plugins/password-policy.plugin";
 
-export * from "./html/resetPasswordEmailHtml";
-export * from "./html/resetPasswordExpiredHtml";
-export * from "./html/resetPasswordPageHtml";
-export * from "./html/validateEmailHtml";
-export * from "./html/emailValidationSuccessHtml";
+export * from "./html/reset-password-email.html";
+export * from "./html/reset-password-expired.html";
+export * from "./html/reset-password-page.html";
+export * from "./html/validate-email.html";
+export * from "./html/email-validation-success.html";

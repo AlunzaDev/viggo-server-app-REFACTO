@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import type { Prisma } from "../../../generated/prisma/client";
 import type { ModuleSubmoduleDto } from "../../../domain/dtos/parking/module-submodule.dto";
 import {
-  ModuloEntity,
-  type ModuloRemoteSupport,
-  type ModuloSubmodulo,
-} from "../../../domain/entities/parking/modulo.entity";
+  ModuleEntity,
+  type ModuleRemoteSupport,
+  type ModuleSubmodule,
+} from "../../../domain/entities/parking/module.entity";
 
 export const moduloInclude = {
   submodulos: { orderBy: { position: "asc" } },
@@ -13,7 +13,7 @@ export const moduloInclude = {
   deviceState: true,
 } satisfies Prisma.ModuloInclude;
 
-export type ModuloRow = Prisma.ModuloGetPayload<{ include: typeof moduloInclude }>;
+export type ModuleRow = Prisma.ModuloGetPayload<{ include: typeof moduloInclude }>;
 
 const toCoordinates = (longitude: number | null, latitude: number | null): [number, number] | undefined =>
   longitude !== null && latitude !== null ? [longitude, latitude] : undefined;
@@ -26,9 +26,9 @@ export const fromCoordinates = (coordinates: number[] | undefined) => {
     : { longitude: null, latitude: null };
 };
 
-export const toModuloEntity = (row: ModuloRow): ModuloEntity => {
+export const toModuleEntity = (row: ModuleRow): ModuleEntity => {
   const state = row.deviceState;
-  return ModuloEntity.fromObject({
+  return ModuleEntity.fromObject({
     id: row.id,
     nombre: row.nombre,
     proyecto: row.proyectoId,
@@ -69,7 +69,7 @@ export const toModuloEntity = (row: ModuloRow): ModuloEntity => {
 };
 
 /** Columns of a sub-module, with the same defaults Mongo applied. */
-export const toSubmoduloData = (submodulo: ModuleSubmoduleDto | ModuloSubmodulo) => ({
+export const toSubmoduleData = (submodulo: ModuleSubmoduleDto | ModuleSubmodule) => ({
   submoduloId: submodulo.submoduloId || randomUUID(),
   nombre: submodulo.nombre,
   tipo: submodulo.tipo,
@@ -82,7 +82,7 @@ export const toSubmoduloData = (submodulo: ModuleSubmoduleDto | ModuloSubmodulo)
   estado: submodulo.estado ?? true,
 });
 
-export const toRemoteSupportData = (remoteSupport: ModuloRemoteSupport) => ({
+export const toRemoteSupportData = (remoteSupport: ModuleRemoteSupport) => ({
   provider: remoteSupport.provider,
   enabled: remoteSupport.enabled,
   deviceName: remoteSupport.deviceName ?? "",

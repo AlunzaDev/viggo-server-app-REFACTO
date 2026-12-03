@@ -12,8 +12,8 @@ export class InstallationsRepositoryImpl implements InstallationsRepository {
     return this.datasource.findByInstallationId(installationId);
   }
 
-  findApprovedByProyectoId(proyectoId: string) {
-    return this.datasource.findApprovedByProyectoId(proyectoId);
+  findApprovedByProjectId(proyectoId: string) {
+    return this.datasource.findApprovedByProjectId(proyectoId);
   }
 
   authenticateSyncToken(installationId: string, syncTokenHash: string) {

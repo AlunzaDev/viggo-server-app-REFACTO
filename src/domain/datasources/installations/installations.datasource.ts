@@ -35,7 +35,7 @@ export interface InstallationConnectivitySummary {
 
 export abstract class InstallationsDatasource {
   abstract findByInstallationId(installationId: string): Promise<LocalInstallationRecord | null>;
-  abstract findApprovedByProyectoId(proyectoId: string): Promise<LocalInstallationRecord | null>;
+  abstract findApprovedByProjectId(proyectoId: string): Promise<LocalInstallationRecord | null>;
   /**
    * The approved installation that owns this sync token (by hash), with its project. The
    * token replaced by the last rotation is accepted until the new one is used once.

@@ -61,7 +61,7 @@ const toPensionScalars = (pension: PensionInput) => ({
   estado: pension.estado,
 });
 
-const invalidProyecto = CustomError.badRequest("El proyecto asociado no existe");
+const invalidProject = CustomError.badRequest("El proyecto asociado no existe");
 const pensionInUse = CustomError.conflict(
   "No se puede eliminar la pension porque tiene pension passes asociados",
 );
@@ -72,7 +72,7 @@ export class PensionPostgresDatasource extends PensionDatasource {
   }
 
   async create(pension: Omit<PensionEntity, "id">): Promise<PensionEntity> {
-    if (!isUuid(pension.proyecto)) throw invalidProyecto;
+    if (!isUuid(pension.proyecto)) throw invalidProject;
     const horarios = toHorarioRows(pension.validez);
     const row = await withPrismaErrors(
       () =>
@@ -86,7 +86,7 @@ export class PensionPostgresDatasource extends PensionDatasource {
           },
           include: pensionInclude,
         }),
-      { foreignKey: invalidProyecto },
+      { foreignKey: invalidProject },
     );
     return toPensionEntity(row);
   }
@@ -102,7 +102,7 @@ export class PensionPostgresDatasource extends PensionDatasource {
     return rows.map(toPensionEntity);
   }
 
-  async getByProyecto(proyectoId: string): Promise<PensionEntity[]> {
+  async getByProject(proyectoId: string): Promise<PensionEntity[]> {
     if (!isUuid(proyectoId)) return [];
     const rows = await this.pensiones.findMany({
       where: { proyectoId },
@@ -114,7 +114,7 @@ export class PensionPostgresDatasource extends PensionDatasource {
 
   async update(id: string, pension: PensionInput): Promise<PensionEntity | null> {
     if (!isUuid(id)) return null;
-    if (pension.proyecto !== undefined && !isUuid(pension.proyecto)) throw invalidProyecto;
+    if (pension.proyecto !== undefined && !isUuid(pension.proyecto)) throw invalidProject;
     const horarios = pension.validez !== undefined ? toHorarioRows(pension.validez) : undefined;
     if ((await this.pensiones.count({ where: { id } })) === 0) return null;
 
@@ -127,7 +127,7 @@ export class PensionPostgresDatasource extends PensionDatasource {
           }
           return tx.pension.update({ where: { id }, data: toPensionScalars(pension), include: pensionInclude });
         }),
-      { foreignKey: invalidProyecto },
+      { foreignKey: invalidProject },
     );
     return toPensionEntity(row);
   }

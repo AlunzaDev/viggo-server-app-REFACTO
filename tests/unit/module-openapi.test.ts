@@ -3,17 +3,17 @@ import { CreateModuleInputSchema, CreateModuleSchema } from "../../src/domain/dt
 import { UpdateModuleInputSchema, UpdateModuleSchema } from "../../src/domain/dtos/parking/update-module.dto";
 import { ModuleSubmoduleInputSchema, ModuleSubmoduleSchema } from "../../src/domain/dtos/parking/module-submodule.dto";
 import { ModuleListQueryInputSchema, ModuleListQuerySchema } from "../../src/domain/dtos/parking/module-list-query.dto";
-import { ModuloEntity } from "../../src/domain/entities/parking/modulo.entity";
-import { MODULO_TIPOS } from "../../src/domain/entities/parking/module-type.entity";
-import { MODULO_TYPE_CAPABILITIES } from "../../src/domain/entities/parking/module-type-capabilities.entity";
+import { ModuleEntity } from "../../src/domain/entities/parking/module.entity";
+import { MODULE_TYPES } from "../../src/domain/entities/parking/module-type.entity";
+import { MODULE_TYPE_CAPABILITIES } from "../../src/domain/entities/parking/module-type-capabilities.entity";
 import { buildOpenApiDocument } from "../../src/presentation/openapi/document";
 import {
   moduleDocs, ModuleResponseSchema, ModuleCapabilitiesResponseSchema,
   ModuleListResponseSchema, SubmoduleResponseSchema,
-} from "../../src/presentation/routes/parking/modulo.openapi";
+} from "../../src/presentation/routes/parking/module.openapi";
 
 const moduleFixture = () => {
-  const entity = ModuloEntity.fromObject({ id: "module", nombre: "Entrada", proyecto: "project", tipo: "ENTRADA", identificador: "entry" });
+  const entity = ModuleEntity.fromObject({ id: "module", nombre: "Entrada", proyecto: "project", tipo: "ENTRADA", identificador: "entry" });
   return { ...JSON.parse(JSON.stringify(entity)) as Record<string, unknown>, capabilities: entity.capabilities };
 };
 
@@ -49,8 +49,8 @@ describe("Contrato OpenAPI de módulos", () => {
     expect(ModuleListQueryInputSchema.safeParse({ tipo: "NAVE" }).success).toBe(false);
   });
   it("utiliza las capacidades compartidas sin aceptar campos adicionales", () => {
-    for (const type of MODULO_TIPOS) {
-      const capabilities = MODULO_TYPE_CAPABILITIES[type];
+    for (const type of MODULE_TYPES) {
+      const capabilities = MODULE_TYPE_CAPABILITIES[type];
       expect(ModuleCapabilitiesResponseSchema.safeParse(capabilities).success).toBe(true);
       expect(ModuleCapabilitiesResponseSchema.safeParse({ ...capabilities, extra: true }).success).toBe(false);
     }

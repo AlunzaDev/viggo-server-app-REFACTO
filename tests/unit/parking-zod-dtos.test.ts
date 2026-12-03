@@ -8,8 +8,8 @@ import { ModuleSubmoduleSchema } from "../../src/domain/dtos/parking/module-subm
 import { ModuleListQuerySchema } from "../../src/domain/dtos/parking/module-list-query.dto";
 import { ProjectListQuerySchema } from "../../src/domain/dtos/parking/project-list-query.dto";
 import { CreatePaymentProviderSchema, UpdatePaymentProviderSchema } from "../../src/domain/dtos/parking/payment-provider.dto";
-import { MODULO_TIPOS } from "../../src/domain/entities/parking/module-type.entity";
-import { MODULO_SUBMODULO_TIPOS } from "../../src/domain/entities/parking/modulo.entity";
+import { MODULE_TYPES } from "../../src/domain/entities/parking/module-type.entity";
+import { MODULE_SUBMODULE_TYPES } from "../../src/domain/entities/parking/module.entity";
 
 const project = { nombre: "Centro", descripcion: "Principal" };
 const moduleBody = { nombre: "Entrada", proyecto: "p1", tipo: "ENTRADA", identificador: "ENT-1" };
@@ -61,7 +61,7 @@ describe("Module schemas", () => {
     expect(parseWith(CreateModuleSchema, {})[0]).toBe("'nombre' es requerido");
     expect(parseWith(CreateModuleSchema, { nombre: "x" })[0]).toBe("'proyecto' es requerido");
     expect(parseWith(CreateModuleSchema, { nombre: "x", proyecto: "p" })[0]).toBe("'tipo' es requerido");
-    expect(parseWith(CreateModuleSchema, { nombre: "x", proyecto: "p", tipo: "NAVE" })[0]).toBe(`'tipo' debe ser uno de: ${MODULO_TIPOS.join(", ")}`);
+    expect(parseWith(CreateModuleSchema, { nombre: "x", proyecto: "p", tipo: "NAVE" })[0]).toBe(`'tipo' debe ser uno de: ${MODULE_TYPES.join(", ")}`);
     expect(parseWith(CreateModuleSchema, { nombre: "x", proyecto: "p", tipo: "ENTRADA" })[0]).toBe("'identificador' es requerido");
   });
 
@@ -82,14 +82,14 @@ describe("Module schemas", () => {
   });
 
   it("rejects an explicit invalid type on update", () => {
-    expect(parseWith(UpdateModuleSchema, { tipo: null })[0]).toBe(`'tipo' debe ser uno de: ${MODULO_TIPOS.join(", ")}`);
+    expect(parseWith(UpdateModuleSchema, { tipo: null })[0]).toBe(`'tipo' debe ser uno de: ${MODULE_TYPES.join(", ")}`);
     expect(UpdateModuleSchema.parse({}).tipo).toBeUndefined();
   });
 
   it("uses the same validation for submodule creation and update", () => {
     expect(parseWith(ModuleSubmoduleSchema, { tipo: "NAVE" })[0]).toBe("'nombre' es requerido");
     expect(parseWith(ModuleSubmoduleSchema, { nombre: "Lector", tipo: " " })[0]).toBe("'tipo' es requerido");
-    expect(parseWith(ModuleSubmoduleSchema, { nombre: "Lector", tipo: "NAVE" })[0]).toBe(`'tipo' debe ser uno de: ${MODULO_SUBMODULO_TIPOS.join(", ")}`);
+    expect(parseWith(ModuleSubmoduleSchema, { nombre: "Lector", tipo: "NAVE" })[0]).toBe(`'tipo' debe ser uno de: ${MODULE_SUBMODULE_TYPES.join(", ")}`);
     expect(ModuleSubmoduleSchema.parse({ nombre: " Lector ", tipo: " qr_scanner ", identificador: " ", coordinates: ["1", "2"] })).toMatchObject({ nombre: "Lector", tipo: "QR_SCANNER", identificador: "", coordinates: [1, 2], estado: undefined });
   });
 });

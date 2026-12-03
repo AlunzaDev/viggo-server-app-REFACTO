@@ -18,12 +18,12 @@ import {
   moduloDocumentInclude,
   pensionDocumentInclude,
   proyectoDocumentInclude,
-  toModuloDocument,
+  toModuleDocument,
   toPensionDocument,
   toPensionPassDocument,
   toPermissionProfileDocument,
-  toProyectoDocument,
-  toUsuarioDocument,
+  toProjectDocument,
+  toUserDocument,
   usuarioDocumentInclude,
 } from "./sync.documents.postgres";
 import {
@@ -78,8 +78,8 @@ export class SyncPostgresDatasource implements SyncDatasource {
     ]);
 
     const snapshot = {
-      proyecto: toProyectoDocument(proyecto),
-      modulos: modulos.map(toModuloDocument),
+      proyecto: toProjectDocument(proyecto),
+      modulos: modulos.map(toModuleDocument),
       pensiones: pensiones.map(toPensionDocument),
       pensionPasses: pensionPasses.map(toPensionPassDocument),
     };
@@ -104,7 +104,7 @@ export class SyncPostgresDatasource implements SyncDatasource {
       include: usuarioDocumentInclude,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
-    const users = rows.map(toUsuarioDocument);
+    const users = rows.map(toUserDocument);
     const profileIds = getPermissionProfileIds(users).filter(isUuid);
     const profiles = profileIds.length
       ? await this.db.permissionProfile.findMany({ where: { id: { in: profileIds } } })
@@ -135,7 +135,7 @@ export class SyncPostgresDatasource implements SyncDatasource {
   ) {
     if (!row) return null;
     const allowed = row.rol === AUTH_ROLES.SUPER || row.parkings.some((parking) => parking.proyectoId === proyectoId);
-    return allowed ? resolveAccessUserForApp(toUsuarioDocument(row), app, findActiveProfileForApp) : null;
+    return allowed ? resolveAccessUserForApp(toUserDocument(row), app, findActiveProfileForApp) : null;
   }
 
   async requestInstallationLink(payload: InstallationLinkRequestPayload) {
@@ -213,7 +213,7 @@ export class SyncPostgresDatasource implements SyncDatasource {
     const proyecto = await this.db.proyecto.findUnique({ where: { id: row.proyectoId }, include: proyectoDocumentInclude });
     return {
       request: toInstallationRecord(updated),
-      proyecto: proyecto ? toProyectoDocument(proyecto) : null,
+      proyecto: proyecto ? toProjectDocument(proyecto) : null,
       oneTimeSyncToken,
     };
   }

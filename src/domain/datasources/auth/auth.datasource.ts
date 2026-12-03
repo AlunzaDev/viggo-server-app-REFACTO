@@ -1,14 +1,14 @@
-import { UsuarioEntity } from "../../entities/auth/usuario.entity";
+import { UserEntity } from "../../entities/auth/user.entity";
 
 export abstract class AuthDatasource {
-  abstract register(user: Omit<UsuarioEntity, "id">): Promise<UsuarioEntity>;
-  abstract findByCorreo(correo: string): Promise<UsuarioEntity | null>;
-  abstract findByTelefono(telefono: string): Promise<UsuarioEntity | null>;
-  abstract findById(id: string): Promise<UsuarioEntity | null>;
+  abstract register(user: Omit<UserEntity, "id">): Promise<UserEntity>;
+  abstract findByCorreo(correo: string): Promise<UserEntity | null>;
+  abstract findByTelefono(telefono: string): Promise<UserEntity | null>;
+  abstract findById(id: string): Promise<UserEntity | null>;
   abstract updatePassword(
     id: string,
     password: string,
-  ): Promise<UsuarioEntity | null>;
+  ): Promise<UserEntity | null>;
   abstract savePasswordResetToken(
     userId: string,
     tokenHash: string,
@@ -17,7 +17,7 @@ export abstract class AuthDatasource {
 
   abstract getUserByPasswordResetToken(
     tokenHash: string,
-  ): Promise<UsuarioEntity | null>;
+  ): Promise<UserEntity | null>;
 
   abstract resetPassword(userId: string, passwordHash: string): Promise<void>;
 
@@ -29,7 +29,7 @@ export abstract class AuthDatasource {
 
   abstract getUserByEmailValidationToken(
     tokenHash: string,
-  ): Promise<UsuarioEntity | null>;
+  ): Promise<UserEntity | null>;
 
-  abstract consumeEmailValidationToken(userId: string): Promise<UsuarioEntity>;
+  abstract consumeEmailValidationToken(userId: string): Promise<UserEntity>;
 }

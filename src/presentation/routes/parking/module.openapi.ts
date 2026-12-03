@@ -6,9 +6,9 @@ import { CreateModuleInputSchema } from "../../../domain/dtos/parking/create-mod
 import { UpdateModuleInputSchema } from "../../../domain/dtos/parking/update-module.dto";
 import { ModuleSubmoduleInputSchema } from "../../../domain/dtos/parking/module-submodule.dto";
 import { ModuleListQueryInputSchema } from "../../../domain/dtos/parking/module-list-query.dto";
-import { MODULO_TIPOS } from "../../../domain/entities/parking/module-type.entity";
-import { MODULO_SUBMODULO_TIPOS } from "../../../domain/entities/parking/modulo.entity";
-import { MODULO_TYPE_CAPABILITIES } from "../../../domain/entities/parking/module-type-capabilities.entity";
+import { MODULE_TYPES } from "../../../domain/entities/parking/module-type.entity";
+import { MODULE_SUBMODULE_TYPES } from "../../../domain/entities/parking/module.entity";
+import { MODULE_TYPE_CAPABILITIES } from "../../../domain/entities/parking/module-type-capabilities.entity";
 import { REMOTE_SUPPORT_PROVIDERS } from "../../../domain/entities/parking/remote-support.entity";
 
 const tags = ["Módulos"];
@@ -31,7 +31,7 @@ export const SubmoduleResponseSchema = z.strictObject({
   ...deviceFields,
   submoduloId: z.string(),
   nombre: z.string(),
-  tipo: z.enum(MODULO_SUBMODULO_TIPOS),
+  tipo: z.enum(MODULE_SUBMODULE_TYPES),
   estado: z.boolean(),
 }).meta({ id: "ParkingSubmoduleResponse" });
 
@@ -95,14 +95,14 @@ function literalSchema(value: unknown): z.ZodType {
   }
   throw new Error("Capacidad de módulo no serializable");
 }
-const capabilityVariants = MODULO_TIPOS.map((type) => literalSchema(MODULO_TYPE_CAPABILITIES[type]));
+const capabilityVariants = MODULE_TYPES.map((type) => literalSchema(MODULE_TYPE_CAPABILITIES[type]));
 export const ModuleCapabilitiesResponseSchema = z.union(capabilityVariants).meta({ id: "ParkingModuleCapabilities" });
 export const ModuleResponseSchema = z.strictObject({
   ...deviceFields,
   id: z.string(),
   nombre: z.string(),
   proyecto: z.string(),
-  tipo: z.enum(MODULO_TIPOS),
+  tipo: z.enum(MODULE_TYPES),
   capabilities: ModuleCapabilitiesResponseSchema,
   estado: z.boolean(),
   identificador: z.string(),

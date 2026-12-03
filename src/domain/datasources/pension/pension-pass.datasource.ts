@@ -43,7 +43,7 @@ export abstract class PensionPassDatasource {
         key: string,
         pensionPassId?: string,
     ): Promise<{ pensionPass: PensionPassEntity; operation: PensionPassFinancialOperation | null } | null>;
-    abstract findActiveByIdAndUsuario(id: string, usuarioId: string): Promise<PensionPassEntity | null>;
+    abstract findActiveByIdAndUser(id: string, usuarioId: string): Promise<PensionPassEntity | null>;
     /**
      * Assigns a free pass of the pension to the user. Returns null if none is free.
      * Throws UniqueConstraintError if the user already has one or the key was used.
@@ -84,13 +84,13 @@ export abstract class PensionPassDatasource {
     abstract findById(id: string): Promise<PensionPassEntity | null>;
     abstract findByIdPass(idPass: string): Promise<PensionPassEntity | null>;
     abstract findAvailableByPension(pensionId: string): Promise<PensionPassEntity | null>;
-    abstract findByUsuarioAndPension(
+    abstract findByUserAndPension(
         usuarioId: string,
         pensionId: string,
     ): Promise<PensionPassEntity | null>;
     abstract getAll(): Promise<PensionPassEntity[]>;
     abstract getByPension(pensionId: string): Promise<PensionPassEntity[]>;
-    abstract getByUsuario(usuarioId: string): Promise<PensionPassEntity[]>;
+    abstract getByUser(usuarioId: string): Promise<PensionPassEntity[]>;
     abstract update(
         id: string,
         pensionPass: Partial<Omit<PensionPassEntity, "id">>,

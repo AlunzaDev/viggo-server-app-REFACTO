@@ -12,8 +12,8 @@ export class PensionPassRepositoryImpl implements PensionPassRepository {
         return this.pensionPassDatasource.findByFinancialOperationKey(key, pensionPassId);
     }
 
-    findActiveByIdAndUsuario(id: string, usuarioId: string): Promise<PensionPassEntity | null> {
-        return this.pensionPassDatasource.findActiveByIdAndUsuario(id, usuarioId);
+    findActiveByIdAndUser(id: string, usuarioId: string): Promise<PensionPassEntity | null> {
+        return this.pensionPassDatasource.findActiveByIdAndUser(id, usuarioId);
     }
 
     claimAvailable(input: {
@@ -72,11 +72,11 @@ export class PensionPassRepositoryImpl implements PensionPassRepository {
         return this.pensionPassDatasource.findAvailableByPension(pensionId);
     }
 
-    findByUsuarioAndPension(
+    findByUserAndPension(
         usuarioId: string,
         pensionId: string,
     ): Promise<PensionPassEntity | null> {
-        return this.pensionPassDatasource.findByUsuarioAndPension(usuarioId, pensionId);
+        return this.pensionPassDatasource.findByUserAndPension(usuarioId, pensionId);
     }
 
     getAll(): Promise<PensionPassEntity[]> {
@@ -87,8 +87,8 @@ export class PensionPassRepositoryImpl implements PensionPassRepository {
         return this.pensionPassDatasource.getByPension(pensionId);
     }
 
-    getByUsuario(usuarioId: string): Promise<PensionPassEntity[]> {
-        return this.pensionPassDatasource.getByUsuario(usuarioId);
+    getByUser(usuarioId: string): Promise<PensionPassEntity[]> {
+        return this.pensionPassDatasource.getByUser(usuarioId);
     }
 
     update(

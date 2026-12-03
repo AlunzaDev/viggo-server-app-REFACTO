@@ -15,12 +15,12 @@ const cleanup = async () => {
   await db.proyecto.deleteMany({ where: { identificador: { startsWith: `t-${suffix}` } } });
 };
 
-const createProyecto = (name: string) =>
+const createProject = (name: string) =>
   db.proyecto.create({
     data: { nombre: name, coordinates: [-103.35, 20.67], ciudad: "GDL", identificador: `t-${suffix}-${name}` },
   });
 
-const createUsuario = (name: string, rol = "CLIENT_ROLE") =>
+const createUser = (name: string, rol = "CLIENT_ROLE") =>
   db.usuario.create({
     data: {
       nombre: name,
@@ -49,14 +49,14 @@ describe("schema constraints", () => {
   });
 
   it("assigns increasing 4-digit project codes", async () => {
-    const first = await createProyecto("a");
-    const second = await createProyecto("b");
+    const first = await createProject("a");
+    const second = await createProject("b");
     expect(first.codigoProyecto).toMatch(/^\d{4}$/);
     expect(Number(second.codigoProyecto)).toBeGreaterThan(Number(first.codigoProyecto));
   });
 
   it("rejects users with an unknown role or uppercase email", async () => {
-    await expect(createUsuario("badrole", "NOPE_ROLE")).rejects.toThrow();
+    await expect(createUser("badrole", "NOPE_ROLE")).rejects.toThrow();
     await expect(
       db.usuario.create({
         data: { nombre: "x", apellido: "x", correo: `T-${suffix}@EXAMPLE.COM`, telefono: `t-${suffix}-upper`, password: "h" },
@@ -65,8 +65,8 @@ describe("schema constraints", () => {
   });
 
   it("allows only one active pass per user and pension", async () => {
-    const proyecto = await createProyecto("pass");
-    const usuario = await createUsuario("pass");
+    const proyecto = await createProject("pass");
+    const usuario = await createUser("pass");
     const pension = await db.pension.create({
       data: { proyectoId: proyecto.id, nombre: `t-${suffix}-pension`, precio: "100.00" },
     });
@@ -97,8 +97,8 @@ describe("schema constraints", () => {
   });
 
   it("enforces CHECK constraints", async () => {
-    const proyecto = await createProyecto("checks");
-    const usuario = await createUsuario("checks");
+    const proyecto = await createProject("checks");
+    const usuario = await createUser("checks");
     const pension = await db.pension.create({
       data: { proyectoId: proyecto.id, nombre: `t-${suffix}-checks`, precio: "50.00" },
     });
@@ -134,7 +134,7 @@ describe("schema constraints", () => {
   });
 
   it("keeps history: a project with modules cannot be deleted", async () => {
-    const proyecto = await createProyecto("restrict");
+    const proyecto = await createProject("restrict");
     await db.modulo.create({
       data: { proyectoId: proyecto.id, nombre: "Entrada", tipo: "ENTRADA", identificador: `t-${suffix}-mod` },
     });

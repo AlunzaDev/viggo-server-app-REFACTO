@@ -8,7 +8,7 @@ import type { NewMobileOperation } from "../../src/domain/datasources/mobile/mob
 import { OperationalIncidentPostgresDatasource } from "../../src/infrastructure/datasources/incidents/operational-incident.datasource.postgres";
 import { LocalProjectsPostgresDatasource } from "../../src/infrastructure/datasources/local-projects/local-projects.datasource.postgres";
 import { MobileOperationPostgresDatasource } from "../../src/infrastructure/datasources/mobile/mobile-operation.datasource.postgres";
-import { ModuloPostgresDatasource } from "../../src/infrastructure/datasources/parking/modulo.datasource.postgres";
+import { ModulePostgresDatasource } from "../../src/infrastructure/datasources/parking/module.datasource.postgres";
 import { SyncPostgresDatasource } from "../../src/infrastructure/datasources/sync/sync.datasource.postgres";
 import { JobLockPostgresDatasource } from "../../src/infrastructure/datasources/system/job-lock.datasource.postgres";
 
@@ -20,11 +20,11 @@ const LINK_TOKEN = `viggo-test-${suffix}`;
 const operations = new MobileOperationPostgresDatasource();
 const incidents = new OperationalIncidentPostgresDatasource();
 const sync = new SyncPostgresDatasource();
-const modulos = new ModuloPostgresDatasource();
+const modulos = new ModulePostgresDatasource();
 const locks = new JobLockPostgresDatasource();
 
 let proyectoId = "";
-let otherProyectoId = "";
+let otherProjectId = "";
 let userId = "";
 let superId = "";
 let profileId = "";
@@ -79,7 +79,7 @@ beforeAll(async () => {
     },
   });
   proyectoId = proyecto.id;
-  otherProyectoId = (await db.proyecto.create({ data: { nombre: "Otro", coordinates: [0, 0], ciudad: "GDL", identificador: tag("otro") } })).id;
+  otherProjectId = (await db.proyecto.create({ data: { nombre: "Otro", coordinates: [0, 0], ciudad: "GDL", identificador: tag("otro") } })).id;
 
   profileId = (await db.permissionProfile.create({ data: { app: "OPERATIVE_WEB", nombre: tag("caja"), modules: ["cashPayments"] } })).id;
   userId = (
@@ -299,7 +299,7 @@ describe("SyncPostgresDatasource", () => {
     expect(caja).toMatchObject({ password: "bcrypt-hash", parkings: [proyectoId] });
     expect(caja).not.toHaveProperty("emailValidationTokenHash");
     expect(snapshot.permissionProfiles.map((profile: { _id: string }) => profile._id)).toEqual([profileId]);
-    expect(await sync.getAccessSnapshot(otherProyectoId)).toMatchObject({ users: expect.not.arrayContaining([expect.objectContaining({ _id: userId })]) });
+    expect(await sync.getAccessSnapshot(otherProjectId)).toMatchObject({ users: expect.not.arrayContaining([expect.objectContaining({ _id: userId })]) });
   });
 
   it("resolves a user's access per app, only for the installation's project", async () => {
@@ -312,8 +312,8 @@ describe("SyncPostgresDatasource", () => {
     expect(await sync.getAccessUserByCorreo(`${tag("caja")}@example.com`, "ADMIN_WEB", proyectoId)).toBeNull();
 
     // Another project's installation cannot look this user up.
-    expect(await sync.getAccessUserByCorreo(`${tag("caja")}@example.com`, "OPERATIVE_WEB", otherProyectoId)).toBeNull();
-    expect(await sync.getAccessUserByTelefono(tag("caja"), "OPERATIVE_MOBILE", otherProyectoId)).toBeNull();
+    expect(await sync.getAccessUserByCorreo(`${tag("caja")}@example.com`, "OPERATIVE_WEB", otherProjectId)).toBeNull();
+    expect(await sync.getAccessUserByTelefono(tag("caja"), "OPERATIVE_MOBILE", otherProjectId)).toBeNull();
   });
 
   it("links installations with the project token and issues them their own sync token", async () => {
@@ -340,7 +340,7 @@ describe("SyncPostgresDatasource", () => {
 
     // Pending: no token yet; another project's link token does not see the request.
     expect(await sync.getInstallationRequestStatus(tag("inst-2"), proyectoId)).toMatchObject({ oneTimeSyncToken: null, request: { status: "pending" } });
-    expect((await sync.getInstallationRequestStatus(tag("inst-2"), otherProyectoId)).request).toBeUndefined();
+    expect((await sync.getInstallationRequestStatus(tag("inst-2"), otherProjectId)).request).toBeUndefined();
 
     await db.localInstallation.update({ where: { installationId: tag("inst-2") }, data: { status: "approved" } });
     const status = await sync.getInstallationRequestStatus(tag("inst-2"), proyectoId);
@@ -365,9 +365,9 @@ describe("SyncPostgresDatasource", () => {
   });
 
   it("stores heartbeats and mirrors the device state of the project's modules only", async () => {
-    const foreignModulo = await modulos.create({
+    const foreignModule = await modulos.create({
       nombre: "Ajeno",
-      proyecto: otherProyectoId,
+      proyecto: otherProjectId,
       tipo: "SALIDA",
       estado: true,
       identificador: tag("ajeno"),
@@ -391,7 +391,7 @@ describe("SyncPostgresDatasource", () => {
           deviceBindingRequests: [{ fingerprint: "fp-2", status: "pending", requestedAt: Date.now() }],
           remoteSupport: { provider: "RUSTDESK", enabled: true, deviceId: "rd-1" },
         },
-        { id: foreignModulo.id, isConnected: true },
+        { id: foreignModule.id, isConnected: true },
       ],
     });
     expect(result.accepted).toBe(true);
@@ -401,12 +401,12 @@ describe("SyncPostgresDatasource", () => {
     expect(modulo?.deviceBindingRequests?.[0]).toMatchObject({ fingerprint: "fp-2", status: "PENDING" });
     expect(modulo?.deviceRuntimeSnapshot).toMatchObject({ connectionStatus: "CONNECTED", heartbeatStatus: "online", isConnected: true });
     expect(modulo?.remoteSupport).toMatchObject({ provider: "RUSTDESK", deviceId: "rd-1" });
-    expect((await modulos.findById(foreignModulo.id))?.deviceRuntimeSnapshot).toBeNull();
+    expect((await modulos.findById(foreignModule.id))?.deviceRuntimeSnapshot).toBeNull();
 
     const live = await new LocalProjectsPostgresDatasource().getHeartbeat(proyectoId);
     expect(live).toMatchObject({ status: "missing-local-url", snapshot: { snapshot: { proyectoId, summary: { tickets: 3 } } } });
     expect((await sync.receiveHeartbeatSnapshot({ installationId, proyectoId: randomUUID(), generatedAt: 0, source: "x", summary: {}, modules: [] })).accepted).toBe(false);
-    await db.modulo.delete({ where: { id: foreignModulo.id } });
+    await db.modulo.delete({ where: { id: foreignModule.id } });
   });
 
   it("accepts each event once", async () => {

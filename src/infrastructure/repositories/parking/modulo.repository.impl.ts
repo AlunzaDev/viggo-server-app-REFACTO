@@ -2,7 +2,7 @@ import {
   ModuloDatasource,
   ModuloFilters,
 } from "../../../domain/datasources/parking/modulo.datasource";
-import { ModuloSubmoduloDtoValues } from "../../../domain/dtos/parking/modulo-submodulo.dto";
+import type { ModuleSubmoduleDto } from "../../../domain/dtos/parking/module-submodule.dto";
 import { ModuloEntity } from "../../../domain/entities/parking/modulo.entity";
 import { ModuloRepository } from "../../../domain/repositories/parking/modulo.repository";
 
@@ -19,13 +19,13 @@ export class ModuloRepositoryImpl implements ModuloRepository {
     return this.datasource.update(id, modulo);
   }
   getSubmodulos(id: string) { return this.datasource.getSubmodulos(id); }
-  addSubmodulo(id: string, submodulo: ModuloSubmoduloDtoValues) {
+  addSubmodulo(id: string, submodulo: ModuleSubmoduleDto) {
     return this.datasource.addSubmodulo(id, submodulo);
   }
   updateSubmodulo(
     id: string,
     submoduloId: string,
-    submodulo: ModuloSubmoduloDtoValues,
+    submodulo: ModuleSubmoduleDto,
   ) {
     return this.datasource.updateSubmodulo(id, submoduloId, submodulo);
   }

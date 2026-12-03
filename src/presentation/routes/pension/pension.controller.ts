@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { CreatePensionDto } from "../../../domain/dtos/pension/create-pension.dto";
-import { UpdatePensionDto } from "../../../domain/dtos/pension/update-pension.dto";
+import type { CreatePensionDto } from "../../../domain/dtos/pension/create-pension.dto";
+import type { UpdatePensionDto } from "../../../domain/dtos/pension/update-pension.dto";
 import { ErrorService } from "../../helpers/error.service";
 import { CustomError } from "../../../domain/errors/custom.error";
 import {
@@ -41,13 +41,12 @@ export class PensionController {
 
   createPension = async (req: Request, res: Response) => {
     try {
-      const [error, createPensionDto] = CreatePensionDto.create(req.body);
-      if (error) throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
-      if (!canAccessProjectFromRequest(req, createPensionDto!.proyecto)) {
+      const createPensionDto = req.body as CreatePensionDto;
+      if (!canAccessProjectFromRequest(req, createPensionDto.proyecto)) {
         throw CustomError.forbidden("Acceso denegado");
       }
 
-      const pension = await this.pensionService.createPension(createPensionDto!);
+      const pension = await this.pensionService.createPension(createPensionDto);
       return res.status(201).json({ pension });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -146,8 +145,7 @@ export class PensionController {
       if (!canAccessProjectFromRequest(req, currentPension.proyecto)) {
         throw CustomError.forbidden("Acceso denegado");
       }
-      const [error, updatePensionDto] = UpdatePensionDto.create(req.body);
-      if (error) throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
+      const updatePensionDto = req.body as UpdatePensionDto;
       if (
         updatePensionDto?.proyecto &&
         !canAccessProjectFromRequest(req, updatePensionDto.proyecto)
@@ -155,7 +153,7 @@ export class PensionController {
         throw CustomError.forbidden("Acceso denegado");
       }
 
-      const pension = await this.pensionService.updatePension(id, updatePensionDto!);
+      const pension = await this.pensionService.updatePension(id, updatePensionDto);
       return res.status(200).json({ pension });
     } catch (error) {
       return ErrorService.handleApiError(error, res);

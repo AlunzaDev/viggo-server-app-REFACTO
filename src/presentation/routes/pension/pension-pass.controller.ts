@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { CreatePensionPassDto } from "../../../domain/dtos/pension/create-pension-pass.dto";
-import { UpdatePensionPassDto } from "../../../domain/dtos/pension/update-pension-pass.dto";
+import type { CreatePensionPassDto } from "../../../domain/dtos/pension/create-pension-pass.dto";
+import type { UpdatePensionPassDto } from "../../../domain/dtos/pension/update-pension-pass.dto";
 import {
   canAccessProjectFromRequest,
   getAllowedProjectIdsFromRequest,
@@ -18,8 +18,6 @@ import type { PensionRepository } from "../../../domain/repositories/pension/pen
 
 type AuthenticatedRequest = Request & { uid?: string };
 
-const getIdempotencyKey = (req: Request) => String(req.header("Idempotency-Key") ?? "").trim();
-
 export class PensionPassController {
   constructor(
     private readonly service: PensionPassService,
@@ -30,8 +28,7 @@ export class PensionPassController {
 
   createPensionPass = async (req: Request, res: Response) => {
     try {
-      const [error, dto] = CreatePensionPassDto.create(req.body);
-      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
+      const dto = req.body as CreatePensionPassDto;
       const projectId = await this.service.getProyectoIdByPensionId(dto.pension);
       if (!canAccessProjectFromRequest(req, projectId)) {
         throw CustomError.forbidden("Acceso denegado");
@@ -123,7 +120,7 @@ export class PensionPassController {
       const contractMonths = Number((req.body as { contractMonths?: unknown }).contractMonths ?? 1);
       if (!pensionId) throw CustomError.badRequest("'pensionId' es requerido");
       return res.status(200).json({
-        pensionPass: await this.service.precontractPensionPass(uid, pensionId, contractMonths, getIdempotencyKey(req)),
+        pensionPass: await this.service.precontractPensionPass(uid, pensionId, contractMonths, String(res.locals.idempotencyKey)),
       });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -136,8 +133,7 @@ export class PensionPassController {
       if (!uid) throw CustomError.unauthorized("No autorizado");
       const contractMonths = Number((req.body as { contractMonths?: unknown }).contractMonths ?? 1);
       const paymentIntentId = String(req.body?.paymentIntentId ?? "").trim();
-      const operationKey = getIdempotencyKey(req);
-      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(operationKey)) throw CustomError.badRequest("Idempotency-Key invalida");
+      const operationKey = String(res.locals.idempotencyKey);
       await this.requireSucceededPayment(uid, String(req.params.id), "renewal", paymentIntentId, contractMonths, operationKey);
       return res.status(200).json({
         pensionPass: await this.service.renewPensionPass(uid, String(req.params.id), contractMonths, operationKey),
@@ -152,8 +148,7 @@ export class PensionPassController {
       const uid = (req as AuthenticatedRequest).uid;
       if (!uid) throw CustomError.unauthorized("No autorizado");
       const paymentIntentId = String(req.body?.paymentIntentId ?? "").trim();
-      const operationKey = getIdempotencyKey(req);
-      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(operationKey)) throw CustomError.badRequest("Idempotency-Key invalida");
+      const operationKey = String(res.locals.idempotencyKey);
       await this.requireSucceededPayment(uid, String(req.params.id), "pension", paymentIntentId, 1, operationKey);
       return res.status(200).json({
         pensionPass: await this.service.contractPensionPass(uid, String(req.params.id), operationKey),
@@ -170,8 +165,7 @@ export class PensionPassController {
       if (!canAccessProjectFromRequest(req, currentProject)) {
         throw CustomError.forbidden("Acceso denegado");
       }
-      const [error, dto] = UpdatePensionPassDto.create(req.body);
-      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
+      const dto = req.body as UpdatePensionPassDto;
       if (dto.pension) {
         const nextProject = await this.service.getProyectoIdByPensionId(dto.pension);
         if (!canAccessProjectFromRequest(req, nextProject)) {

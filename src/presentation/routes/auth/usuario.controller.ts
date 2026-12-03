@@ -1,110 +1,18 @@
 import { Request, Response } from "express";
-import { CreateUsuarioDto } from "../../../domain/dtos/auth/create-usuario.dto";
-import { UpdateUsuarioDto } from "../../../domain/dtos/auth/update-usuario.dto";
+import type { CreateUserDto } from "../../../domain/dtos/auth/create-user.dto";
+import type { UpdateUserDto } from "../../../domain/dtos/auth/update-user.dto";
 import { UsuarioService } from "../../../application/services/auth/usuario.service";
 import { ErrorService } from "../../helpers/error.service";
 import { deleteManagedUserImage } from "../../../config/plugins/user-image.plugin";
-
-const parseArrayField = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value;
-  if (typeof value !== "string") return value;
-
-  const normalized = value.trim();
-
-  if (!normalized) {
-    return [];
-  }
-
-  try {
-    const parsed = JSON.parse(normalized);
-    return Array.isArray(parsed) ? parsed : value;
-  } catch {
-    return value;
-  }
-};
-
-const parseBooleanField = (value: unknown): boolean | undefined => {
-  if (typeof value === "boolean") return value;
-  if (typeof value !== "string") return undefined;
-
-  const normalized = value.trim().toLowerCase();
-
-  if (["true", "1", "yes", "on"].includes(normalized)) {
-    return true;
-  }
-
-  if (["false", "0", "no", "off"].includes(normalized)) {
-    return false;
-  }
-
-  return undefined;
-};
-
-const parseCoordinatesField = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value;
-  if (typeof value !== "string") return value;
-
-  const normalized = value.trim();
-
-  if (!normalized) {
-    return undefined;
-  }
-
-  try {
-    const parsed = JSON.parse(normalized);
-    return Array.isArray(parsed) ? parsed : value;
-  } catch {
-    return value;
-  }
-};
-
-const normalizeUsuarioRequestBody = (
-  body: Record<string, unknown>,
-): Record<string, unknown> => {
-  const normalizedBody: Record<string, unknown> = {
-    ...body,
-    coordinates: parseCoordinatesField(body.coordinates),
-    allowedApps: parseArrayField(body.allowedApps),
-    appPermissions: parseArrayField(body.appPermissions),
-    parkings: parseArrayField(body.parkings),
-    modules: parseArrayField(body.modules),
-  };
-
-  const google = parseBooleanField(body.google);
-
-  if (google !== undefined) {
-    normalizedBody.google = google;
-  }
-
-  const emailValidated = parseBooleanField(body.emailValidated);
-
-  if (emailValidated !== undefined) {
-    normalizedBody.emailValidated = emailValidated;
-  }
-
-  return normalizedBody;
-};
 
 export class UsuarioController {
   constructor(private readonly usuarioService: UsuarioService) {}
 
   createUsuario = async (req: Request, res: Response) => {
     try {
-      const body = normalizeUsuarioRequestBody(
-        req.body as Record<string, unknown>,
-      );
+      const createUserDto = req.body as CreateUserDto;
 
-      if (req.file?.filename) {
-        body.img = `/uploads/users/${req.file.filename}`;
-      }
-
-      const [error, createUsuarioDto] = CreateUsuarioDto.create(body);
-
-      if (error || !createUsuarioDto) {
-        return ErrorService.send(res, 400, error ?? "No se pudo crear el usuario", "VALIDATION_ERROR");
-      }
-
-      const usuario = await this.usuarioService.createUsuario(createUsuarioDto);
+      const usuario = await this.usuarioService.createUsuario(createUserDto);
 
       return res.status(201).json({
         usuario,
@@ -148,27 +56,11 @@ export class UsuarioController {
     try {
       const id = String(req.params.id);
 
-      const body = normalizeUsuarioRequestBody(
-        req.body as Record<string, unknown>,
-      );
-
-      const clearImage = parseBooleanField(body.clearImage) === true;
-
-      if (req.file?.filename) {
-        body.img = `/uploads/users/${req.file.filename}`;
-      } else if (clearImage) {
-        body.img = "";
-      }
-
-      const [error, updateUsuarioDto] = UpdateUsuarioDto.create(body);
-
-      if (error || !updateUsuarioDto) {
-        return ErrorService.send(res, 400, error ?? "No se pudo actualizar el usuario", "VALIDATION_ERROR");
-      }
+      const updateUserDto = req.body as UpdateUserDto;
 
       const usuario = await this.usuarioService.updateUsuario(
         id,
-        updateUsuarioDto,
+        updateUserDto,
       );
 
       return res.status(200).json({

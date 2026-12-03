@@ -1,3 +1,5 @@
+import { SyncEventSchema, HeartbeatSnapshotSchema, InstallationLinkRequestSchema, AccessUserEmailParamsSchema, AccessUserPhoneParamsSchema, AccessUserLookupSchema } from "../../../domain/dtos/sync/sync.dto";
+import { validate } from "../../middlewares/validate.middleware";
 import { Router } from "express";
 import { buildSyncController, buildReleasesController } from "../../dependencies";
 import { failedAuthLimiter, rateLimitMiddleware } from "../../middlewares/rate-limit.middleware";
@@ -19,7 +21,7 @@ export class SyncRoutes {
     // A valid token still cannot flood the approval queue with requests.
     const linkRequests = rateLimitMiddleware({ windowMs: 60 * 60 * 1000, maxRequests: 30 });
     router.post("/installation-link/preview", linkTokenGuesses, requireLinkTokenAuth, controller.previewInstallationLink);
-    router.post("/installation-requests", linkTokenGuesses, linkRequests, requireLinkTokenAuth, controller.requestInstallationLink);
+    router.post("/installation-requests", linkTokenGuesses, linkRequests, requireLinkTokenAuth, validate({ body: InstallationLinkRequestSchema }), controller.requestInstallationLink);
     router.get("/installation-request/status", linkTokenGuesses, requireLinkTokenAuth, controller.getInstallationRequestStatus);
 
     // Operation: authenticated with the installation's own sync token, scoped to its project.
@@ -30,12 +32,12 @@ export class SyncRoutes {
     router.post("/mobile-commands/:operationId/complete", controller.completeMobileCommand);
     router.get("/configuration/:proyectoId", controller.getConfiguration);
     router.get("/access-snapshot/:proyectoId", controller.getAccessSnapshot);
-    router.get("/access-user/by-correo/:correo", controller.getAccessUserByCorreo);
-    router.get("/access-user/by-telefono/:telefono", controller.getAccessUserByTelefono);
-    router.post("/heartbeat-snapshot", controller.receiveHeartbeatSnapshot);
+    router.get("/access-user/by-correo/:correo", validate({ params: AccessUserEmailParamsSchema, query: AccessUserLookupSchema }), controller.getAccessUserByCorreo);
+    router.get("/access-user/by-telefono/:telefono", validate({ params: AccessUserPhoneParamsSchema, query: AccessUserLookupSchema }), controller.getAccessUserByTelefono);
+    router.post("/heartbeat-snapshot", validate({ body: HeartbeatSnapshotSchema }), controller.receiveHeartbeatSnapshot);
     // The versions this installation and its vending machines should run (REFACTO#67).
     router.get("/releases", buildReleasesController().desiredForInstallation);
-    router.post("/events", controller.receiveEvent);
+    router.post("/events", validate({ body: SyncEventSchema }), controller.receiveEvent);
 
     return router;
   }

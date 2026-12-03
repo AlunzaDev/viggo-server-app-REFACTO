@@ -12,7 +12,7 @@ presentation -> application -> domain <- infrastructure
 
 | Carpeta | Qué va | Qué no va |
 |---|---|---|
-| `domain/entities`, `domain/dtos` | Entidades y validación de entrada (`XDto.create(body)` devuelve `[error, dto]`). | Express, Prisma, disco, variables de entorno. |
+| `domain/entities`, `domain/dtos` | Entidades y validación de entrada: cada DTO es un esquema zod (`XSchema`) con su tipo (`XDto = z.infer<typeof XSchema>`); los helpers comunes están en `domain/dtos/shared/zod.ts`. | Express, Prisma, disco, variables de entorno. |
 | `domain/datasources`, `domain/repositories` | Contratos abstractos de acceso a datos. | Implementaciones. |
 | `domain/ports` | Contratos para dependencias externas: `PasswordHasher`, `TokenSigner`, `EmailSender`, `PaymentProvider`. | Adaptadores concretos. |
 | `domain/policies/<módulo>` | Reglas de negocio puras: cálculos, validaciones y decisiones con todos sus datos por parámetro. | Repositorios, reloj del sistema, red, estado mutable. |
@@ -21,10 +21,10 @@ presentation -> application -> domain <- infrastructure
 | `infrastructure/datasources` | Consultas Prisma/SQL y transformación de filas en entidades. | Reglas de negocio. |
 | `infrastructure/repositories` | Implementaciones que delegan en datasources. | Decisiones de negocio. |
 | `infrastructure/auth`, `infrastructure/email`, `infrastructure/payments`, `infrastructure/external-payments` | Implementaciones de contratos externos del dominio. | Dependencias de application o presentation. |
-| `presentation/routes/<módulo>/*.controller.ts` | Lee la petición, arma DTOs, llama al servicio y responde. | Reglas de negocio, consultas a la base. |
-| `presentation/routes/<módulo>/*.routes.ts` | Rutas y middlewares. | Handlers, construcción de servicios, consultas. |
+| `presentation/routes/<módulo>/*.controller.ts` | Recibe `req.body`, `req.query` y `req.params` ya validados, llama al servicio y responde. No vuelve a validar. | Reglas de negocio, consultas a la base. |
+| `presentation/routes/<módulo>/*.routes.ts` | Rutas y middlewares; `validate({ params, query, body })` va después de auth y de multer. | Handlers, construcción de servicios, consultas. |
 | `presentation/dependencies` | Composición de datasources, repositorios, adaptadores, servicios y controllers (`buildXController()`). | Lógica de negocio. |
-| `presentation/middlewares` | Autenticación, permisos y carga de archivos. | Casos de uso. |
+| `presentation/middlewares` | Autenticación, permisos, carga de archivos, normalización de campos multipart, `validate` (400 `VALIDATION_ERROR` con `details.fields`) y `requireIdempotencyKey`. | Casos de uso. |
 | `config/plugins` | Configuración y utilidades técnicas, incluidos adaptadores de librerías. | Reglas de negocio. |
 
 Las policies no ejecutan efectos: los servicios deciden cuándo invocarlas y coordinan las operaciones mediante las interfaces del dominio. `presentation/dependencies` conecta dichas interfaces con sus implementaciones; `repositories.dependencies.ts` importa de infrastructure.
@@ -81,7 +81,7 @@ Estadísticas (`docs/estadisticas.md`) usa un solo puerto, `MetricsReader` (`dom
 
 ## Módulo nuevo: lista de verificación
 
-1. Entidad y DTOs en domain, con su validación.
+1. Entidad en domain y esquemas zod de entrada en `domain/dtos/<módulo>/`, conectados con `validate(...)` en las rutas.
 2. Contratos del datasource y repositorio en domain, si requiere persistencia; otros contratos externos en `domain/ports`.
 3. Implementaciones en infrastructure.
 4. Reglas puras en `domain/policies/<módulo>` y pruebas Vitest en `tests/unit/policies/<módulo>`. Si una regla necesita acceso a datos o al reloj, el servicio obtiene esos datos y coordina su aplicación.

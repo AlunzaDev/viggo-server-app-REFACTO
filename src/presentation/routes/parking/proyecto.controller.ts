@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
-import { CreateProyectoDto } from "../../../domain/dtos/parking/create-proyecto.dto";
-import { ProyectoListQueryDto } from "../../../domain/dtos/parking/proyecto-list-query.dto";
-import { UpdateProyectoDto } from "../../../domain/dtos/parking/update-proyecto.dto";
+import type { CreateProjectDto } from "../../../domain/dtos/parking/create-project.dto";
+import type { ProjectListQueryDto } from "../../../domain/dtos/parking/project-list-query.dto";
+import type { UpdateProjectDto } from "../../../domain/dtos/parking/update-project.dto";
 import { ErrorService } from "../../helpers/error.service";
 import { deleteManagedProjectImage } from "../../../config/plugins/project-image.plugin";
 import { projectAccessFromRequest } from "../../middlewares";
@@ -13,61 +13,7 @@ import {
   parsePaginationDateQuery,
 } from "../../../application/services/shared/pagination-query";
 
-const parseBooleanField = (value: unknown): boolean | undefined => {
-  if (typeof value === "boolean") return value;
-  if (typeof value !== "string") return undefined;
-
-  const normalized = value.trim().toLowerCase();
-  if (["true", "1", "yes", "on"].includes(normalized)) return true;
-  if (["false", "0", "no", "off"].includes(normalized)) return false;
-
-  return undefined;
-};
-
-const parseCoordinatesField = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value;
-  if (typeof value !== "string") return value;
-
-  const normalized = value.trim();
-  if (!normalized) return undefined;
-
-  try {
-    const parsed = JSON.parse(normalized);
-    return Array.isArray(parsed) ? parsed : value;
-  } catch {
-    return value;
-  }
-};
-
-const parseJsonField = (value: unknown): unknown => {
-  if (typeof value !== "string") return value;
-
-  const normalized = value.trim();
-  if (!normalized) return undefined;
-
-  try {
-    return JSON.parse(normalized);
-  } catch {
-    return value;
-  }
-};
-
-const normalizeProyectoRequestBody = (body: Record<string, unknown>) => {
-  const normalizedBody: Record<string, unknown> = {
-    ...body,
-    coordinates: parseCoordinatesField(body.coordinates),
-    remoteSupport: parseJsonField(body.remoteSupport),
-  };
-
-  const estado = parseBooleanField(body.estado);
-  if (estado !== undefined) {
-    normalizedBody.estado = estado;
-  }
-
-  return normalizedBody;
-};
-
-/** HTTP for the parkings: reads the (multipart) form; the rules and the user's scope live in ProyectoService. */
+/** HTTP for the parkings; the rules and the user's scope live in ProyectoService. */
 export class ProyectoController {
   constructor(private readonly proyectos: ProyectoService) {}
 
@@ -81,10 +27,7 @@ export class ProyectoController {
 
   createProyecto = async (req: Request, res: Response) => {
     try {
-      const body = normalizeProyectoRequestBody(req.body as Record<string, unknown>);
-      if (req.file?.filename) body.img = `/uploads/projects/${req.file.filename}`;
-      const [error, dto] = CreateProyectoDto.create(body);
-      if (error || !dto) return ErrorService.send(res, 400, error ?? "Datos inválidos", "VALIDATION_ERROR");
+      const dto = req.body as CreateProjectDto;
       return res.status(201).json(await this.proyectos.createProyecto(dto));
     } catch (error) {
       // The uploaded image is not kept when the parking was not created.
@@ -96,11 +39,10 @@ export class ProyectoController {
   /** Without `page`/`limit` the whole list; with them, a page. */
   getProyectos = async (req: Request, res: Response) => {
     try {
-      const [error, query] = ProyectoListQueryDto.create(req.query as Record<string, unknown>);
-      if (error || !query) return ErrorService.send(res, 400, error ?? "Datos inválidos", "VALIDATION_ERROR");
-      const { page, limit } = parsePaginationDateQuery(req.query);
-      const proyectos = await this.proyectos.listProyectos(query, projectAccessFromRequest(req));
-      if (req.query.page === undefined && req.query.limit === undefined) return res.status(200).json({ proyectos });
+      const query = req.query as unknown as ProjectListQueryDto;
+      const { page, limit } = parsePaginationDateQuery(query);
+      const proyectos = await this.proyectos.listProyectos({ estado: query.estado, ciudad: query.ciudad, search: query.search }, projectAccessFromRequest(req));
+      if (query.page === undefined && query.limit === undefined) return res.status(200).json({ proyectos });
       return res.status(200).json(buildPaginatedResponse("proyectos", paginateArray(proyectos, page, limit), proyectos.length, page, limit));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -143,11 +85,7 @@ export class ProyectoController {
 
   updateProyecto = async (req: Request, res: Response) => {
     try {
-      const body = normalizeProyectoRequestBody(req.body as Record<string, unknown>);
-      if (req.file?.filename) body.img = `/uploads/projects/${req.file.filename}`;
-      else if (parseBooleanField(body.clearImage) === true) body.img = "";
-      const [error, dto] = UpdateProyectoDto.create(body);
-      if (error || !dto) return ErrorService.send(res, 400, error ?? "Datos inválidos", "VALIDATION_ERROR");
+      const dto = req.body as UpdateProjectDto;
       return res.status(200).json({ proyecto: await this.proyectos.updateProyecto(String(req.params.id), dto, projectAccessFromRequest(req)) });
     } catch (error) {
       if (req.file?.filename) deleteManagedProjectImage(`/uploads/projects/${req.file.filename}`);

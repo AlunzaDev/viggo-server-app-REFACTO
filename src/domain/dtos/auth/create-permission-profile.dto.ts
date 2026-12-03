@@ -1,65 +1,25 @@
-import {
-  getInvalidUserModulesForApp,
-  isUserAppAccess,
-  normalizeUserModulesForApp,
-  type UserAppAccess,
-  type UserModuleAccess,
-} from "../../constants";
+import { getInvalidUserModulesForApp, isUserAppAccess, normalizeUserModulesForApp, type UserAppAccess } from "../../constants";
+import { z, requiredText } from "../shared/zod";
+import { optionalBoolean } from "./user-fields";
 
-export class CreatePermissionProfileDto {
-  private constructor(
-    public readonly app: UserAppAccess,
-    public readonly nombre: string,
-    public readonly modules: UserModuleAccess[],
-    public readonly descripcion?: string,
-    public readonly estado: boolean = true,
-  ) {}
-
-  static create(
-    body: Record<string, unknown>,
-  ): [string?, CreatePermissionProfileDto?] {
-    const app = body.app;
-
-    const nombre = typeof body.nombre === "string" ? body.nombre.trim() : "";
-
-    const descripcion =
-      typeof body.descripcion === "string" && body.descripcion.trim().length > 0
-        ? body.descripcion.trim()
-        : undefined;
-
-    const estado = typeof body.estado === "boolean" ? body.estado : true;
-
-    if (!isUserAppAccess(app)) {
-      return ["'app' no es una aplicación válida"];
-    }
-
-    if (!nombre) {
-      return ["'nombre' es requerido"];
-    }
-
-    if (!Array.isArray(body.modules)) {
-      return ["'modules' debe ser un arreglo"];
-    }
-
-    const invalidModules = getInvalidUserModulesForApp(body.modules, app);
-
-    if (invalidModules.length > 0) {
-      return [
-        `Los siguientes módulos no pertenecen a ${app}: ${invalidModules.join(", ")}`,
-      ];
-    }
-
-    const modules = normalizeUserModulesForApp(body.modules, app);
-
-    if (modules.length === 0) {
-      return [
-        "'modules' debe incluir al menos un módulo válido para la aplicación seleccionada",
-      ];
-    }
-
-    return [
-      undefined,
-      new CreatePermissionProfileDto(app, nombre, modules, descripcion, estado),
-    ];
+export const CreatePermissionProfileSchema = z.object({
+  app: z.custom<UserAppAccess>(isUserAppAccess, "'app' no es una aplicación válida"),
+  nombre: requiredText("'nombre' es requerido"),
+  modules: z.custom<unknown[]>(Array.isArray, "'modules' debe ser un arreglo"),
+  descripcion: z.unknown().optional().transform((value) => typeof value === "string" && value.trim() ? value.trim() : undefined),
+  estado: optionalBoolean.transform((value) => value ?? true),
+}, { error: "'app' no es una aplicación válida" }).transform((body, ctx) => {
+  const invalidModules = getInvalidUserModulesForApp(body.modules, body.app);
+  if (invalidModules.length > 0) {
+    ctx.addIssue({ code: "custom", path: ["modules"], message: `Los siguientes módulos no pertenecen a ${body.app}: ${invalidModules.join(", ")}` });
+    return z.NEVER;
   }
-}
+  const modules = normalizeUserModulesForApp(body.modules, body.app);
+  if (modules.length === 0) {
+    ctx.addIssue({ code: "custom", path: ["modules"], message: "'modules' debe incluir al menos un módulo válido para la aplicación seleccionada" });
+    return z.NEVER;
+  }
+  return { ...body, modules, descripcion: body.descripcion };
+});
+
+export type CreatePermissionProfileDto = z.infer<typeof CreatePermissionProfileSchema>;

@@ -13,10 +13,7 @@ export class StripePaymentController {
       const usuarioId = (req as AuthenticatedRequest).uid;
       const body = req.body as Record<string, unknown>;
       if (!usuarioId) throw CustomError.unauthorized("No autorizado");
-      const idempotencyKey = String(req.header("Idempotency-Key") ?? "").trim();
-      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
-        throw CustomError.badRequest("Idempotency-Key invalida");
-      }
+      const idempotencyKey = String(res.locals.idempotencyKey);
 
       const operation = String(body.operation ?? "") as "contract" | "renew";
       const response = await this.stripePaymentService.createPaymentIntent(usuarioId, {

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "../../../generated/prisma/client";
-import type { ModuloSubmoduloDtoValues } from "../../../domain/dtos/parking/modulo-submodulo.dto";
+import type { ModuleSubmoduleDto } from "../../../domain/dtos/parking/module-submodule.dto";
 import {
   ModuloEntity,
   type ModuloRemoteSupport,
@@ -69,7 +69,7 @@ export const toModuloEntity = (row: ModuloRow): ModuloEntity => {
 };
 
 /** Columns of a sub-module, with the same defaults Mongo applied. */
-export const toSubmoduloData = (submodulo: ModuloSubmoduloDtoValues | ModuloSubmodulo) => ({
+export const toSubmoduloData = (submodulo: ModuleSubmoduleDto | ModuloSubmodulo) => ({
   submoduloId: submodulo.submoduloId || randomUUID(),
   nombre: submodulo.nombre,
   tipo: submodulo.tipo,

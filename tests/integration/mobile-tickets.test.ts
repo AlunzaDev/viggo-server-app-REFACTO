@@ -1,3 +1,6 @@
+import { CreateMobileTicketSchema, ExitMobileTicketSchema, TicketPaymentIntentSchema, MobileHistoryQuerySchema } from "../../src/domain/dtos/mobile/mobile-operation.dto";
+import { validate } from "../../src/presentation/middlewares/validate.middleware";
+import { requireIdempotencyKey } from "../../src/presentation/middlewares/idempotency-key.middleware";
 import express from "express";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
@@ -88,14 +91,14 @@ describe("App tickets (/api/mobile/tickets)", () => {
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => { (req as express.Request & { uid: string }).uid = String(req.header("X-User")); next(); });
-    app.post("/tickets", controller.createTicket);
+    app.post("/tickets", requireIdempotencyKey({ code: "VALIDATION_ERROR" }), validate({ body: CreateMobileTicketSchema }), controller.createTicket);
     app.get("/tickets/current", controller.getCurrentTicket);
-    app.get("/tickets/history", controller.getTicketHistory);
-    app.post("/tickets/exit", controller.exitTicket);
-    app.post("/tickets/:ticketId/payment-intent", controller.createTicketPaymentIntent);
+    app.get("/tickets/history", validate({ query: MobileHistoryQuerySchema }), controller.getTicketHistory);
+    app.post("/tickets/exit", requireIdempotencyKey({ code: "VALIDATION_ERROR", message: "Idempotency-Key, projectId y moduleToken son requeridos" }), validate({ body: ExitMobileTicketSchema }), controller.exitTicket);
+    app.post("/tickets/:ticketId/payment-intent", requireIdempotencyKey({ code: "VALIDATION_ERROR" }), validate({ params: TicketPaymentIntentSchema }), controller.createTicketPaymentIntent);
     app.post("/tickets/:ticketId/confirm", controller.confirmTicketPayment);
     app.get("/operations/:operationId", controller.getOperation);
-    app.get("/payments/history", controller.getPaymentHistory);
+    app.get("/payments/history", validate({ query: MobileHistoryQuerySchema }), controller.getPaymentHistory);
     app.get("/payments/history/:paymentId", controller.getPaymentHistoryDetail);
     server = app.listen(0, "127.0.0.1");
     await new Promise((resolve) => server.once("listening", resolve));

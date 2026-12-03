@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import type { MobileOperationRecord } from "../../../domain/datasources/mobile/mobile-operation.datasource";
-import {
+import type {
   CreateMobileTicketDto,
   ExitMobileTicketDto,
   MobileHistoryQueryDto,
@@ -8,7 +8,6 @@ import {
   TicketPaymentIntentDto,
 } from "../../../domain/dtos/mobile/mobile-operation.dto";
 import { ErrorService } from "../../helpers/error.service";
-import { CustomError } from "../../../domain/errors/custom.error";
 import type { MobileOperationService, PaymentIntent } from "../../../application/services/mobile/mobile-operation.service";
 
 type AuthenticatedRequest = Request & { uid?: string };
@@ -24,8 +23,7 @@ export class MobileOperationController {
 
   createTicket = async (req: Request, res: Response) => {
     try {
-      const [error, dto] = CreateMobileTicketDto.create(req.header("Idempotency-Key"), req.body);
-      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
+      const dto: CreateMobileTicketDto = { ...(req.body as Pick<CreateMobileTicketDto, "moduleToken" | "projectId">), idempotencyKey: String(res.locals.idempotencyKey) };
       const { operation, replayed } = await this.mobile.createTicket(userIdOf(req), dto);
       return res.status(replayed && operation.status === "completed" ? 200 : 202).json({ operation });
     } catch (error) {
@@ -35,8 +33,7 @@ export class MobileOperationController {
 
   accessWithPensionPass = async (req: Request, res: Response) => {
     try {
-      const [error, dto] = PensionPassAccessDto.create(req.header("Idempotency-Key"), req.params.id, req.body);
-      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
+      const dto: PensionPassAccessDto = { ...(req.body as Pick<PensionPassAccessDto, "moduleToken" | "projectId">), idempotencyKey: String(res.locals.idempotencyKey), pensionPassId: String(req.params.id) };
       return this.pensionAccessResponse(res, await this.mobile.accessWithPensionPass(userIdOf(req), dto));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -80,7 +77,7 @@ export class MobileOperationController {
 
   getTicketHistory = async (req: Request, res: Response) => {
     try {
-      return res.status(200).json(await this.mobile.ticketHistory(userIdOf(req), MobileHistoryQueryDto.create(req.query as Record<string, unknown>)));
+      return res.status(200).json(await this.mobile.ticketHistory(userIdOf(req), req.query as unknown as MobileHistoryQueryDto));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }
@@ -88,7 +85,7 @@ export class MobileOperationController {
 
   getPaymentHistory = async (req: Request, res: Response) => {
     try {
-      return res.status(200).json(await this.mobile.paymentHistory(userIdOf(req), MobileHistoryQueryDto.create(req.query as Record<string, unknown>)));
+      return res.status(200).json(await this.mobile.paymentHistory(userIdOf(req), req.query as unknown as MobileHistoryQueryDto));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }
@@ -104,8 +101,7 @@ export class MobileOperationController {
 
   exitTicket = async (req: Request, res: Response) => {
     try {
-      const [error, dto] = ExitMobileTicketDto.create(req.header("Idempotency-Key"), req.body);
-      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
+      const dto: ExitMobileTicketDto = { ...(req.body as Pick<ExitMobileTicketDto, "moduleToken" | "projectId">), idempotencyKey: String(res.locals.idempotencyKey) };
       const operation = await this.mobile.exitTicket(userIdOf(req), dto);
       if (operation.status !== "completed") {
         const message = (operation.status === "failed" ? operation.error : undefined) ?? "No se pudo completar la salida del ticket";
@@ -119,8 +115,7 @@ export class MobileOperationController {
 
   createTicketPaymentIntent = async (req: Request, res: Response) => {
     try {
-      const [error, dto] = TicketPaymentIntentDto.create(req.header("Idempotency-Key"), req.params.ticketId);
-      if (error || !dto) throw CustomError.badRequest(error ?? "Datos de solicitud inválidos", undefined, "VALIDATION_ERROR");
+      const dto: TicketPaymentIntentDto = { idempotencyKey: String(res.locals.idempotencyKey), ticketId: String(req.params.ticketId) };
       const { intent, created } = await this.mobile.createTicketPaymentIntent(userIdOf(req), dto);
       return res.status(created ? 201 : 200).json({ paymentIntent: serializeIntent(intent) });
     } catch (error) {

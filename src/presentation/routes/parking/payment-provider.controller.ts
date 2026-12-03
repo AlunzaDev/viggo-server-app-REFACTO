@@ -1,8 +1,7 @@
 import { Request, Response } from "express";
-import { PaymentProviderDto } from "../../../domain/dtos/parking/payment-provider.dto";
+import type { CreatePaymentProviderDto, UpdatePaymentProviderDto } from "../../../domain/dtos/parking/payment-provider.dto";
 import { PaymentProviderService } from "../../../application/services/parking/payment-provider.service";
 import { ErrorService } from "../../helpers/error.service";
-import { CustomError } from "../../../domain/errors/custom.error";
 
 export class PaymentProviderController {
   constructor(private readonly service: PaymentProviderService) {}
@@ -11,11 +10,11 @@ export class PaymentProviderController {
     catch (error) { return ErrorService.handleApiError(error, res); }
   };
   create = async (req: Request, res: Response) => {
-    try { const body = { ...req.body, ...(req.file?.filename ? { logo: `/uploads/providers/${req.file.filename}` } : {}) }; const [error, dto] = PaymentProviderDto.create(body); if (error) throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR"); return res.status(201).json({ proveedor: await this.service.create(dto!) }); }
+    try { const dto = req.body as CreatePaymentProviderDto; return res.status(201).json({ proveedor: await this.service.create(dto) }); }
     catch (error) { return ErrorService.handleApiError(error, res); }
   };
   update = async (req: Request, res: Response) => {
-    try { const body = { ...req.body, ...(req.file?.filename ? { logo: `/uploads/providers/${req.file.filename}` } : {}) }; const [error, dto] = PaymentProviderDto.update(body); if (error) throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR"); return res.json({ proveedor: await this.service.update(String(req.params.id), dto!) }); }
+    try { const dto = req.body as UpdatePaymentProviderDto; return res.json({ proveedor: await this.service.update(String(req.params.id), dto) }); }
     catch (error) { return ErrorService.handleApiError(error, res); }
   };
   testConnection = async (req: Request, res: Response) => {

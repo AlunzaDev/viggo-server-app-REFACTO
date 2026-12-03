@@ -1,3 +1,6 @@
+import { PensionPassAccessSchema, PensionPassAccessParamsSchema } from "../../src/domain/dtos/mobile/mobile-operation.dto";
+import { validate } from "../../src/presentation/middlewares/validate.middleware";
+import { requireIdempotencyKey } from "../../src/presentation/middlewares/idempotency-key.middleware";
 import express from "express";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
@@ -75,7 +78,7 @@ describe("POST /api/mobile/pension-pass/:id/access", () => {
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => { (req as express.Request & { uid: string }).uid = String(req.header("X-User")); next(); });
-    app.post("/pension-pass/:id/access", controller.accessWithPensionPass);
+    app.post("/pension-pass/:id/access", requireIdempotencyKey({ code: "VALIDATION_ERROR" }), validate({ params: PensionPassAccessParamsSchema, body: PensionPassAccessSchema }), controller.accessWithPensionPass);
     app.get("/pension-pass/:id/movements", buildPensionPassController().getMyPensionPassMovements);
     server = app.listen(0, "127.0.0.1");
     await new Promise((resolve) => server.once("listening", resolve));

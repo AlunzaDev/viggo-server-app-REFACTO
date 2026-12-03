@@ -1,22 +1,17 @@
-import { PensionValidezItemEntity } from "../../entities/pension/pension.entity";
+import { z } from "../shared/zod";
 
-export class UpdatePensionDto {
-    private constructor(
-        public readonly proyecto?: string,
-        public readonly nombre?: string,
-        public readonly validez?: PensionValidezItemEntity[],
-        public readonly precio?: number,
-        public readonly estado?: boolean,
-        public readonly descripcion?: string,
-    ) {}
-
-    static create(body: Record<string, unknown>): [string?, UpdatePensionDto?] {
-        return [
-            undefined,
-            new UpdatePensionDto(
-                typeof body.proyecto === "string" ? body.proyecto.trim() : undefined,
-                typeof body.nombre === "string" ? body.nombre.trim() : undefined,
-                Array.isArray(body.validez)
+export const UpdatePensionSchema = z.object({
+  proyecto: z.unknown().optional(),
+  nombre: z.unknown().optional(),
+  validez: z.unknown().optional(),
+  precio: z.unknown().optional(),
+  estado: z.unknown().optional(),
+  descripcion: z.unknown().optional(),
+}).transform((body) => {
+  return {
+    proyecto: typeof body.proyecto === "string" ? body.proyecto.trim() : undefined,
+    nombre: typeof body.nombre === "string" ? body.nombre.trim() : undefined,
+    validez: Array.isArray(body.validez)
                     ? body.validez.map((item) => {
                           const value = item as Record<string, unknown>;
                           return {
@@ -30,12 +25,12 @@ export class UpdatePensionDto {
                           };
                       })
                     : undefined,
-                body.precio !== undefined ? Number(body.precio) : undefined,
-                typeof body.estado === "boolean" ? body.estado : undefined,
-                typeof body.descripcion === "string"
+    precio: body.precio !== undefined ? Number(body.precio) : undefined,
+    estado: typeof body.estado === "boolean" ? body.estado : undefined,
+    descripcion: typeof body.descripcion === "string"
                     ? body.descripcion.trim()
                     : undefined,
-            ),
-        ];
-    }
-}
+  };
+});
+
+export type UpdatePensionDto = z.infer<typeof UpdatePensionSchema>;

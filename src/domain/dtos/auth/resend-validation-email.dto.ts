@@ -1,14 +1,7 @@
-export class ResendValidationEmailDto {
-  private constructor(public readonly correo: string) {}
+import { z, requiredText } from "../shared/zod";
 
-  static create(
-    body: Record<string, unknown>,
-  ): [string?, ResendValidationEmailDto?] {
-    const correo =
-      typeof body.correo === "string" ? body.correo.trim().toLowerCase() : "";
+export const ResendValidationEmailSchema = z.object({
+  correo: requiredText("'correo' es requerido").toLowerCase(),
+}, { error: "'correo' es requerido" });
 
-    if (!correo) return ["'correo' es requerido"];
-
-    return [undefined, new ResendValidationEmailDto(correo)];
-  }
-}
+export type ResendValidationEmailDto = z.infer<typeof ResendValidationEmailSchema>;

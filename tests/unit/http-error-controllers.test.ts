@@ -1,3 +1,9 @@
+import { validate } from "../../src/presentation/middlewares/validate.middleware";
+import { requireIdempotencyKey } from "../../src/presentation/middlewares/idempotency-key.middleware";
+import { CreatePensionSchema } from "../../src/domain/dtos/pension/create-pension.dto";
+import { CreatePensionPassSchema } from "../../src/domain/dtos/pension/create-pension-pass.dto";
+import { SyncEventSchema, InstallationLinkRequestSchema } from "../../src/domain/dtos/sync/sync.dto";
+import { PensionPassAccessSchema, PensionPassAccessParamsSchema, ExitMobileTicketSchema } from "../../src/domain/dtos/mobile/mobile-operation.dto";
 import type { Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PensionController } from "../../src/presentation/routes/pension/pension.controller";
@@ -21,8 +27,16 @@ const request = (overrides: Record<string, unknown> = {}): Request => stub({
 const response = () => {
   const json = vi.fn((value: unknown) => value);
   const status = vi.fn().mockReturnValue({ json });
-  const res: Response = stub({ status, req: { method: "POST", originalUrl: "/api/test" } });
+  const res: Response = stub({ status, locals: {}, req: { method: "POST", originalUrl: "/api/test" } });
   return { res, status, json, body: () => JSON.parse(JSON.stringify(json.mock.calls[0][0])) };
+};
+const run = async (req: Request, res: Response, handler: (req: Request, res: Response) => Promise<unknown>, ...middlewares: import("express").RequestHandler[]) => {
+  for (const middleware of middlewares) {
+    const next = vi.fn();
+    await middleware(req, res, next);
+    if (!next.mock.calls.length) return;
+  }
+  await handler(req, res);
 };
 const assertError = (reply: ReturnType<typeof response>, status: number, message: string, code: string, details: object | null = null) => {
   expect(reply.status).toHaveBeenCalledTimes(1);
@@ -42,8 +56,8 @@ describe("Errores HTTP de pensiones e instalaciones", () => {
     const createPension = vi.fn();
     const controller = new PensionController(stub({ createPension }));
     const reply = response();
-    await controller.createPension(request(), reply.res);
-    assertError(reply, 400, "'proyecto' es requerido", "VALIDATION_ERROR");
+    await run(request(), reply.res, controller.createPension, validate({ body: CreatePensionSchema }));
+    assertError(reply, 400, "'proyecto' es requerido", "VALIDATION_ERROR", { fields: [{ field: "proyecto", message: "'proyecto' es requerido" }] });
     expect(createPension).not.toHaveBeenCalled();
   });
 
@@ -51,9 +65,9 @@ describe("Errores HTTP de pensiones e instalaciones", () => {
     const createPension = vi.fn();
     const controller = new PensionController(stub({ createPension }));
     const reply = response();
-    await controller.createPension(request({ body: {
+    await run(request({ body: {
       proyecto: "proyecto-ajeno", nombre: "Mensual", validez: [{ weekDay: 1, from: [0], to: [23] }], precio: 500,
-    } }), reply.res);
+    } }), reply.res, controller.createPension, validate({ body: CreatePensionSchema }));
     assertError(reply, 403, "Acceso denegado", "FORBIDDEN");
     expect(createPension).not.toHaveBeenCalled();
   });
@@ -68,8 +82,17 @@ describe("Errores HTTP de pensiones e instalaciones", () => {
   it("conserva el mensaje de validación del DTO de pase", async () => {
     const controller = new PensionPassController(stub(), stub(), stub(), stub());
     const reply = response();
-    await controller.createPensionPass(request(), reply.res);
-    assertError(reply, 400, "'name' es requerido", "VALIDATION_ERROR");
+    await run(request(), reply.res, controller.createPensionPass, validate({ body: CreatePensionPassSchema }));
+    assertError(reply, 400, "'name' es requerido", "VALIDATION_ERROR", { fields: [{ field: "name", message: "'name' es requerido" }] });
+  });
+
+  it("conserva el 400 de precontratación sin pensionId", async () => {
+    const precontractPensionPass = vi.fn();
+    const controller = new PensionPassController(stub({ precontractPensionPass }), stub(), stub(), stub());
+    const reply = response();
+    await run(request({ uid: "usuario", header: () => "clave-de-idempotencia-01" }), reply.res, controller.precontractPensionPass, requireIdempotencyKey());
+    assertError(reply, 400, "'pensionId' es requerido", "BAD_REQUEST");
+    expect(precontractPensionPass).not.toHaveBeenCalled();
   });
 
   it("conserva el 400 cuando falta la nota de rechazo", async () => {
@@ -112,7 +135,7 @@ describe("Errores HTTP de sincronización", () => {
     const requestInstallationLink = vi.fn().mockResolvedValue({ status: "already-approved-other-project", request: existing });
     const controller = new SyncController(stub({ requestInstallationLink }), stub(), stub());
     const reply = response();
-    await controller.requestInstallationLink(request({ installationId: "local", proyectoId: "propio" }), reply.res);
+    await run(request({ installationId: "local", proyectoId: "propio" }), reply.res, controller.requestInstallationLink, validate({ body: InstallationLinkRequestSchema }));
     assertError(reply, 409, "Esta instalacion ya fue aprobada para otro proyecto", "CONFLICT", { request: existing });
   });
 
@@ -120,8 +143,8 @@ describe("Errores HTTP de sincronización", () => {
     const receiveEvent = vi.fn();
     const controller = new SyncController(stub({ receiveEvent }), stub(), stub());
     const reply = response();
-    await controller.receiveEvent(request(), reply.res);
-    assertError(reply, 400, "eventId, proyectoId, eventType y aggregateId son requeridos", "VALIDATION_ERROR");
+    await run(request(), reply.res, controller.receiveEvent, validate({ body: SyncEventSchema }));
+    assertError(reply, 400, "eventId, proyectoId, eventType y aggregateId son requeridos", "VALIDATION_ERROR", { fields: [{ field: "", message: "eventId, proyectoId, eventType y aggregateId son requeridos" }] });
     expect(receiveEvent).not.toHaveBeenCalled();
   });
 });
@@ -208,7 +231,7 @@ describe("Errores HTTP de operaciones móviles", () => {
     const operation = { operationId: "operacion", status: "failed", error: "El pase ya se encuentra dentro" };
     const controller = new MobileOperationController(stub({ accessWithPensionPass: vi.fn().mockResolvedValue(operation) }));
     const reply = response();
-    await controller.accessWithPensionPass(mobileRequest(), reply.res);
+    await run(mobileRequest(), reply.res, controller.accessWithPensionPass, requireIdempotencyKey({ code: "VALIDATION_ERROR" }), validate({ params: PensionPassAccessParamsSchema, body: PensionPassAccessSchema }));
     assertError(reply, 409, operation.error, "PENSION_ACCESS_REJECTED", { operation });
   });
 
@@ -216,7 +239,7 @@ describe("Errores HTTP de operaciones móviles", () => {
     const operation = { operationId: "operacion", status: "pending" };
     const controller = new MobileOperationController(stub({ accessWithPensionPass: vi.fn().mockResolvedValue(operation) }));
     const reply = response();
-    await controller.accessWithPensionPass(mobileRequest(), reply.res);
+    await run(mobileRequest(), reply.res, controller.accessWithPensionPass, requireIdempotencyKey({ code: "VALIDATION_ERROR" }), validate({ params: PensionPassAccessParamsSchema, body: PensionPassAccessSchema }));
     assertError(reply, 503, "El estacionamiento no respondio; no se abrio la pluma", "PARKING_OFFLINE", { operation });
   });
 
@@ -225,7 +248,7 @@ describe("Errores HTTP de operaciones móviles", () => {
     const operation = { operationId: "operacion", status: "completed", payload: { pensionPassId: "pase" }, result: { pensionMove } };
     const controller = new MobileOperationController(stub({ accessWithPensionPass: vi.fn().mockResolvedValue(operation) }));
     const reply = response();
-    await controller.accessWithPensionPass(mobileRequest(), reply.res);
+    await run(mobileRequest(), reply.res, controller.accessWithPensionPass, requireIdempotencyKey({ code: "VALIDATION_ERROR" }), validate({ params: PensionPassAccessParamsSchema, body: PensionPassAccessSchema }));
     assertSuccess(reply, 200, { operation, pensionMove, pensionPass: { id: "pase", inParking: true } });
   });
 
@@ -234,7 +257,7 @@ describe("Errores HTTP de operaciones móviles", () => {
     const operation = { operationId: "operacion", status: "failed", error: "Ticket sin pagar", result: { ticket } };
     const controller = new MobileOperationController(stub({ exitTicket: vi.fn().mockResolvedValue(operation) }));
     const reply = response();
-    await controller.exitTicket(mobileRequest(), reply.res);
+    await run(mobileRequest(), reply.res, controller.exitTicket, requireIdempotencyKey({ code: "VALIDATION_ERROR" }), validate({ body: ExitMobileTicketSchema }));
     assertError(reply, 503, operation.error, "SERVICE_UNAVAILABLE", { operation, ticket });
   });
 
@@ -242,7 +265,7 @@ describe("Errores HTTP de operaciones móviles", () => {
     const operation = { operationId: "operacion", status: "pending" };
     const controller = new MobileOperationController(stub({ exitTicket: vi.fn().mockResolvedValue(operation) }));
     const reply = response();
-    await controller.exitTicket(mobileRequest(), reply.res);
+    await run(mobileRequest(), reply.res, controller.exitTicket, requireIdempotencyKey({ code: "VALIDATION_ERROR" }), validate({ body: ExitMobileTicketSchema }));
     assertError(reply, 503, "No se pudo completar la salida del ticket", "SERVICE_UNAVAILABLE", { operation });
   });
 
@@ -251,7 +274,7 @@ describe("Errores HTTP de operaciones móviles", () => {
     const operation = { operationId: "operacion", status: "completed", result: { ticket } };
     const controller = new MobileOperationController(stub({ exitTicket: vi.fn().mockResolvedValue(operation) }));
     const reply = response();
-    await controller.exitTicket(mobileRequest(), reply.res);
+    await run(mobileRequest(), reply.res, controller.exitTicket, requireIdempotencyKey({ code: "VALIDATION_ERROR" }), validate({ body: ExitMobileTicketSchema }));
     assertSuccess(reply, 200, { operation, ticket });
   });
 

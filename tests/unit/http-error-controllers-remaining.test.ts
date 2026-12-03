@@ -1,4 +1,23 @@
+import { ConnectionHistoryQuerySchema } from "../../src/domain/dtos/heartbeat/connection-history-query.dto";
+import { DashboardQuerySchema } from "../../src/domain/dtos/dashboard/dashboard-query.dto";
+import { requireIdempotencyKey } from "../../src/presentation/middlewares/idempotency-key.middleware";
 import express, { type Request, type Response } from "express";
+import type { ZodType } from "zod";
+import { validate } from "../../src/presentation/middlewares/validate.middleware";
+import { normalizeUserBody } from "../../src/presentation/middlewares/user-body.middleware";
+import { RegisterUserSchema } from "../../src/domain/dtos/auth/register-user.dto";
+import { LoginEmailSchema } from "../../src/domain/dtos/auth/login-email.dto";
+import { LoginPhoneSchema } from "../../src/domain/dtos/auth/login-phone.dto";
+import { ForgotPasswordSchema } from "../../src/domain/dtos/auth/forgot-password.dto";
+import { ResetPasswordSchema } from "../../src/domain/dtos/auth/reset-password.dto";
+import { ResendValidationEmailSchema } from "../../src/domain/dtos/auth/resend-validation-email.dto";
+import { CreateUserSchema } from "../../src/domain/dtos/auth/create-user.dto";
+import { CreatePermissionProfileSchema } from "../../src/domain/dtos/auth/create-permission-profile.dto";
+import { CreateModuleSchema } from "../../src/domain/dtos/parking/create-module.dto";
+import { CreateProjectSchema } from "../../src/domain/dtos/parking/create-project.dto";
+import { ProjectListQuerySchema } from "../../src/domain/dtos/parking/project-list-query.dto";
+import { CreatePaymentProviderSchema } from "../../src/domain/dtos/parking/payment-provider.dto";
+import { normalizeProjectBody } from "../../src/presentation/middlewares/project-body.middleware";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { envs } from "../../src/config";
@@ -57,6 +76,32 @@ const assertHandlerError = async (handler: Handler, req: Request, status: number
   assertError(reply, status, message, code);
 };
 
+const assertValidationError = async (schema: ZodType, handler: Handler, message: string, normalizeUser = false, options: { query?: string; project?: boolean } = {}) => {
+  const app = express();
+  app.use(express.json());
+  if (normalizeUser) app.use(normalizeUserBody());
+  if (options.project) app.use(normalizeProjectBody());
+  if (options.query !== undefined) app.get("/", validate({ query: schema }), handler);
+  else app.post("/", validate({ body: schema }), handler);
+  const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
+    const listening = app.listen(0, "127.0.0.1", () => resolve(listening));
+  });
+  try {
+    const port = (server.address() as AddressInfo).port;
+    const reply = await fetch(`http://127.0.0.1:${port}/${options.query ?? ""}`, options.query !== undefined ? undefined : {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+    });
+    expect(reply.status).toBe(400);
+    expect(await reply.json()).toEqual({
+      ...body(400, message, "VALIDATION_ERROR"),
+      details: { fields: expect.arrayContaining([expect.objectContaining({ message })]) },
+    });
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+};
+
 const originalWebhookSecret = envs.STRIPE_WEBHOOK_SECRET;
 beforeEach(() => { envs.STRIPE_WEBHOOK_SECRET = "whsec_test"; });
 afterEach(() => {
@@ -67,14 +112,14 @@ afterEach(() => {
 describe("Errores HTTP de autenticación y usuarios", () => {
   const auth = new AuthController(stub());
   it.each([
-    ["registerUser", auth.registerUser, "'nombre' es requerido"],
-    ["loginCorreo", auth.loginCorreo, "El correo es obligatorio"],
-    ["loginTelefono", auth.loginTelefono, "El teléfono es obligatorio"],
-    ["forgotPassword", auth.forgotPassword, "'correo' es requerido"],
-    ["resetPassword", auth.resetPassword, "'token' es requerido"],
-    ["resendValidationEmail", auth.resendValidationEmail, "'correo' es requerido"],
-  ] as const)("%s devuelve el mensaje original del DTO", async (_name, handler, message) => {
-    await assertHandlerError(handler, request(), 400, message, "VALIDATION_ERROR");
+    ["registerUser", RegisterUserSchema, auth.registerUser, "'nombre' es requerido"],
+    ["loginCorreo", LoginEmailSchema, auth.loginCorreo, "El correo es obligatorio"],
+    ["loginTelefono", LoginPhoneSchema, auth.loginTelefono, "El teléfono es obligatorio"],
+    ["forgotPassword", ForgotPasswordSchema, auth.forgotPassword, "'correo' es requerido"],
+    ["resetPassword", ResetPasswordSchema, auth.resetPassword, "'token' es requerido"],
+    ["resendValidationEmail", ResendValidationEmailSchema, auth.resendValidationEmail, "'correo' es requerido"],
+  ] as const)("%s devuelve el mensaje original del DTO", async (_name, schema, handler, message) => {
+    await assertValidationError(schema, handler, message);
   });
 
   it("conserva el 401 de renovación sin sesión", async () => {
@@ -94,13 +139,13 @@ describe("Errores HTTP de autenticación y usuarios", () => {
   it("valida un usuario antes de invocar el servicio", async () => {
     const createUsuario = vi.fn();
     const controller = new UsuarioController(stub({ createUsuario }));
-    await assertHandlerError(controller.createUsuario, request(), 400, "'nombre' es requerido", "VALIDATION_ERROR");
+    await assertValidationError(CreateUserSchema, controller.createUsuario, "'nombre' es requerido", true);
     expect(createUsuario).not.toHaveBeenCalled();
   });
 
   it("valida el DTO de perfil de permisos", async () => {
     const controller = new PermissionProfileController(stub());
-    await assertHandlerError(controller.createProfile, request(), 400, "'app' no es una aplicación válida", "VALIDATION_ERROR");
+    await assertValidationError(CreatePermissionProfileSchema, controller.createProfile, "'app' no es una aplicación válida");
   });
 
   it("distingue el filtro app inválido de la validación del DTO", async () => {
@@ -113,7 +158,7 @@ describe("Errores HTTP de módulos, proyectos y proveedores", () => {
   it("valida un DTO real de módulo", async () => {
     const createModulo = vi.fn();
     const controller = new ModuloController(stub({ createModulo }));
-    await assertHandlerError(controller.createModulo, request(), 400, "'nombre' es requerido", "VALIDATION_ERROR");
+    await assertValidationError(CreateModuleSchema, controller.createModulo, "'nombre' es requerido");
     expect(createModulo).not.toHaveBeenCalled();
   });
 
@@ -121,7 +166,7 @@ describe("Errores HTTP de módulos, proyectos y proveedores", () => {
     const findById = vi.fn();
     const service = new ModuloCrudService(stub(), stub({ findById }));
     const controller = new ModuloController(service);
-    const req = request({ body: { nombre: "Entrada", proyecto: "otro", tipo: "ENTRADA", identificador: "ENT-1" } });
+    const req = request({ body: CreateModuleSchema.parse({ nombre: "Entrada", proyecto: "otro", tipo: "ENTRADA", identificador: "ENT-1" }) });
     await assertHandlerError(controller.createModulo, req, 403, "Acceso denegado", "FORBIDDEN");
     expect(findById).not.toHaveBeenCalled();
   });
@@ -133,17 +178,17 @@ describe("Errores HTTP de módulos, proyectos y proveedores", () => {
 
   it("valida el DTO de creación de proyecto", async () => {
     const controller = new ProyectoController(stub());
-    await assertHandlerError(controller.createProyecto, request(), 400, "'nombre' es requerido", "VALIDATION_ERROR");
+    await assertValidationError(CreateProjectSchema, controller.createProyecto, "'nombre' es requerido", false, { project: true });
   });
 
   it("valida los filtros de proyectos", async () => {
     const controller = new ProyectoController(stub());
-    await assertHandlerError(controller.getProyectos, request({ query: { estado: "otro" } }), 400, "'estado' debe ser boolean", "VALIDATION_ERROR");
+    await assertValidationError(ProjectListQuerySchema, controller.getProyectos, "'estado' debe ser boolean", false, { query: "?estado=otro" });
   });
 
   it("valida un DTO de proveedor de pago", async () => {
     const controller = new PaymentProviderController(stub());
-    await assertHandlerError(controller.create, request(), 400, "'nombre' es requerido", "VALIDATION_ERROR");
+    await assertValidationError(CreatePaymentProviderSchema, controller.create, "'nombre' es requerido");
   });
 });
 
@@ -166,7 +211,7 @@ describe("Errores HTTP de administración y consultas", () => {
 
   it("valida la consulta del historial de conexiones", async () => {
     const controller = new ConnectionHistoryController(stub());
-    await assertHandlerError(controller.list, request({ query: { proyecto: "otro" } }), 400, "'proyecto' no es válido", "VALIDATION_ERROR");
+    await assertValidationError(ConnectionHistoryQuerySchema, controller.list, "'proyecto' no es válido", false, { query: "?proyecto=otro" });
   });
 
   it("no consulta estadísticas cuando faltan métricas", async () => {
@@ -178,7 +223,7 @@ describe("Errores HTTP de administración y consultas", () => {
 
   it("valida el periodo del dashboard", async () => {
     const controller = new DashboardController(stub(), stub());
-    await assertHandlerError(controller.getMetrics, request(), 400, "Selecciona un período válido de hasta 366 días", "VALIDATION_ERROR");
+    await assertValidationError(DashboardQuerySchema, controller.getMetrics, "Selecciona un período válido de hasta 366 días", false, { query: "" });
   });
 
   it("traduce el error de autenticación de avisos push", async () => {
@@ -195,7 +240,12 @@ describe("Errores HTTP de pagos", () => {
 
   it("conserva el 400 de la clave de idempotencia", async () => {
     const controller = new StripePaymentController(stub());
-    await assertHandlerError(controller.createPaymentIntent, request({ uid: "usuario" }), 400, "Idempotency-Key invalida", "BAD_REQUEST");
+    const reply = response();
+    const req = request({ uid: "usuario" });
+    const next = vi.fn();
+    await requireIdempotencyKey()(req, reply.res, next);
+    if (next.mock.calls.length) await controller.createPaymentIntent(req, reply.res);
+    assertError(reply, 400, "Idempotency-Key invalida", "BAD_REQUEST");
   });
 
   it("conserva el cuerpo exitoso del historial", async () => {

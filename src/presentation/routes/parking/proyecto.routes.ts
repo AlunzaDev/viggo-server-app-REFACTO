@@ -1,4 +1,9 @@
 import { Router } from "express";
+import { validate } from "../../middlewares/validate.middleware";
+import { normalizeProjectBody } from "../../middlewares/project-body.middleware";
+import { CreateProjectSchema } from "../../../domain/dtos/parking/create-project.dto";
+import { UpdateProjectSchema } from "../../../domain/dtos/parking/update-project.dto";
+import { ProjectListQuerySchema } from "../../../domain/dtos/parking/project-list-query.dto";
 import { buildProyectoController } from "../../dependencies";
 import { AuthMiddleware } from "../../middlewares";
 import { AUTH_ROLES } from "../../../domain/constants";
@@ -21,9 +26,11 @@ export class ProyectoRoutes {
       adminRoles,
       projectModuleAccess,
       uploadProjectImage,
+      normalizeProjectBody(),
+      validate({ body: CreateProjectSchema }),
       controller.createProyecto,
     );
-    router.get("/", AuthMiddleware.requireAuth, projectModuleAccess, controller.getProyectos);
+    router.get("/", AuthMiddleware.requireAuth, projectModuleAccess, validate({ query: ProjectListQuerySchema }), controller.getProyectos);
     router.get("/:id", AuthMiddleware.requireAuth, projectModuleAccess, controller.getProyectoById);
     router.get("/:id/tarifa", AuthMiddleware.requireAuth, projectModuleAccess, controller.getParkingRate);
     router.get(
@@ -53,6 +60,8 @@ export class ProyectoRoutes {
       adminRoles,
       projectModuleAccess,
       uploadProjectImage,
+      normalizeProjectBody(true),
+      validate({ body: UpdateProjectSchema }),
       controller.updateProyecto,
     );
     router.delete(

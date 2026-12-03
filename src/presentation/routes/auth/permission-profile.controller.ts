@@ -1,8 +1,8 @@
 import { type Request, type Response } from "express";
 
 import { isUserAppAccess } from "../../../domain/constants";
-import { CreatePermissionProfileDto } from "../../../domain/dtos/auth/create-permission-profile.dto";
-import { UpdatePermissionProfileDto } from "../../../domain/dtos/auth/update-permission-profile.dto";
+import type { CreatePermissionProfileDto } from "../../../domain/dtos/auth/create-permission-profile.dto";
+import type { UpdatePermissionProfileDto } from "../../../domain/dtos/auth/update-permission-profile.dto";
 import { PermissionProfileService } from "../../../application/services/auth/permission-profile.service";
 import { ErrorService } from "../../helpers/error.service";
 import { CustomError } from "../../../domain/errors/custom.error";
@@ -12,11 +12,7 @@ export class PermissionProfileController {
 
   createProfile = async (req: Request, res: Response) => {
     try {
-      const [error, dto] = CreatePermissionProfileDto.create(req.body);
-
-      if (error || !dto) {
-        throw CustomError.badRequest(error ?? "No se pudo crear el perfil de permisos", undefined, "VALIDATION_ERROR");
-      }
+      const dto = req.body as CreatePermissionProfileDto;
 
       const profile = await this.service.createProfile(dto);
 
@@ -60,11 +56,7 @@ export class PermissionProfileController {
 
   updateProfile = async (req: Request, res: Response) => {
     try {
-      const [error, dto] = UpdatePermissionProfileDto.create(req.body);
-
-      if (error || !dto) {
-        throw CustomError.badRequest(error ?? "No se pudo actualizar el perfil de permisos", undefined, "VALIDATION_ERROR");
-      }
+      const dto = req.body as UpdatePermissionProfileDto;
 
       const profile = await this.service.updateProfile(
         String(req.params.id),

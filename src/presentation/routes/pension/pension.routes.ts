@@ -1,3 +1,6 @@
+import { CreatePensionSchema } from "../../../domain/dtos/pension/create-pension.dto";
+import { UpdatePensionSchema } from "../../../domain/dtos/pension/update-pension.dto";
+import { validate } from "../../middlewares/validate.middleware";
 import { Router } from "express";
 import { buildPensionController } from "../../dependencies";
 import { AuthMiddleware } from "../../middlewares";
@@ -19,7 +22,7 @@ export class PensionRoutes {
       AuthMiddleware.requireAuth,
       adminRoles,
       pensionModuleAccess,
-      controller.createPension,
+      validate({ body: CreatePensionSchema }), controller.createPension,
     );
     router.get("/", AuthMiddleware.requireAuth, pensionModuleAccess, controller.getPensiones);
     router.get(
@@ -41,7 +44,7 @@ export class PensionRoutes {
       AuthMiddleware.requireAuth,
       adminRoles,
       pensionModuleAccess,
-      controller.updatePension,
+      validate({ body: UpdatePensionSchema }), controller.updatePension,
     );
     router.patch(
       "/:id/cancel",

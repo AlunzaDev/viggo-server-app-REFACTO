@@ -1,16 +1,13 @@
-import { PensionValidezItemEntity } from "../../entities/pension/pension.entity";
+import { z } from "../shared/zod";
 
-export class CreatePensionDto {
-    private constructor(
-        public readonly proyecto: string,
-        public readonly nombre: string,
-        public readonly validez: PensionValidezItemEntity[],
-        public readonly precio: number,
-        public readonly estado: boolean = true,
-        public readonly descripcion?: string,
-    ) {}
-
-    static create(body: Record<string, unknown>): [string?, CreatePensionDto?] {
+export const CreatePensionSchema = z.object({
+  proyecto: z.unknown().optional(),
+  nombre: z.unknown().optional(),
+  validez: z.unknown().optional(),
+  precio: z.unknown().optional(),
+  estado: z.unknown().optional(),
+  descripcion: z.unknown().optional(),
+}).transform((body, ctx) => {
         const proyecto = typeof body.proyecto === "string" ? body.proyecto.trim() : "";
         const nombre = typeof body.nombre === "string" ? body.nombre.trim() : "";
         const validez = Array.isArray(body.validez)
@@ -34,14 +31,12 @@ export class CreatePensionDto {
                 ? body.descripcion.trim()
                 : undefined;
 
-        if (!proyecto) return ["'proyecto' es requerido"];
-        if (!nombre) return ["'nombre' es requerido"];
-        if (!validez.length) return ["'validez' es requerido"];
-        if (!Number.isFinite(precio)) return ["'precio' es requerido"];
+        if (!proyecto) { ctx.addIssue({ code: "custom", path: ["proyecto"], message: "'proyecto' es requerido" }); return z.NEVER; }
+        if (!nombre) { ctx.addIssue({ code: "custom", path: ["nombre"], message: "'nombre' es requerido" }); return z.NEVER; }
+        if (!validez.length) { ctx.addIssue({ code: "custom", path: ["validez"], message: "'validez' es requerido" }); return z.NEVER; }
+        if (!Number.isFinite(precio)) { ctx.addIssue({ code: "custom", path: ["precio"], message: "'precio' es requerido" }); return z.NEVER; }
 
-        return [
-            undefined,
-            new CreatePensionDto(proyecto, nombre, validez, precio, estado, descripcion),
-        ];
-    }
-}
+        return { proyecto, nombre, validez, precio, estado, descripcion };
+});
+
+export type CreatePensionDto = z.infer<typeof CreatePensionSchema>;

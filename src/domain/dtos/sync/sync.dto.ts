@@ -1,92 +1,94 @@
-// What an installation's OPERATIVO sends over /api/sync. The installation (and, when linking,
-// the project) come from its credentials, never from the body.
-import { isUserAppAccess, type UserAppAccess } from "../../constants";
-import type {
-  HeartbeatSnapshotPayload,
-  InboxEventPayload,
-  InstallationLinkRequestPayload,
-} from "../../datasources/sync/sync.datasource";
+import { z } from "../shared/zod";
+import { isUserAppAccess } from "../../constants";
 
-type Body = Record<string, unknown>;
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const finite = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : undefined);
 
-/** A row change of OPERATIVO (outbox → inbox). */
-export class SyncEventDto {
-  private constructor(public readonly values: Omit<InboxEventPayload, "installationId">) {}
-
-  static create(body: Body = {}): [string?, SyncEventDto?] {
+export const SyncEventSchema = z.object({
+  eventId: z.unknown().optional(),
+  proyectoId: z.unknown().optional(),
+  eventType: z.unknown().optional(),
+  aggregateId: z.unknown().optional(),
+  occurredAt: z.unknown().optional(),
+  sourcePosition: z.unknown().optional(),
+  payload: z.unknown().optional(),
+}).transform((body, ctx) => {
     const eventId = String(body.eventId ?? "").trim();
     const proyectoId = String(body.proyectoId ?? "").trim();
     const eventType = String(body.eventType ?? "").trim();
     const aggregateId = String(body.aggregateId ?? "").trim();
     const occurredAt = Number(body.occurredAt);
-    if (!eventId || !proyectoId || !eventType || !aggregateId) return ["eventId, proyectoId, eventType y aggregateId son requeridos"];
-    if (!Number.isFinite(occurredAt)) return ["occurredAt debe ser numerico"];
-    if (!isObject(body.payload)) return ["payload debe ser un objeto"];
-    return [undefined, new SyncEventDto({
+    if (!eventId || !proyectoId || !eventType || !aggregateId) { ctx.addIssue({ code: "custom", message: "eventId, proyectoId, eventType y aggregateId son requeridos" }); return z.NEVER; }
+    if (!Number.isFinite(occurredAt)) { ctx.addIssue({ code: "custom", message: "occurredAt debe ser numerico" }); return z.NEVER; }
+    if (!isObject(body.payload)) { ctx.addIssue({ code: "custom", message: "payload debe ser un objeto" }); return z.NEVER; }
+    return {
       eventId, proyectoId, eventType, aggregateId, occurredAt,
       sourcePosition: body.sourcePosition === undefined ? undefined : String(body.sourcePosition),
       payload: body.payload,
-    })];
-  }
-}
+    };
+});
+export type SyncEventDto = z.infer<typeof SyncEventSchema>;
 
-/** The state of the parking's devices, as OPERATIVO sees it. */
-export class HeartbeatSnapshotDto {
-  private constructor(public readonly values: Omit<HeartbeatSnapshotPayload, "installationId">) {}
-
-  static create(body: Body = {}): [string?, HeartbeatSnapshotDto?] {
+export const HeartbeatSnapshotSchema = z.object({
+  proyectoId: z.unknown().optional(),
+  generatedAt: z.unknown().optional(),
+  source: z.unknown().optional(),
+  summary: z.unknown().optional(),
+  modules: z.unknown().optional(),
+  metadata: z.unknown().optional(),
+}).transform((body, ctx) => {
     const proyectoId = String(body.proyectoId ?? "").trim();
     const generatedAt = Number(body.generatedAt);
-    if (!proyectoId) return ["proyectoId es requerido"];
-    if (!Number.isFinite(generatedAt)) return ["generatedAt debe ser numerico"];
-    if (!body.summary || typeof body.summary !== "object") return ["summary es requerido"];
-    if (!Array.isArray(body.modules)) return ["modules debe ser un arreglo"];
-    return [undefined, new HeartbeatSnapshotDto({
+    if (!proyectoId) { ctx.addIssue({ code: "custom", message: "proyectoId es requerido" }); return z.NEVER; }
+    if (!Number.isFinite(generatedAt)) { ctx.addIssue({ code: "custom", message: "generatedAt debe ser numerico" }); return z.NEVER; }
+    if (!body.summary || typeof body.summary !== "object") { ctx.addIssue({ code: "custom", message: "summary es requerido" }); return z.NEVER; }
+    if (!Array.isArray(body.modules)) { ctx.addIssue({ code: "custom", message: "modules debe ser un arreglo" }); return z.NEVER; }
+    return {
       proyectoId,
       generatedAt,
       source: String(body.source ?? "operativo-sync").trim() || "operativo-sync",
       summary: body.summary as Record<string, unknown>,
       modules: body.modules.filter(isObject),
       metadata: isObject(body.metadata) ? body.metadata : undefined,
-    })];
-  }
-}
+    };
+});
+export type HeartbeatSnapshotDto = z.infer<typeof HeartbeatSnapshotSchema>;
 
-/** An installation asking to be linked to the project of its link token. */
-export class InstallationLinkRequestDto {
-  private constructor(public readonly values: Omit<InstallationLinkRequestPayload, "installationId" | "proyectoId">) {}
-
-  static create(body: Body = {}): InstallationLinkRequestDto {
+export const InstallationLinkRequestSchema = z.object({
+  localApiBaseUrl: z.unknown().optional(),
+  serverIp: z.unknown().optional(),
+  serverMac: z.unknown().optional(),
+  browserCoordinates: z.unknown().optional(),
+  browserLocationAccuracy: z.unknown().optional(),
+  browserLocationCapturedAt: z.unknown().optional(),
+  requestedByUserId: z.unknown().optional(),
+  requestedByUserName: z.unknown().optional(),
+}).transform((body) => {
     const raw = Array.isArray(body.browserCoordinates) ? body.browserCoordinates : [];
     const longitude = Number(raw[0]), latitude = Number(raw[1]);
-    return new InstallationLinkRequestDto({
+    return {
       localApiBaseUrl: String(body.localApiBaseUrl ?? ""),
       serverIp: String(body.serverIp ?? ""),
       serverMac: String(body.serverMac ?? ""),
-      browserCoordinates: raw.length === 2 && Number.isFinite(longitude) && Number.isFinite(latitude) ? [longitude, latitude] : undefined,
+      browserCoordinates: raw.length === 2 && Number.isFinite(longitude) && Number.isFinite(latitude) ? [longitude, latitude] as [number, number] : undefined,
       browserLocationAccuracy: finite(body.browserLocationAccuracy),
       browserLocationCapturedAt: finite(body.browserLocationCapturedAt),
       requestedByUserId: String(body.requestedByUserId ?? ""),
       requestedByUserName: String(body.requestedByUserName ?? ""),
-    });
-  }
-}
+    };
+});
+export type InstallationLinkRequestDto = z.infer<typeof InstallationLinkRequestSchema>;
 
-/** Looking up a user (by email or phone) and its access to one app of the parking. */
-export class AccessUserLookupDto {
-  private constructor(
-    public readonly value: string,
-    public readonly app: UserAppAccess,
-  ) {}
-
-  static create(field: "correo" | "telefono", value: unknown, app: unknown): [string?, AccessUserLookupDto?] {
-    const trimmed = String(value ?? "").trim();
-    const normalized = field === "correo" ? trimmed.toLowerCase() : trimmed;
-    const requestedApp = String(app ?? "").trim();
-    if (!normalized) return [`${field} es requerido`];
-    if (!isUserAppAccess(requestedApp)) return ["app es requerida y debe ser una aplicación válida"];
-    return [undefined, new AccessUserLookupDto(normalized, requestedApp)];
-  }
-}
+const lookupText = (field: "correo" | "telefono") => z.unknown().optional().transform((value) => {
+  const trimmed = String(value ?? "").trim();
+  return field === "correo" ? trimmed.toLowerCase() : trimmed;
+}).pipe(z.string().min(1, `${field} es requerido`));
+export const AccessUserEmailParamsSchema = z.object({ correo: lookupText("correo") });
+export const AccessUserPhoneParamsSchema = z.object({ telefono: lookupText("telefono") });
+export const AccessUserLookupSchema = z.object({
+  app: z.unknown().optional().transform((value) => String(value ?? "").trim()).transform((value, ctx) => {
+    if (!isUserAppAccess(value)) { ctx.addIssue({ code: "custom", message: "app es requerida y debe ser una aplicación válida" }); return z.NEVER; }
+    return value;
+  }),
+});
+export type AccessUserLookupDto = z.infer<typeof AccessUserLookupSchema>;

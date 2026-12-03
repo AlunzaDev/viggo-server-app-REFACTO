@@ -1,6 +1,6 @@
 import { PostgresDatabase } from "../../../data/postgres";
 import { ModuloDatasource, type ModuloFilters } from "../../../domain/datasources/parking/modulo.datasource";
-import type { ModuloSubmoduloDtoValues } from "../../../domain/dtos/parking/modulo-submodulo.dto";
+import type { ModuleSubmoduleDto } from "../../../domain/dtos/parking/module-submodule.dto";
 import type { ModuloEntity, ModuloSubmodulo } from "../../../domain/entities/parking/modulo.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { UniqueConstraintError } from "../../../domain/errors/unique-constraint.error";
@@ -148,7 +148,7 @@ export class ModuloPostgresDatasource extends ModuloDatasource {
     return (await this.findEntity(id))?.submodulos ?? null;
   }
 
-  async addSubmodulo(id: string, submodulo: ModuloSubmoduloDtoValues): Promise<ModuloSubmodulo | null> {
+  async addSubmodulo(id: string, submodulo: ModuleSubmoduleDto): Promise<ModuloSubmodulo | null> {
     await this.requireModulo(id);
     const data = toSubmoduloData(submodulo);
 
@@ -169,7 +169,7 @@ export class ModuloPostgresDatasource extends ModuloDatasource {
   async updateSubmodulo(
     id: string,
     submoduloId: string,
-    submodulo: ModuloSubmoduloDtoValues,
+    submodulo: ModuleSubmoduleDto,
   ): Promise<ModuloSubmodulo | null> {
     await this.requireModulo(id);
     const current = await PostgresDatabase.client.submodulo.findUnique({

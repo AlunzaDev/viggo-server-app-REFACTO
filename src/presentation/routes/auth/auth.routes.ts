@@ -1,4 +1,11 @@
 import { Router } from "express";
+import { validate } from "../../middlewares/validate.middleware";
+import { RegisterUserSchema } from "../../../domain/dtos/auth/register-user.dto";
+import { LoginEmailSchema } from "../../../domain/dtos/auth/login-email.dto";
+import { LoginPhoneSchema } from "../../../domain/dtos/auth/login-phone.dto";
+import { ForgotPasswordSchema } from "../../../domain/dtos/auth/forgot-password.dto";
+import { ResetPasswordSchema } from "../../../domain/dtos/auth/reset-password.dto";
+import { ResendValidationEmailSchema } from "../../../domain/dtos/auth/resend-validation-email.dto";
 import { buildAuthController } from "../../dependencies";
 import { AuthMiddleware, rateLimitMiddleware } from "../../middlewares";
 
@@ -16,19 +23,31 @@ export class AuthRoutes {
       maxRequests: 4,
     });
 
-    router.post("/register-user", strictAuthRateLimit, controller.registerUser);
-    router.post("/login-correo", controller.loginCorreo);
-    router.post("/login-telefono", controller.loginTelefono);
-    router.post("/forgot-password", emailRateLimit, controller.forgotPassword);
+    router.post(
+      "/register-user",
+      strictAuthRateLimit,
+      validate({ body: RegisterUserSchema }),
+      controller.registerUser,
+    );
+    router.post("/login-correo", validate({ body: LoginEmailSchema }), controller.loginCorreo);
+    router.post("/login-telefono", validate({ body: LoginPhoneSchema }), controller.loginTelefono);
+    router.post(
+      "/forgot-password",
+      emailRateLimit,
+      validate({ body: ForgotPasswordSchema }),
+      controller.forgotPassword,
+    );
     router.post(
       "/resend-validation-email",
       emailRateLimit,
+      validate({ body: ResendValidationEmailSchema }),
       controller.resendValidationEmail,
     );
     router.get("/reset-password/:token", controller.renderResetPasswordPage);
     router.post(
       "/reset-password",
       strictAuthRateLimit,
+      validate({ body: ResetPasswordSchema }),
       controller.resetPassword,
     );
     router.get("/validate-email/:token", controller.validateEmail);

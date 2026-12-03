@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
-import { CreateModuloDto } from "../../../domain/dtos/parking/create-modulo.dto";
-import { ModuloListQueryDto } from "../../../domain/dtos/parking/modulo-list-query.dto";
-import { CreateModuloSubmoduloDto, UpdateModuloSubmoduloDto } from "../../../domain/dtos/parking/modulo-submodulo.dto";
-import { UpdateModuloDto } from "../../../domain/dtos/parking/update-modulo.dto";
+import type { CreateModuleDto } from "../../../domain/dtos/parking/create-module.dto";
+import type { ModuleListQueryDto } from "../../../domain/dtos/parking/module-list-query.dto";
+import type { ModuleSubmoduleDto } from "../../../domain/dtos/parking/module-submodule.dto";
+import type { UpdateModuleDto } from "../../../domain/dtos/parking/update-module.dto";
 import type { ModuloEntity, ModuloSubmodulo } from "../../../domain/entities/parking/modulo.entity";
 import { projectAccessFromRequest } from "../../middlewares";
 import { ErrorService } from "../../helpers/error.service";
@@ -49,8 +49,7 @@ export class ModuloController {
 
   createModulo = async (req: Request, res: Response) => {
     try {
-      const [error, dto] = CreateModuloDto.create(req.body);
-      if (error || !dto) throw CustomError.badRequest(error ?? "Datos inválidos", undefined, "VALIDATION_ERROR");
+      const dto = req.body as CreateModuleDto;
       const modulo = await this.modulos.createModulo(dto, projectAccessFromRequest(req));
       return res.status(201).json({ modulo: serializeModulo(modulo) });
     } catch (error) {
@@ -61,11 +60,10 @@ export class ModuloController {
   /** Without `page`/`limit` the whole list; with them, a page. */
   getModulos = async (req: Request, res: Response) => {
     try {
-      const [error, query] = ModuloListQueryDto.create(req.query as Record<string, unknown>);
-      if (error || !query) throw CustomError.badRequest(error ?? "Datos inválidos", undefined, "VALIDATION_ERROR");
-      const { page, limit } = parsePaginationDateQuery(req.query);
-      const modulos = (await this.modulos.listModulos(query, projectAccessFromRequest(req))).map(serializeModulo);
-      if (req.query.page === undefined && req.query.limit === undefined) return res.status(200).json({ modulos });
+      const query = req.query as unknown as ModuleListQueryDto;
+      const { page, limit } = parsePaginationDateQuery(query);
+      const modulos = (await this.modulos.listModulos({ proyecto: query.proyecto, tipos: query.tipos, estado: query.estado, search: query.search }, projectAccessFromRequest(req))).map(serializeModulo);
+      if (query.page === undefined && query.limit === undefined) return res.status(200).json({ modulos });
       return res.status(200).json(buildPaginatedResponse("modulos", paginateArray(modulos, page, limit), modulos.length, page, limit));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -101,8 +99,7 @@ export class ModuloController {
 
   updateModulo = async (req: Request, res: Response) => {
     try {
-      const [error, dto] = UpdateModuloDto.create(req.body);
-      if (error || !dto) throw CustomError.badRequest(error ?? "Datos inválidos", undefined, "VALIDATION_ERROR");
+      const dto = req.body as UpdateModuleDto;
       const modulo = await this.modulos.updateModulo(String(req.params.id), dto, projectAccessFromRequest(req));
       return res.status(200).json({ modulo: serializeModulo(modulo) });
     } catch (error) {
@@ -132,9 +129,8 @@ export class ModuloController {
 
   createSubmodulo = async (req: Request, res: Response) => {
     try {
-      const [error, dto] = CreateModuloSubmoduloDto.create(req.body);
-      if (error || !dto) throw CustomError.badRequest(error ?? "Datos inválidos", undefined, "VALIDATION_ERROR");
-      const submodulo = await this.modulos.addSubmodulo(String(req.params.id), dto.values, projectAccessFromRequest(req));
+      const dto = req.body as ModuleSubmoduleDto;
+      const submodulo = await this.modulos.addSubmodulo(String(req.params.id), dto, projectAccessFromRequest(req));
       return res.status(201).json({ submodulo: serializeSubmodulo(submodulo) });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -143,9 +139,8 @@ export class ModuloController {
 
   updateSubmodulo = async (req: Request, res: Response) => {
     try {
-      const [error, dto] = UpdateModuloSubmoduloDto.create(req.body);
-      if (error || !dto) throw CustomError.badRequest(error ?? "Datos inválidos", undefined, "VALIDATION_ERROR");
-      const submodulo = await this.modulos.updateSubmodulo(String(req.params.id), String(req.params.submoduloId), dto.values, projectAccessFromRequest(req));
+      const dto = req.body as ModuleSubmoduleDto;
+      const submodulo = await this.modulos.updateSubmodulo(String(req.params.id), String(req.params.submoduloId), dto, projectAccessFromRequest(req));
       return res.status(200).json({ submodulo: serializeSubmodulo(submodulo) });
     } catch (error) {
       return ErrorService.handleApiError(error, res);

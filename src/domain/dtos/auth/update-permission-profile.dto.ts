@@ -1,74 +1,24 @@
-import {
-  getInvalidUserModules,
-  normalizeUserModules,
-  type UserModuleAccess,
-} from "../../constants";
+import { getInvalidUserModules, normalizeUserModules } from "../../constants";
+import { z } from "../shared/zod";
+import { optionalBoolean, optionalText } from "./user-fields";
 
-export class UpdatePermissionProfileDto {
-  private constructor(
-    public readonly nombre?: string,
-    public readonly modules?: UserModuleAccess[],
-    public readonly descripcion?: string,
-    public readonly estado?: boolean,
-  ) {}
-
-  static create(
-    body: Record<string, unknown>,
-  ): [string?, UpdatePermissionProfileDto?] {
-    if (body.app !== undefined) {
-      return ["'app' no puede modificarse después de crear el perfil"];
-    }
-
-    const nombre =
-      typeof body.nombre === "string" ? body.nombre.trim() : undefined;
-
-    const descripcion =
-      typeof body.descripcion === "string"
-        ? body.descripcion.trim()
-        : undefined;
-
-    const estado = typeof body.estado === "boolean" ? body.estado : undefined;
-
-    if (nombre !== undefined && !nombre) {
-      return ["'nombre' no puede ir vacío"];
-    }
-
-    let modules: UserModuleAccess[] | undefined;
-
-    if (body.modules !== undefined) {
-      if (!Array.isArray(body.modules)) {
-        return ["'modules' debe ser un arreglo"];
-      }
-
-      const invalidModules = getInvalidUserModules(body.modules);
-
+export const UpdatePermissionProfileSchema = z.object({
+  app: z.undefined({ error: "'app' no puede modificarse después de crear el perfil" }).optional(),
+  nombre: optionalText("'nombre' no puede ir vacío"),
+  modules: z.custom<unknown[]>(Array.isArray, "'modules' debe ser un arreglo")
+    .transform((items, ctx) => {
+      const invalidModules = getInvalidUserModules(items);
       if (invalidModules.length > 0) {
-        return [`Módulos inválidos: ${invalidModules.join(", ")}`];
+        ctx.addIssue({ code: "custom", message: `Módulos inválidos: ${invalidModules.join(", ")}` });
+        return z.NEVER;
       }
+      return normalizeUserModules(items);
+    })
+    .refine((items) => items.length > 0, "'modules' debe incluir al menos un módulo válido").optional(),
+  descripcion: z.unknown().optional().transform((value) => typeof value === "string" ? value.trim() : undefined),
+  estado: optionalBoolean,
+}, { error: "Debes enviar al menos un campo para actualizar" }).refine((body) => Object.values(body).some((value) => value !== undefined), {
+  message: "Debes enviar al menos un campo para actualizar",
+}).transform(({ nombre, modules, descripcion, estado }) => ({ nombre, modules, descripcion, estado }));
 
-      modules = normalizeUserModules(body.modules);
-
-      if (modules.length === 0) {
-        return ["'modules' debe incluir al menos un módulo válido"];
-      }
-    }
-
-    const dto = new UpdatePermissionProfileDto(
-      nombre,
-      modules,
-      descripcion,
-      estado,
-    );
-
-    if (
-      nombre === undefined &&
-      modules === undefined &&
-      descripcion === undefined &&
-      estado === undefined
-    ) {
-      return ["Debes enviar al menos un campo para actualizar"];
-    }
-
-    return [undefined, dto];
-  }
-}
+export type UpdatePermissionProfileDto = z.infer<typeof UpdatePermissionProfileSchema>;

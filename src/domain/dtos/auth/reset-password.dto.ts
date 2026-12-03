@@ -1,26 +1,14 @@
-export class ResetPasswordDto {
-  private constructor(
-    public readonly token: string,
-    public readonly newPassword: string,
-  ) {}
+import { z, requiredText } from "../shared/zod";
 
-  static create(obj: Record<string, unknown>): [string?, ResetPasswordDto?] {
-    const token = typeof obj.token === "string" ? obj.token.trim() : "";
-    const newPassword =
-      typeof obj.newPassword === "string" ? obj.newPassword : "";
-    const confirmPassword =
-      typeof obj.confirmPassword === "string" ? obj.confirmPassword : undefined;
+export const ResetPasswordSchema = z.object({
+  token: requiredText("'token' es requerido"),
+  newPassword: z.string({ error: "'newPassword' es requerido" })
+    .min(1, "'newPassword' es requerido")
+    .min(6, "'newPassword' debe tener al menos 6 caracteres"),
+  confirmPassword: z.preprocess((value) => typeof value === "string" ? value : undefined, z.string().optional()),
+}, { error: "'token' es requerido" }).refine((body) => body.confirmPassword === undefined || body.confirmPassword === body.newPassword, {
+  message: "Las contraseñas no coinciden",
+  path: ["confirmPassword"],
+}).transform(({ token, newPassword }) => ({ token, newPassword }));
 
-    if (!token) return ["'token' es requerido"];
-    if (!newPassword) return ["'newPassword' es requerido"];
-    if (newPassword.length < 6) {
-      return ["'newPassword' debe tener al menos 6 caracteres"];
-    }
-
-    if (confirmPassword !== undefined && confirmPassword !== newPassword) {
-      return ["Las contraseñas no coinciden"];
-    }
-
-    return [undefined, new ResetPasswordDto(token, newPassword)];
-  }
-}
+export type ResetPasswordDto = z.infer<typeof ResetPasswordSchema>;

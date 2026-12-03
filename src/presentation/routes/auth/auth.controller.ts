@@ -3,15 +3,15 @@ import { Request, Response } from "express";
 import { emailValidationSuccessHtml } from "../../../config";
 import type { UserAppAccess } from "../../../domain/constants";
 
-import {
+import type {
   ForgotPasswordDto,
   ResendValidationEmailDto,
   ResetPasswordDto,
 } from "../../../domain/dtos";
 
-import { LoginCorreoDto } from "../../../domain/dtos/auth/login-correo.dto";
-import { LoginTelefonoDto } from "../../../domain/dtos/auth/login-telefono.dto";
-import { RegisterUserDto } from "../../../domain/dtos/auth/register-user.dto";
+import type { LoginEmailDto } from "../../../domain/dtos/auth/login-email.dto";
+import type { LoginPhoneDto } from "../../../domain/dtos/auth/login-phone.dto";
+import type { RegisterUserDto } from "../../../domain/dtos/auth/register-user.dto";
 
 import { AuthService } from "../../../application/services/auth/auth.service";
 import { ErrorService } from "../../helpers/error.service";
@@ -27,13 +27,9 @@ export class AuthController {
 
   registerUser = async (req: Request, res: Response) => {
     try {
-      const [error, registerUserDto] = RegisterUserDto.create(req.body);
+      const registerUserDto = req.body as RegisterUserDto;
 
-      if (error) {
-        throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
-      }
-
-      const result = await this.authService.registerUser(registerUserDto!);
+      const result = await this.authService.registerUser(registerUserDto);
 
       return res.status(201).json(result);
     } catch (error) {
@@ -43,16 +39,12 @@ export class AuthController {
 
   loginCorreo = async (req: Request, res: Response) => {
     try {
-      const [error, loginCorreoDto] = LoginCorreoDto.create(req.body);
-
-      if (error) {
-        throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
-      }
+      const loginEmailDto = req.body as LoginEmailDto;
 
       const result = await this.authService.loginCorreo(
-        loginCorreoDto!.correo,
-        loginCorreoDto!.password,
-        loginCorreoDto!.app,
+        loginEmailDto.correo,
+        loginEmailDto.password,
+        loginEmailDto.app,
       );
 
       return res.status(200).json(result);
@@ -63,16 +55,12 @@ export class AuthController {
 
   loginTelefono = async (req: Request, res: Response) => {
     try {
-      const [error, loginTelefonoDto] = LoginTelefonoDto.create(req.body);
-
-      if (error) {
-        throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
-      }
+      const loginPhoneDto = req.body as LoginPhoneDto;
 
       const result = await this.authService.loginTelefono(
-        loginTelefonoDto!.telefono,
-        loginTelefonoDto!.password,
-        loginTelefonoDto!.app,
+        loginPhoneDto.telefono,
+        loginPhoneDto.password,
+        loginPhoneDto.app,
       );
 
       return res.status(200).json(result);
@@ -83,13 +71,9 @@ export class AuthController {
 
   forgotPassword = async (req: Request, res: Response) => {
     try {
-      const [error, forgotPasswordDto] = ForgotPasswordDto.create(req.body);
+      const forgotPasswordDto = req.body as ForgotPasswordDto;
 
-      if (error) {
-        throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
-      }
-
-      const result = await this.authService.forgotPassword(forgotPasswordDto!);
+      const result = await this.authService.forgotPassword(forgotPasswordDto);
 
       return res.status(200).json(result);
     } catch (error) {
@@ -99,13 +83,9 @@ export class AuthController {
 
   resetPassword = async (req: Request, res: Response) => {
     try {
-      const [error, resetPasswordDto] = ResetPasswordDto.create(req.body);
+      const resetPasswordDto = req.body as ResetPasswordDto;
 
-      if (error) {
-        throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
-      }
-
-      const result = await this.authService.resetPassword(resetPasswordDto!);
+      const result = await this.authService.resetPassword(resetPasswordDto);
 
       return res.status(200).json(result);
     } catch (error) {
@@ -161,15 +141,10 @@ export class AuthController {
 
   resendValidationEmail = async (req: Request, res: Response) => {
     try {
-      const [error, resendValidationEmailDto] =
-        ResendValidationEmailDto.create(req.body);
-
-      if (error) {
-        throw CustomError.badRequest(error, undefined, "VALIDATION_ERROR");
-      }
+      const resendValidationEmailDto = req.body as ResendValidationEmailDto;
 
       const result = await this.authService.resendValidationEmail(
-        resendValidationEmailDto!,
+        resendValidationEmailDto,
       );
 
       return res.status(200).json(result);

@@ -1,12 +1,7 @@
-export class ForgotPasswordDto {
-  private constructor(public readonly correo: string) {}
+import { z, requiredText } from "../shared/zod";
 
-  static create(obj: Record<string, unknown>): [string?, ForgotPasswordDto?] {
-    const correo =
-      typeof obj.correo === "string" ? obj.correo.trim().toLowerCase() : "";
+export const ForgotPasswordSchema = z.object({
+  correo: requiredText("'correo' es requerido").toLowerCase(),
+}, { error: "'correo' es requerido" });
 
-    if (!correo) return ["'correo' es requerido"];
-
-    return [undefined, new ForgotPasswordDto(correo)];
-  }
-}
+export type ForgotPasswordDto = z.infer<typeof ForgotPasswordSchema>;

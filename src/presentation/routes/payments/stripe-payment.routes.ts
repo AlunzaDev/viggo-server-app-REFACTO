@@ -1,3 +1,4 @@
+import { requireIdempotencyKey } from "../../middlewares/idempotency-key.middleware";
 import { Router } from "express";
 import { buildStripePaymentController } from "../../dependencies";
 import { AuthMiddleware } from "../../middlewares";
@@ -12,7 +13,7 @@ export class StripePaymentRoutes {
       "/payment-intents",
       AuthMiddleware.requireAuth,
       paymentModuleAccess,
-      controller.createPaymentIntent,
+      requireIdempotencyKey(), controller.createPaymentIntent,
     );
 
     return router;

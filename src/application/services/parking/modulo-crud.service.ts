@@ -1,5 +1,5 @@
-import { ModuloSubmoduloDtoValues } from "../../../domain/dtos/parking/modulo-submodulo.dto";
-import type { ModuloListQueryDto } from "../../../domain/dtos/parking/modulo-list-query.dto";
+import type { ModuleSubmoduleDto } from "../../../domain/dtos/parking/module-submodule.dto";
+import type { ModuleListQueryDto } from "../../../domain/dtos/parking/module-list-query.dto";
 import { canAccessProject, type ProjectAccess } from "../../../domain/entities/auth/project-access";
 import {
   ModuloCreateValues,
@@ -37,7 +37,7 @@ export class ModuloCrudService {
   }
 
   /** Modules of the user's parkings that match the filters and the free text. */
-  async listModulos(query: ModuloListQueryDto, access: ProjectAccess): Promise<ModuloEntity[]> {
+  async listModulos(query: ModuleListQueryDto, access: ProjectAccess): Promise<ModuloEntity[]> {
     if (query.proyecto) {
       this.ensureAccess(access, query.proyecto);
       const proyecto = await this.proyectoRepository.findById(query.proyecto);
@@ -113,14 +113,14 @@ export class ModuloCrudService {
     return submodulos;
   }
 
-  async addSubmodulo(id: string, submodulo: ModuloSubmoduloDtoValues, access: ProjectAccess): Promise<ModuloSubmodulo> {
+  async addSubmodulo(id: string, submodulo: ModuleSubmoduleDto, access: ProjectAccess): Promise<ModuloSubmodulo> {
     await this.getModuloById(id, access);
     const created = await this.moduloRepository.addSubmodulo(id, submodulo);
     if (!created) throw CustomError.notFound("Modulo no encontrado");
     return created;
   }
 
-  async updateSubmodulo(id: string, submoduloId: string, submodulo: ModuloSubmoduloDtoValues, access: ProjectAccess): Promise<ModuloSubmodulo> {
+  async updateSubmodulo(id: string, submoduloId: string, submodulo: ModuleSubmoduleDto, access: ProjectAccess): Promise<ModuloSubmodulo> {
     await this.getModuloById(id, access);
     const updated = await this.moduloRepository.updateSubmodulo(id, submoduloId, submodulo);
     if (!updated) throw CustomError.notFound("Submodulo no encontrado");

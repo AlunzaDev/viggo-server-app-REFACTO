@@ -1,0 +1,39 @@
+import { MODULO_TIPOS, parseModuloTipo } from "../../entities/parking/module-type.entity";
+import { z } from "../shared/zod";
+import { trimmedText, optionalBoolean, moduleCoordinates, moduleRemoteSupport } from "./parking-fields";
+
+export const UpdateModuleSchema = z.object({
+  tipo: z.unknown().optional().transform((value, ctx) => {
+    if (value === undefined) return undefined;
+    const tipo = parseModuloTipo(value);
+    if (!tipo) {
+      ctx.addIssue({ code: "custom", message: `'tipo' debe ser uno de: ${MODULO_TIPOS.join(", ")}` });
+      return z.NEVER;
+    }
+    return tipo;
+  }),
+  nombre: trimmedText,
+  proyecto: trimmedText,
+  identificador: trimmedText,
+  estado: optionalBoolean,
+  ip: trimmedText,
+  mac: trimmedText,
+  ubicacion: trimmedText,
+  coordinates: moduleCoordinates,
+  descripcion: trimmedText,
+  remoteSupport: moduleRemoteSupport,
+}, { error: "Datos inválidos" }).transform((body) => ({
+  nombre: body.nombre,
+  proyecto: body.proyecto,
+  tipo: body.tipo,
+  identificador: body.identificador,
+  estado: body.estado,
+  ip: body.ip,
+  mac: body.mac,
+  ubicacion: body.ubicacion,
+  coordinates: body.coordinates,
+  descripcion: body.descripcion,
+  remoteSupport: body.remoteSupport,
+}));
+
+export type UpdateModuleDto = z.infer<typeof UpdateModuleSchema>;

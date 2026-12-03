@@ -1,89 +1,29 @@
-// Requests of the mobile app that become commands for a parking's OPERATIVO.
+import { z } from "../shared/zod";
 
-/** The app's Idempotency-Key: the same key always gets the same answer. */
-const IDEMPOTENCY_KEY = /^[A-Za-z0-9._:-]{16,128}$/;
-const text = (value: unknown) => String(value ?? "").trim();
-const isKey = (value: string) => IDEMPOTENCY_KEY.test(value);
+const text = z.unknown().optional().transform((value) => String(value ?? "").trim());
+const fields = { moduleToken: text, projectId: text };
 
-/** Entry: the scanned entry QR and the parking the app detected by GPS. */
-export class CreateMobileTicketDto {
-  private constructor(
-    public readonly idempotencyKey: string,
-    public readonly moduleToken: string,
-    public readonly projectId: string,
-  ) {}
-
-  static create(idempotencyKey: unknown, body: Record<string, unknown> = {}): [string?, CreateMobileTicketDto?] {
-    const key = text(idempotencyKey), moduleToken = text(body.moduleToken), projectId = text(body.projectId);
-    if (!isKey(key)) return ["Idempotency-Key invalida"];
-    if (!moduleToken) return ["moduleToken es requerido"];
-    if (!projectId) return ["projectId es requerido"];
-    return [undefined, new CreateMobileTicketDto(key, moduleToken, projectId)];
-  }
-}
-
-/** Opening an entry or exit with the user's Pension Pass. */
-export class PensionPassAccessDto {
-  private constructor(
-    public readonly idempotencyKey: string,
-    public readonly pensionPassId: string,
-    public readonly moduleToken: string,
-    public readonly projectId: string,
-  ) {}
-
-  static create(idempotencyKey: unknown, pensionPassId: unknown, body: Record<string, unknown> = {}): [string?, PensionPassAccessDto?] {
-    const key = text(idempotencyKey), moduleToken = text(body.moduleToken), projectId = text(body.projectId);
-    if (!isKey(key)) return ["Idempotency-Key invalida"];
-    if (!moduleToken || !projectId) return ["projectId y moduleToken son requeridos"];
-    return [undefined, new PensionPassAccessDto(key, text(pensionPassId), moduleToken, projectId)];
-  }
-}
-
-/** Exit: the scanned exit QR and the detected parking. */
-export class ExitMobileTicketDto {
-  private constructor(
-    public readonly idempotencyKey: string,
-    public readonly moduleToken: string,
-    public readonly projectId: string,
-  ) {}
-
-  static create(idempotencyKey: unknown, body: Record<string, unknown> = {}): [string?, ExitMobileTicketDto?] {
-    const key = text(idempotencyKey), moduleToken = text(body.moduleToken), projectId = text(body.projectId);
-    if (!isKey(key) || !moduleToken || !projectId) return ["Idempotency-Key, projectId y moduleToken son requeridos"];
-    return [undefined, new ExitMobileTicketDto(key, moduleToken, projectId)];
-  }
-}
-
-/** A card payment for a ticket. */
-export class TicketPaymentIntentDto {
-  private constructor(
-    public readonly idempotencyKey: string,
-    public readonly ticketId: string,
-  ) {}
-
-  static create(idempotencyKey: unknown, ticketId: unknown): [string?, TicketPaymentIntentDto?] {
-    const key = text(idempotencyKey);
-    if (!isKey(key)) return ["Idempotency-Key invalida"];
-    return [undefined, new TicketPaymentIntentDto(key, text(ticketId))];
-  }
-}
-
-/** A page of the user's history, optionally between two instants (ms). */
-export class MobileHistoryQueryDto {
-  private constructor(
-    public readonly page: number,
-    public readonly limit: number,
-    public readonly from?: number,
-    public readonly to?: number,
-  ) {}
-
-  static create(query: Record<string, unknown>): MobileHistoryQueryDto {
-    const finite = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : undefined);
-    return new MobileHistoryQueryDto(
-      Math.max(1, Number(query.page) || 1),
-      Math.min(100, Math.max(1, Number(query.limit) || 10)),
-      finite(query.from),
-      finite(query.to),
-    );
-  }
-}
+export const CreateMobileTicketSchema = z.object({
+  moduleToken: text.pipe(z.string().min(1, "moduleToken es requerido")),
+  projectId: text.pipe(z.string().min(1, "projectId es requerido")),
+});
+export const PensionPassAccessSchema = z.object(fields).refine(
+  (body) => Boolean(body.moduleToken && body.projectId), "projectId y moduleToken son requeridos",
+);
+export const ExitMobileTicketSchema = z.object(fields).refine(
+  (body) => Boolean(body.moduleToken && body.projectId), "Idempotency-Key, projectId y moduleToken son requeridos",
+);
+export const PensionPassAccessParamsSchema = z.object({ id: text });
+export const TicketPaymentIntentSchema = z.object({ ticketId: text });
+const finite = (value: unknown) => Number.isFinite(Number(value)) ? Number(value) : undefined;
+export const MobileHistoryQuerySchema = z.object({
+  page: z.unknown().optional().transform((value) => Math.max(1, Number(value) || 1)),
+  limit: z.unknown().optional().transform((value) => Math.min(100, Math.max(1, Number(value) || 10))),
+  from: z.unknown().optional().transform(finite),
+  to: z.unknown().optional().transform(finite),
+}).transform((value): { page: number; limit: number; from?: number; to?: number } => value);
+export type CreateMobileTicketDto = z.infer<typeof CreateMobileTicketSchema> & { idempotencyKey: string };
+export type ExitMobileTicketDto = z.infer<typeof ExitMobileTicketSchema> & { idempotencyKey: string };
+export type PensionPassAccessDto = z.infer<typeof PensionPassAccessSchema> & { idempotencyKey: string; pensionPassId: string };
+export type TicketPaymentIntentDto = z.infer<typeof TicketPaymentIntentSchema> & { idempotencyKey: string };
+export type MobileHistoryQueryDto = z.infer<typeof MobileHistoryQuerySchema>;

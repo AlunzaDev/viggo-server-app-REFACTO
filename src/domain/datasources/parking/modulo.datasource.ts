@@ -1,4 +1,4 @@
-import { ModuloSubmoduloDtoValues } from "../../dtos/parking/modulo-submodulo.dto";
+import type { ModuleSubmoduleDto } from "../../dtos/parking/module-submodule.dto";
 import { ModuloEntity, ModuloSubmodulo } from "../../entities/parking/modulo.entity";
 
 export interface ModuloFilters {
@@ -24,12 +24,12 @@ export abstract class ModuloDatasource {
   abstract getSubmodulos(id: string): Promise<ModuloSubmodulo[] | null>;
   abstract addSubmodulo(
     id: string,
-    submodulo: ModuloSubmoduloDtoValues,
+    submodulo: ModuleSubmoduleDto,
   ): Promise<ModuloSubmodulo | null>;
   abstract updateSubmodulo(
     id: string,
     submoduloId: string,
-    submodulo: ModuloSubmoduloDtoValues,
+    submodulo: ModuleSubmoduleDto,
   ): Promise<ModuloSubmodulo | null>;
   abstract deleteSubmodulo(id: string, submoduloId: string): Promise<ModuloEntity | null>;
   abstract delete(id: string): Promise<ModuloEntity | null>;

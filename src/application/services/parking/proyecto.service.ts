@@ -3,7 +3,7 @@ import type {
   CreateProyectoResult,
   ProyectoInstallationLinkTokenResult,
 } from "../../../domain/datasources/parking/proyecto.datasource";
-import type { ProyectoListQueryDto } from "../../../domain/dtos/parking/proyecto-list-query.dto";
+import type { ProjectListQueryDto } from "../../../domain/dtos/parking/project-list-query.dto";
 import { canAccessProject, type ProjectAccess } from "../../../domain/entities/auth/project-access";
 import { ProyectoEntity } from "../../../domain/entities/parking/proyecto.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
@@ -34,7 +34,7 @@ export class ProyectoService {
   }
 
   /** The user's parkings that match the filters and the free text. */
-  async listProyectos(query: ProyectoListQueryDto, access: ProjectAccess): Promise<ProyectoEntity[]> {
+  async listProyectos(query: ProjectListQueryDto, access: ProjectAccess): Promise<ProyectoEntity[]> {
     let proyectos = (await this.proyectoRepository.getAll()).filter((proyecto) => canAccessProject(access, proyecto.id));
     if (query.estado !== undefined) proyectos = proyectos.filter((proyecto) => proyecto.estado === query.estado);
     if (query.ciudad) {

@@ -40,3 +40,9 @@ export const CreatePensionSchema = z.object({
 });
 
 export type CreatePensionDto = z.infer<typeof CreatePensionSchema>;
+
+export const CreatePensionInputSchema = z.object({
+  proyecto: z.string().trim().min(1), nombre: z.string().trim().min(1),
+  validez: z.array(z.object({ weekDay: z.number(), from: z.array(z.number()), to: z.array(z.number()) })).min(1),
+  precio: z.number(), estado: z.boolean().optional(), descripcion: z.string().optional(),
+}).refine((body) => CreatePensionSchema.safeParse(body).success).meta({ id: "CreatePensionInput" });

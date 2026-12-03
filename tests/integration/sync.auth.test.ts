@@ -1,3 +1,4 @@
+import { fetchContract } from "../support/contract";
 import express from "express";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { Server } from "node:http";
@@ -27,7 +28,7 @@ const call = async (
   path: string,
   { token, installationId = INSTALLATION_A, body }: { token?: string; installationId?: string; body?: unknown } = {},
 ) => {
-  const res = await fetch(`${baseUrl}${path}`, {
+  const res = await fetchContract(`${baseUrl}${path}`, {
     method,
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -137,7 +138,7 @@ describe("sync authentication (HTTP)", () => {
     const installations = new InstallationsPostgresDatasource();
     const path = `/configuration/${proyectoA}`;
     const header = async (token: string) =>
-      (await fetch(`${baseUrl}${path}`, { headers: { Authorization: `Bearer ${token}`, "X-Viggo-Installation-Id": INSTALLATION_A } }))
+      (await fetchContract(`${baseUrl}${path}`, { headers: { Authorization: `Bearer ${token}`, "X-Viggo-Installation-Id": INSTALLATION_A } }))
         .headers.get("x-viggo-sync-token-rotation");
     const row = await db().localInstallation.findUniqueOrThrow({ where: { installationId: INSTALLATION_A } });
 
@@ -183,7 +184,7 @@ describe("sync authentication (HTTP)", () => {
     await new Promise((resolve) => isolated.once("listening", resolve));
     const url = `http://127.0.0.1:${(isolated.address() as AddressInfo).port}/api/sync/installation-link/preview`;
     const preview = (token: string) =>
-      fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "X-Viggo-Installation-Id": INSTALLATION_NEW } });
+      fetchContract(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "X-Viggo-Installation-Id": INSTALLATION_NEW } });
     try {
       // A valid token is never counted.
       for (let attempt = 0; attempt < 12; attempt += 1) expect((await preview(LINK_A)).status).toBe(200);

@@ -1,4 +1,4 @@
-import { isUserAppAccess, type UserAppAccess } from "../../constants";
+import { USER_APP_VALUES, isUserAppAccess, type UserAppAccess } from "../../constants";
 import { z, requiredText } from "../shared/zod";
 
 export const LoginEmailSchema = z.object({
@@ -8,3 +8,9 @@ export const LoginEmailSchema = z.object({
 }, { error: "El correo es obligatorio" });
 
 export type LoginEmailDto = z.infer<typeof LoginEmailSchema>;
+
+export const LoginEmailInputSchema = z.object({
+  correo: requiredText("El correo es obligatorio"),
+  password: z.string().min(1),
+  app: z.enum(USER_APP_VALUES),
+}).refine((body) => LoginEmailSchema.safeParse(body).success, { message: "Datos inválidos" }).meta({ id: "LoginEmailInput" });

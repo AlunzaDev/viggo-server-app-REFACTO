@@ -2,6 +2,8 @@
 
 Cada capa conoce solo a las de adentro. Las reglas de negocio no dependen de Express ni de Prisma. Esta organización aplica en ADMINISTRATIVO y OPERATIVO; las excepciones se discuten y documentan antes de introducirlas.
 
+Para publicar y probar contratos HTTP, consulta [la guía de OpenAPI](guia-openapi.md).
+
 ## Capas
 
 ```text

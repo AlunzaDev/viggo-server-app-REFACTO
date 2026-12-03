@@ -1,3 +1,4 @@
+import { fetchContract } from "../support/contract";
 import { PensionPassAccessSchema, PensionPassAccessParamsSchema } from "../../src/domain/dtos/mobile/mobile-operation.dto";
 import { validate } from "../../src/presentation/middlewares/validate.middleware";
 import { requireIdempotencyKey } from "../../src/presentation/middlewares/idempotency-key.middleware";
@@ -32,11 +33,11 @@ let answer: ((operation: { payload: Record<string, unknown> }) => { result?: Rec
 let installationLoop: NodeJS.Timeout;
 
 const access = (pass: string, body: Record<string, unknown>, key = `key-${randomUUID()}`, user = userId) =>
-  fetch(`${base}/pension-pass/${pass}/access`, {
+  fetchContract(`${base}/pension-pass/${pass}/access`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Idempotency-Key": key, "X-User": user },
     body: JSON.stringify(body),
-  }).then(async (response) => ({ status: response.status, body: await response.json() as Record<string, any> }));
+  }, "/api/mobile/pension-pass/{id}/access").then(async (response) => ({ status: response.status, body: await response.json() as Record<string, any> }));
 
 describe("POST /api/mobile/pension-pass/:id/access", () => {
   beforeAll(async () => {
@@ -173,7 +174,7 @@ describe("POST /api/mobile/pension-pass/:id/access", () => {
         pensionPassId: pass, fecha: new Date(fecha) };
     };
     const movements = (pass: string, query = "", user = userId) =>
-      fetch(`${base}/pension-pass/${pass}/movements${query}`, { headers: { "X-User": user } })
+      fetchContract(`${base}/pension-pass/${pass}/movements${query}`, { headers: { "X-User": user } }, "/api/mobile/pension-pass/{id}/movements")
         .then(async (response) => ({ status: response.status, body: await response.json() as Record<string, any> }));
 
     beforeAll(async () => {

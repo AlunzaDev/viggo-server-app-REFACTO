@@ -13,6 +13,9 @@ import { PaymentProviderRepositoryImpl } from "../../src/infrastructure/reposito
 import { ExternalOrderPostgresRepository } from "../../src/infrastructure/repositories/payments/external-order.repository.postgres";
 import { PaymentProviderService } from "../../src/application/services/parking/payment-provider.service";
 import { createProviderReferenceApp } from "../../scripts/provider-reference-server";
+import { JwtPlugin } from "../../src/config/plugins/jwt.plugin";
+import { AppRoutes } from "../../src/presentation/routes/routes";
+import { fetchContract } from "../support/contract";
 
 /** Stripe stand-in: one intent per order, succeeded on demand. */
 class FakeStripe implements ExternalPaymentGateway {
@@ -91,6 +94,77 @@ afterAll(async () => {
   await db().paymentProvider.deleteMany({ where: { id: { in: providerIds } } });
   await db().usuario.delete({ where: { id: userId } });
   await PostgresDatabase.disconnect();
+});
+
+describe("payment provider HTTP contract", () => {
+  it("validates all five catalog operations against the published contract", async () => {
+    const nombre = `http-provider-${tag}`;
+    let profileId: string | undefined;
+    let adminId: string | undefined;
+    let httpServer: Server | undefined;
+    try {
+      profileId = (await db().permissionProfile.create({ data: { app: "ADMIN_WEB", nombre, modules: ["projects"] } })).id;
+      const admin = await db().usuario.create({ data: {
+        nombre: "Admin", apellido: tag, correo: `http-provider-${tag}@example.test`, telefono: `http${tag}`,
+        password: "unused", emailValidated: true, rol: "SUPER_ROLE", allowedApps: ["ADMIN_WEB"],
+        appPermissions: { create: { app: "ADMIN_WEB", permissionProfileId: profileId } },
+      } });
+      adminId = admin.id;
+      const token = String(await JwtPlugin.generateToken({ id: adminId, app: "ADMIN_WEB" }));
+      const app = express();
+      app.use(express.json());
+      app.use(AppRoutes.routes);
+      const server = app.listen(0, "127.0.0.1");
+      httpServer = server;
+      await new Promise<void>((resolve) => server.once("listening", resolve));
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/payment-providers`;
+      const headers = { Authorization: `Bearer ${token}` };
+      const jsonHeaders = { ...headers, "Content-Type": "application/json" };
+      const form = new FormData();
+      form.set("nombre", nombre);
+      form.set("integration", "standard");
+      form.set("baseUrl", referenceUrl);
+      form.set("credential", "referencia-viggo");
+      form.set("timeoutMs", "2000");
+      form.set("active", "true");
+      const made = await fetchContract(base, { method: "POST", headers, body: form });
+      expect(made.status).toBe(201);
+      const created = await made.json() as { proveedor: { id: string; hasCredential: boolean; active: boolean } };
+      expect(created.proveedor).toMatchObject({ hasCredential: true, active: false });
+      expect(JSON.stringify(created)).not.toContain("referencia-viggo");
+      const url = `${base}/${created.proveedor.id}`;
+      const listed = await fetchContract(base, { headers });
+      expect(listed.status).toBe(200);
+      expect(await listed.json()).toMatchObject({ proveedores: expect.arrayContaining([expect.objectContaining({ id: created.proveedor.id })]) });
+      const rejected = await fetchContract(url, { method: "PATCH", headers: jsonHeaders, body: JSON.stringify({ active: true }) });
+      expect(rejected.status).toBe(409);
+      expect(await rejected.json()).toMatchObject({ code: "PROVIDER_NOT_VERIFIED" });
+      const failed = await fetchContract(`${url}/test`, {
+        method: "POST", headers: jsonHeaders, body: JSON.stringify({ qr: "PRV|000123|plaza-centro", parkingId: "otro" }),
+      });
+      expect(failed.status).toBe(200);
+      expect(await failed.json()).toMatchObject({ ok: false });
+      const tested = await fetchContract(`${url}/test`, {
+        method: "POST", headers: jsonHeaders, body: JSON.stringify({ qr: "PRV|000123|plaza-centro", parkingId: "plaza-centro" }),
+      });
+      expect(tested.status).toBe(200);
+      expect(await tested.json()).toMatchObject({ ok: true, quote: { ticket: "000123", amountMinor: 12550 } });
+      const patched = await fetchContract(url, { method: "PATCH", headers: jsonHeaders, body: JSON.stringify({ active: true }) });
+      expect(patched.status).toBe(200);
+      expect(await patched.json()).toMatchObject({ proveedor: { active: true, hasCredential: true } });
+      const deleted = await fetchContract(url, { method: "DELETE", headers });
+      expect(deleted.status).toBe(200);
+      expect(await deleted.json()).toMatchObject({ proveedor: { id: created.proveedor.id } });
+    } finally {
+      if (httpServer) {
+        const server = httpServer;
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+      await db().paymentProvider.deleteMany({ where: { nombre } });
+      if (adminId) await db().usuario.delete({ where: { id: adminId } });
+      if (profileId) await db().permissionProfile.delete({ where: { id: profileId } });
+    }
+  });
 });
 
 describe("payment provider catalog", () => {

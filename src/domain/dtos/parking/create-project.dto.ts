@@ -1,3 +1,4 @@
+import { projectHttpFields, projectMultipartFields } from "./project-http-fields";
 import { randomUUID } from "node:crypto";
 import { parseCapacity } from "../../entities/parking/capacity";
 import { DEFAULT_TIME_ZONE, isValidTimeZone } from "../../entities/parking/time-zone";
@@ -69,3 +70,16 @@ export const CreateProjectSchema = z.object({
 });
 
 export type CreateProjectDto = z.infer<typeof CreateProjectSchema>;
+
+export const CreateProjectInputSchema = z.object({
+  ...projectHttpFields,
+  nombre: z.string().trim().min(1),
+  descripcion: z.string().trim().min(1),
+}).refine((body) => CreateProjectSchema.safeParse(body).success)
+  .meta({ id: "CreateProjectInput" });
+
+export const CreateProjectMultipartSchema = z.object({
+  ...CreateProjectInputSchema.shape,
+  ...projectMultipartFields,
+}).refine((body) => CreateProjectSchema.safeParse(body).success)
+  .meta({ id: "CreateProjectMultipartInput" });

@@ -27,3 +27,18 @@ export type ExitMobileTicketDto = z.infer<typeof ExitMobileTicketSchema> & { ide
 export type PensionPassAccessDto = z.infer<typeof PensionPassAccessSchema> & { idempotencyKey: string; pensionPassId: string };
 export type TicketPaymentIntentDto = z.infer<typeof TicketPaymentIntentSchema> & { idempotencyKey: string };
 export type MobileHistoryQueryDto = z.infer<typeof MobileHistoryQuerySchema>;
+
+const mobileInputFields = { moduleToken: z.string().trim().min(1), projectId: z.string().trim().min(1) };
+export const CreateMobileTicketInputSchema = z.object(mobileInputFields)
+  .refine((body) => CreateMobileTicketSchema.safeParse(body).success).meta({ id: "CreateMobileTicketInput" });
+export const ExitMobileTicketInputSchema = z.object(mobileInputFields)
+  .refine((body) => ExitMobileTicketSchema.safeParse(body).success).meta({ id: "ExitMobileTicketInput" });
+export const PensionPassAccessInputSchema = z.object(mobileInputFields)
+  .refine((body) => PensionPassAccessSchema.safeParse(body).success).meta({ id: "PensionPassAccessInput" });
+export const MobileHistoryInputSchema = z.object({
+  page: z.number().optional(), limit: z.number().optional(), from: z.number().optional(), to: z.number().optional(),
+}).refine((query) => MobileHistoryQuerySchema.safeParse(query).success).meta({ id: "MobileHistoryInput" });
+export const PensionPassAccessParamsInputSchema = z.object({ id: z.string() })
+  .refine((params) => PensionPassAccessParamsSchema.safeParse(params).success).meta({ id: "PensionPassAccessParamsInput" });
+export const TicketPaymentIntentParamsInputSchema = z.object({ ticketId: z.string() })
+  .refine((params) => TicketPaymentIntentSchema.safeParse(params).success).meta({ id: "TicketPaymentIntentParamsInput" });

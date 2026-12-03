@@ -1,4 +1,7 @@
-import { PROVIDER_TIMEOUT_RANGE_MS, type PaymentProviderInput, type PaymentProviderIntegration } from "../../entities/parking/payment-provider.entity";
+import {
+  PAYMENT_PROVIDER_INTEGRATIONS, PROVIDER_TIMEOUT_RANGE_MS, type PaymentProviderInput, type PaymentProviderIntegration,
+} from "../../entities/parking/payment-provider.entity";
+import { AMOUNT_UNITS, EXPIRES_FORMATS, QUOTE_STATUSES } from "../../entities/parking/provider-api-mapping";
 import { z, requiredText } from "../shared/zod";
 import { trimmedText } from "./parking-fields";
 
@@ -57,3 +60,73 @@ export const UpdatePaymentProviderSchema = z.object({
 
 export type CreatePaymentProviderDto = z.infer<typeof CreatePaymentProviderSchema>;
 export type UpdatePaymentProviderDto = z.infer<typeof UpdatePaymentProviderSchema>;
+
+
+const confirmationResponse = z.looseObject({ confirmationReference: z.string() });
+export const ProviderApiMappingSchema = z.looseObject({
+  quote: z.looseObject({
+    method: z.enum(["GET", "POST"]),
+    path: z.string(),
+    body: z.unknown().optional(),
+    response: z.looseObject({
+      reference: z.string(),
+      ticket: z.string(),
+      parkingId: z.string().optional(),
+      parkingName: z.string().optional(),
+      amount: z.string(),
+      amountUnit: z.enum(AMOUNT_UNITS),
+      currency: z.string().optional(),
+      fixedCurrency: z.string().optional(),
+      expiresAt: z.string().optional(),
+      expiresFormat: z.enum(EXPIRES_FORMATS),
+      expiresMinutes: z.number().optional(),
+      status: z.string().optional(),
+      statusValues: z.record(z.string(), z.enum(QUOTE_STATUSES)).optional(),
+    }),
+  }),
+  confirm: z.looseObject({
+    method: z.enum(["POST", "PUT", "PATCH"]),
+    path: z.string(),
+    body: z.unknown().optional(),
+    idempotencyHeader: z.string().optional(),
+    response: confirmationResponse,
+  }),
+  confirmStatus: z.looseObject({
+    method: z.enum(["GET", "POST"]),
+    path: z.string(),
+    body: z.unknown().optional(),
+    response: confirmationResponse,
+  }).optional(),
+}).meta({ id: "ProviderApiMapping", description: "Mapeo de la API del proveedor; las plantillas body son JSON configurado por el administrador." });
+
+const providerInputFields = {
+  logo: z.string().optional(),
+  integration: z.enum(PAYMENT_PROVIDER_INTEGRATIONS).optional(),
+  adapter: z.string().optional(),
+  baseUrl: z.string().optional(),
+  credential: z.string().optional().meta({ writeOnly: true, description: "Credencial de escritura; omitir o dejar vacía conserva la almacenada." }),
+  active: z.union([z.boolean(), z.enum(["true", "false"])]).optional(),
+  timeoutMs: z.union([z.number(), z.string()]).optional(),
+  authHeader: z.string().optional(),
+  apiMapping: z.union([ProviderApiMappingSchema, z.string(), z.null()]).optional(),
+};
+const providerName = z.string().trim().min(1);
+const providerMultipartFields = {
+  ...providerInputFields,
+  logo: z.string().optional().meta({ format: "binary", description: "Imagen de hasta 1500000 bytes." }),
+  active: z.enum(["true", "false"]).optional(),
+  timeoutMs: z.string().optional(),
+  apiMapping: z.string().optional().meta({ description: "Mapeo como texto JSON; vacío o null textual lo elimina." }),
+};
+export const CreatePaymentProviderInputSchema = z.object({ nombre: providerName, ...providerInputFields })
+  .refine((body) => CreatePaymentProviderSchema.safeParse(body).success)
+  .meta({ id: "CreatePaymentProviderInput" });
+export const UpdatePaymentProviderInputSchema = z.object({ nombre: providerName.optional(), ...providerInputFields })
+  .refine((body) => UpdatePaymentProviderSchema.safeParse(body).success)
+  .meta({ id: "UpdatePaymentProviderInput" });
+export const CreatePaymentProviderMultipartSchema = z.object({ nombre: providerName, ...providerMultipartFields })
+  .refine((body) => CreatePaymentProviderSchema.safeParse(body).success)
+  .meta({ id: "CreatePaymentProviderMultipart" });
+export const UpdatePaymentProviderMultipartSchema = z.object({ nombre: providerName.optional(), ...providerMultipartFields })
+  .refine((body) => UpdatePaymentProviderSchema.safeParse(body).success)
+  .meta({ id: "UpdatePaymentProviderMultipart" });

@@ -1,3 +1,4 @@
+import { fetchContract } from "../support/contract";
 import express from "express";
 import { createHash, randomUUID } from "node:crypto";
 import type { Server } from "node:http";
@@ -23,7 +24,7 @@ let server: Server;
 let base = "";
 
 const api = async (method: string, path: string, body?: unknown, token = tokens.super) => {
-  const response = await fetch(`${base}/api/releases${path}`, {
+  const response = await fetchContract(`${base}/api/releases${path}`, {
     method,
     headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
@@ -31,7 +32,7 @@ const api = async (method: string, path: string, body?: unknown, token = tokens.
   return { status: response.status, body: await response.json() as Record<string, unknown> };
 };
 const desired = async (installationId: string, query = "") => {
-  const response = await fetch(`${base}/api/sync/releases${query}`, { headers: { Authorization: `Bearer ${syncToken}`, "X-Viggo-Installation-Id": installationId } });
+  const response = await fetchContract(`${base}/api/sync/releases${query}`, { headers: { Authorization: `Bearer ${syncToken}`, "X-Viggo-Installation-Id": installationId } });
   return { status: response.status, body: await response.json() as Record<string, any> };
 };
 const pkg = (component: string, version: string, platform: string, n: number) =>
@@ -110,7 +111,7 @@ describe("releases", () => {
     // Its platform is unknown until it reports one: no OPERATIVO image is offered.
     expect(other.body.operativo).toBeNull();
 
-    expect((await fetch(`${base}/api/sync/releases`)).status).toBe(401);
+    expect((await fetchContract(`${base}/api/sync/releases`)).status).toBe(401);
   });
 
   it("rolls back by pointing the channel to the previous version", async () => {

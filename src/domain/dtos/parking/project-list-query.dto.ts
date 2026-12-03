@@ -19,3 +19,13 @@ export const ProjectListQuerySchema = z.object({
 }).transform((query) => ({ ...query, estado: query.estado }));
 
 export type ProjectListQueryDto = z.infer<typeof ProjectListQuerySchema>;
+
+export const ProjectListQueryInputSchema = z.object({
+  estado: z.string().optional().meta({ description: "true/false, 1/0, yes/no u on/off." }),
+  ciudad: z.string().optional(),
+  search: z.string().optional(),
+  page: z.number().int().min(1).max(500).optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+  from: z.string().optional().meta({ description: "Epoch en milisegundos o fecha YYYY-MM-DD." }),
+  to: z.string().optional().meta({ description: "Epoch en milisegundos o fecha YYYY-MM-DD." }),
+}).refine((query) => ProjectListQuerySchema.safeParse(query).success).meta({ id: "ProjectListQueryInput" });

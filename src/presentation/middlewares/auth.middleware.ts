@@ -223,7 +223,7 @@ export class AuthMiddleware {
   };
 
   static requireApps = (...allowedApps: UserAppAccess[]) => {
-    return (req: Request, res: Response, next: NextFunction) => {
+    const middleware = (req: Request, res: Response, next: NextFunction) => {
       const authRequest = req as AuthenticatedRequest;
 
       if (!authRequest.uid || !authRequest.authApp) {
@@ -236,10 +236,11 @@ export class AuthMiddleware {
 
       return next();
     };
+    return Object.defineProperty(middleware, "allowedApps", { value: Object.freeze([...allowedApps]) });
   };
 
   static requireRoles = (...allowedRoles: UsuarioRol[]) => {
-    return (req: Request, res: Response, next: NextFunction) => {
+    const middleware = (req: Request, res: Response, next: NextFunction) => {
       const authRequest = req as AuthenticatedRequest;
 
       if (!authRequest.usuario) {
@@ -252,6 +253,7 @@ export class AuthMiddleware {
 
       return next();
     };
+    return Object.defineProperty(middleware, "allowedRoles", { value: Object.freeze([...allowedRoles]) });
   };
 
   static protectSuperUser = async (
@@ -279,7 +281,7 @@ export class AuthMiddleware {
   };
 
   static requireModules = (...allowedModules: UserModuleAccess[]) => {
-    return (req: Request, res: Response, next: NextFunction) => {
+    const middleware = (req: Request, res: Response, next: NextFunction) => {
       const authRequest = req as AuthenticatedRequest;
 
       if (!authRequest.usuario) {
@@ -306,5 +308,6 @@ export class AuthMiddleware {
 
       return next();
     };
+    return Object.defineProperty(middleware, "allowedModules", { value: Object.freeze([...allowedModules]) });
   };
 }

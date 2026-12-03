@@ -6,6 +6,7 @@ import { JwtPlugin } from "../../src/config/plugins/jwt.plugin";
 import { PostgresDatabase } from "../../src/data/postgres";
 import { PushPostgresDatasource } from "../../src/infrastructure/datasources/push/push.datasource.postgres";
 import { AppRoutes } from "../../src/presentation/routes/routes";
+import { fetchContract } from "../support/contract";
 
 // REFACTO#65: who receives the notices of a parking, and the subscription endpoints.
 const db = () => PostgresDatabase.client;
@@ -20,7 +21,7 @@ let base = "";
 const endpointOf = (key: string) => `https://push.example/${tag}/${key}`;
 const keys = { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" };
 const call = async (method: string, path: string, token: string, body?: unknown) => {
-  const response = await fetch(`${base}/api/push${path}`, {
+  const response = await fetchContract(`${base}/api/push${path}`, {
     method,
     headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),

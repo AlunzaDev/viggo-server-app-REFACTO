@@ -52,3 +52,13 @@ export const connectionHistoryQuerySchema = (now: () => number = Date.now) => z.
 export const ConnectionHistoryQuerySchema = connectionHistoryQuerySchema();
 
 export type ConnectionHistoryQueryDto = z.infer<typeof ConnectionHistoryQuerySchema>;
+
+export const ConnectionHistoryQueryInputSchema = z.object({
+  desde: z.string().optional().meta({ description: "Fecha ISO o milisegundos desde Unix epoch." }),
+  hasta: z.string().optional().meta({ description: "Fecha ISO o milisegundos desde Unix epoch." }),
+  proyecto: z.string().optional().meta({ description: "UUID del proyecto." }),
+  modulo: z.string().optional().meta({ description: "UUID del módulo." }),
+  sujeto: z.enum(["instalacion", "modulo"]).optional(),
+  page: z.string().optional().meta({ description: "Página, por defecto 1." }),
+  limit: z.string().optional().meta({ description: "Tamaño de página, por defecto 50 y máximo 100." }),
+}).refine((query) => ConnectionHistoryQuerySchema.safeParse(query).success).meta({ id: "ConnectionHistoryQueryInput" });

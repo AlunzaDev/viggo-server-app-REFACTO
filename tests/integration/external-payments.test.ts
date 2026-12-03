@@ -1,3 +1,6 @@
+import { fetchContract } from "../support/contract";
+import { openApiDocument } from "../../src/presentation/openapi/document";
+import { findSpecPath } from "../support/published-response";
 import express from "express";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
@@ -66,9 +69,9 @@ const listen = async (app: ReturnType<typeof express>) => {
 };
 
 const request = async (method: string, path: string, body?: unknown, auth: string | null = token) => {
-  const response = await fetch(base + path, { method, headers: {
+  const response = await fetchContract(base + path, { method, headers: {
     "Content-Type": "application/json", ...(auth ? { Authorization: `Bearer ${auth}` } : {}),
-  }, body: body === undefined ? undefined : JSON.stringify(body) });
+  }, body: body === undefined ? undefined : JSON.stringify(body) }, findSpecPath(openApiDocument(), path.split("?")[0].replace(/^\/orders-api(?=\/|$)/, "/api/external-payments").replace(/^\/admin-api(?=\/|$)/, "/api/admin/external-payments"), method));
   return { status: response.status, body: await response.json() as Record<string, any> };
 };
 
@@ -457,7 +460,7 @@ describe("external payments: PostgreSQL, HTTP provider, authenticated API and St
     } } });
     try {
       const signature = StripePlugin.client.webhooks.generateTestHeaderString({ payload, secret: "whsec_test" });
-      const send = (sig: string) => fetch(base + "/webhook", { method: "POST", headers: { "Content-Type": "application/json", "stripe-signature": sig }, body: payload });
+      const send = (sig: string) => fetchContract(base + "/webhook", { method: "POST", headers: { "Content-Type": "application/json", "stripe-signature": sig }, body: payload }, "/api/stripe/webhook");
       expect((await send("invalid")).status).toBe(400);
       expect((await repository.find(order.id))?.status).toBe("payment_pending");
       expect((await send(signature)).status).toBe(200);
@@ -473,8 +476,8 @@ describe("external payments: PostgreSQL, HTTP provider, authenticated API and St
           id: `pi_foreign_${randomUUID()}`, amount: 12550, currency: "mxn", status: "succeeded", client_secret: null,
           metadata: { type: "external", externalOrderId, usuario: user },
         } } });
-        const response = await fetch(base + "/webhook", { method: "POST", headers: { "Content-Type": "application/json",
-          "stripe-signature": StripePlugin.client.webhooks.generateTestHeaderString({ payload: foreign, secret: "whsec_test" }) }, body: foreign });
+        const response = await fetchContract(base + "/webhook", { method: "POST", headers: { "Content-Type": "application/json",
+          "stripe-signature": StripePlugin.client.webhooks.generateTestHeaderString({ payload: foreign, secret: "whsec_test" }) }, body: foreign }, "/api/stripe/webhook");
         expect(response.status).toBe(200);
         expect(await response.json()).toMatchObject({ ignored: true });
       }
@@ -483,8 +486,8 @@ describe("external payments: PostgreSQL, HTTP provider, authenticated API and St
         id: intent.id, amount: 1, currency: "mxn", status: "succeeded", client_secret: null,
         metadata: { type: "external", externalOrderId: order.id, usuario: user },
       } } });
-      expect((await fetch(base + "/webhook", { method: "POST", headers: { "Content-Type": "application/json",
-        "stripe-signature": StripePlugin.client.webhooks.generateTestHeaderString({ payload: mismatched, secret: "whsec_test" }) }, body: mismatched })).status).toBe(400);
+      expect((await fetchContract(base + "/webhook", { method: "POST", headers: { "Content-Type": "application/json",
+        "stripe-signature": StripePlugin.client.webhooks.generateTestHeaderString({ payload: mismatched, secret: "whsec_test" }) }, body: mismatched }, "/api/stripe/webhook")).status).toBe(400);
     } finally { envs.STRIPE_WEBHOOK_SECRET = previousSecret; envs.SECRET_STRIPE_KEY = previousKey; }
   });
 

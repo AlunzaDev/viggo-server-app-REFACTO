@@ -29,3 +29,9 @@ export const UpdatePensionPassSchema = z.object({
 });
 
 export type UpdatePensionPassDto = z.infer<typeof UpdatePensionPassSchema>;
+
+export const UpdatePensionPassInputSchema = z.object({
+  name: z.string().optional(), pension: z.string().optional(), idPass: z.string().optional(),
+  vigent: z.boolean().optional(), antiPassback: z.boolean().optional(), inParking: z.boolean().optional(),
+  created: z.number().optional(), from: z.number().optional(), to: z.number().optional(), estado: z.boolean().optional(), usuario: z.string().optional(),
+}).refine((body) => UpdatePensionPassSchema.safeParse(body).success).meta({ id: "UpdatePensionPassInput" });

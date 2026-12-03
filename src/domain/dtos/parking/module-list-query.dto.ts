@@ -38,3 +38,17 @@ export const ModuleListQuerySchema = z.object({
 });
 
 export type ModuleListQueryDto = z.infer<typeof ModuleListQuerySchema>;
+
+const moduleTypeFilter = z.union([z.string(), z.array(z.string())]);
+export const ModuleListQueryInputSchema = z.object({
+  proyecto: z.string().optional(),
+  tipos: moduleTypeFilter.optional().meta({ description: "Tipos separados por comas o parámetros repetidos. Tiene prioridad sobre tipo." }),
+  tipo: moduleTypeFilter.optional().meta({ description: "Alias de tipos cuando tipos no está presente." }),
+  estado: z.string().regex(/^\s*(true|false)\s*$/i).optional(),
+  search: z.string().optional(),
+  page: z.number().int().min(1).max(500).optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+  from: z.string().optional().meta({ description: "Epoch en milisegundos o fecha YYYY-MM-DD." }),
+  to: z.string().optional().meta({ description: "Epoch en milisegundos o fecha YYYY-MM-DD." }),
+}).refine((query) => ModuleListQuerySchema.safeParse(query).success)
+  .meta({ id: "ModuleListQueryInput" });

@@ -7,6 +7,7 @@ import { buildDashboardService } from "../../src/presentation/dependencies";
 import { buildHourlyTotalsStore } from "../../src/presentation/dependencies/repositories.dependencies";
 import { AppRoutes } from "../../src/presentation/routes/routes";
 import { JwtPlugin } from "../../src/config/plugins/jwt.plugin";
+import { fetchContract } from "../support/contract";
 
 const source = buildDashboardService();
 const tag = `dashboard-${randomUUID()}`;
@@ -93,11 +94,11 @@ describe("dashboard consolidated PostgreSQL data",()=>{
   });
   it("enforces authentication, project authorization and valid periods over HTTP",async()=>{
     const query=`?from=${from}&to=${to}`;
-    expect((await fetch(base+"/api/dashboard"+query)).status).toBe(401);
+    expect((await fetchContract(base+"/api/dashboard"+query)).status).toBe(401);
     const headers={Authorization:`Bearer ${token}`};
-    const response=await fetch(base+"/api/dashboard"+query,{headers});expect(response.status).toBe(200);
+    const response=await fetchContract(base+"/api/dashboard"+query,{headers});expect(response.status).toBe(200);
     expect(((await response.json()) as {totalRevenue:number}).totalRevenue).toBe(170);
-    expect((await fetch(base+"/api/dashboard"+query+`&projectId=${b}`,{headers})).status).toBe(403);
-    expect((await fetch(base+`/api/dashboard?from=${to}&to=${from}`,{headers})).status).toBe(400);
+    expect((await fetchContract(base+"/api/dashboard"+query+`&projectId=${b}`,{headers})).status).toBe(403);
+    expect((await fetchContract(base+`/api/dashboard?from=${to}&to=${from}`,{headers})).status).toBe(400);
   });
 });

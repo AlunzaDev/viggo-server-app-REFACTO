@@ -12,3 +12,9 @@ export const ResetPasswordSchema = z.object({
 }).transform(({ token, newPassword }) => ({ token, newPassword }));
 
 export type ResetPasswordDto = z.infer<typeof ResetPasswordSchema>;
+
+export const ResetPasswordInputSchema = z.object({
+  token: requiredText("'token' es requerido"),
+  newPassword: z.string().min(6),
+  confirmPassword: z.string().optional(),
+}).refine((body) => ResetPasswordSchema.safeParse(body).success, { message: "Datos inválidos" }).meta({ id: "ResetPasswordInput" });

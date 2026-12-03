@@ -1,3 +1,4 @@
+import { userHttpFields } from "./user-http-fields";
 import { AUTH_ROLES, isUserAppAccess, normalizeUserParkings, type UserAppAccess } from "../../constants";
 import type { UserAppPermission } from "../../entities/auth/usuario.entity";
 import { z, requiredText } from "../shared/zod";
@@ -71,3 +72,5 @@ export const CreateUserSchema = z.object({
 }).transform((body) => ({ ...body, coordinates: body.coordinates, nacimiento: body.nacimiento, img: body.img }));
 
 export type CreateUserDto = z.infer<typeof CreateUserSchema>;
+
+export const CreateUserInputSchema = z.object({ ...userHttpFields, estado: z.boolean().optional(), emailValidated: z.boolean().optional() }).refine((body) => CreateUserSchema.safeParse(body).success, { message: "Datos inválidos" }).meta({ id: "CreateUserInput" });

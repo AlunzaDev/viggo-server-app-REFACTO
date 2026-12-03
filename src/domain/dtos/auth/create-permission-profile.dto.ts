@@ -1,3 +1,4 @@
+import { USER_APP_VALUES } from "../../constants";
 import { getInvalidUserModulesForApp, isUserAppAccess, normalizeUserModulesForApp, type UserAppAccess } from "../../constants";
 import { z, requiredText } from "../shared/zod";
 import { optionalBoolean } from "./user-fields";
@@ -23,3 +24,10 @@ export const CreatePermissionProfileSchema = z.object({
 });
 
 export type CreatePermissionProfileDto = z.infer<typeof CreatePermissionProfileSchema>;
+
+export const CreatePermissionProfileInputSchema = z.object({
+  app: z.enum(USER_APP_VALUES),
+  nombre: z.string().trim().min(1),
+  modules: z.array(z.string()).min(1),
+  descripcion: z.string().optional(), estado: z.boolean().optional(),
+}).refine((body) => CreatePermissionProfileSchema.safeParse(body).success, { message: "Datos inválidos" }).meta({ id: "CreatePermissionProfileInput" });

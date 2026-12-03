@@ -1,3 +1,6 @@
+import { fetchContract } from "../support/contract";
+import { openApiDocument } from "../../src/presentation/openapi/document";
+import { findSpecPath } from "../support/published-response";
 import { CreateMobileTicketSchema, ExitMobileTicketSchema, TicketPaymentIntentSchema, MobileHistoryQuerySchema } from "../../src/domain/dtos/mobile/mobile-operation.dto";
 import { validate } from "../../src/presentation/middlewares/validate.middleware";
 import { requireIdempotencyKey } from "../../src/presentation/middlewares/idempotency-key.middleware";
@@ -41,11 +44,11 @@ let installationLoop: NodeJS.Timeout;
 let online = true;
 
 const call = (method: string, path: string, body?: Record<string, unknown>, key: string | null = `key-${randomUUID()}`, user = userId) =>
-  fetch(`${base}${path}`, {
+  fetchContract(`${base}${path}`, {
     method,
     headers: { "Content-Type": "application/json", "X-User": user, ...(key ? { "Idempotency-Key": key } : {}) },
     body: body ? JSON.stringify(body) : undefined,
-  }).then(async (response) => ({ status: response.status, body: response.status === 204 ? {} : await response.json() as Record<string, any> }));
+  }, findSpecPath(openApiDocument(), `/api/mobile${path.split("?")[0]}`, method)).then(async (response) => ({ status: response.status, body: response.status === 204 ? {} : await response.json() as Record<string, any> }));
 
 /** Enters through the app and waits for OPERATIVO to create the ticket. */
 const enter = async () => {

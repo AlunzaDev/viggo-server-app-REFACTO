@@ -22,3 +22,9 @@ export const UpdatePermissionProfileSchema = z.object({
 }).transform(({ nombre, modules, descripcion, estado }) => ({ nombre, modules, descripcion, estado }));
 
 export type UpdatePermissionProfileDto = z.infer<typeof UpdatePermissionProfileSchema>;
+
+export const UpdatePermissionProfileInputSchema = z.looseObject({
+  nombre: z.string().trim().min(1).optional(),
+  modules: z.array(z.string()).min(1).optional(),
+  descripcion: z.string().optional(), estado: z.boolean().optional(),
+}).refine((body) => UpdatePermissionProfileSchema.safeParse(body).success, { message: "Datos inválidos" }).meta({ id: "UpdatePermissionProfileInput", minProperties: 1, not: { required: ["app"] } });

@@ -1,3 +1,4 @@
+import { userHttpFields } from "./user-http-fields";
 import { isUserAppAccess, normalizeUserParkings, type UserAppAccess } from "../../constants";
 import type { UserAppPermission } from "../../entities/auth/usuario.entity";
 import { z } from "../shared/zod";
@@ -57,3 +58,5 @@ export const UpdateUserSchema = z.object({
 }));
 
 export type UpdateUserDto = z.infer<typeof UpdateUserSchema>;
+
+export const UpdateUserInputSchema = z.object({ ...userHttpFields, clearImage: z.union([z.boolean(), z.string()]).optional() }).partial().refine((body) => UpdateUserSchema.safeParse({ ...body, ...((body.clearImage === true || (typeof body.clearImage === "string" && ["true", "1", "yes", "on"].includes(body.clearImage.trim().toLowerCase()))) ? { img: "" } : {}) }).success, { message: "Datos inválidos" }).meta({ id: "UpdateUserInput", minProperties: 1 });

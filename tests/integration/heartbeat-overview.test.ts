@@ -1,4 +1,5 @@
 import express from "express";
+import { fetchContract } from "../support/contract";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -32,7 +33,7 @@ type Overview = {
 };
 
 const get = async (token?: string) => {
-  const response = await fetch(`${base}/api/heartbeat`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const response = await fetchContract(`${base}/api/heartbeat`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   return { status: response.status, body: (await response.json()) as Overview };
 };
 const ago = (ms: number) => new Date(Date.now() - ms);

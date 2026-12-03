@@ -1,3 +1,4 @@
+import { moduleHttpFields, moduleRemoteSupportInput, moduleTypeInput } from "./module-http-fields";
 import { MODULO_TIPOS, parseModuloTipo } from "../../entities/parking/module-type.entity";
 import { z } from "../shared/zod";
 import { trimmedText, optionalBoolean, moduleCoordinates, moduleRemoteSupport } from "./parking-fields";
@@ -37,3 +38,12 @@ export const UpdateModuleSchema = z.object({
 }));
 
 export type UpdateModuleDto = z.infer<typeof UpdateModuleSchema>;
+
+export const UpdateModuleInputSchema = z.object({
+  ...moduleHttpFields,
+  nombre: z.string().optional(),
+  proyecto: z.string().optional(),
+  tipo: moduleTypeInput.optional(),
+  remoteSupport: moduleRemoteSupportInput,
+}).refine((body) => UpdateModuleSchema.safeParse(body).success)
+  .meta({ id: "UpdateModuleInput" });

@@ -35,3 +35,9 @@ export const CreatePensionPassSchema = z.object({
 });
 
 export type CreatePensionPassDto = z.infer<typeof CreatePensionPassSchema>;
+
+export const CreatePensionPassInputSchema = z.object({
+  name: z.string().trim().min(1), pension: z.string().trim().min(1), idPass: z.string().trim().min(1),
+  vigent: z.boolean().optional(), antiPassback: z.boolean().optional(), inParking: z.boolean().optional(),
+  created: z.number(), from: z.number().optional(), to: z.number().optional(), estado: z.boolean().optional(), usuario: z.string().optional(),
+}).refine((body) => CreatePensionPassSchema.safeParse(body).success).meta({ id: "CreatePensionPassInput" });

@@ -1,5 +1,5 @@
 import { z } from "../shared/zod";
-import { isUserAppAccess } from "../../constants";
+import { isUserAppAccess, USER_APP_VALUES } from "../../constants";
 
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const finite = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : undefined);
@@ -92,3 +92,43 @@ export const AccessUserLookupSchema = z.object({
   }),
 });
 export type AccessUserLookupDto = z.infer<typeof AccessUserLookupSchema>;
+
+const syncTextInput = z.string().trim().min(1);
+const syncNumberInput = z.union([z.number(), z.string().refine((value) => Number.isFinite(Number(value)))]);
+const syncJsonObject = z.record(z.string(), z.unknown());
+
+export const SyncEventInputSchema = z.object({
+  eventId: syncTextInput,
+  proyectoId: syncTextInput,
+  eventType: syncTextInput,
+  aggregateId: syncTextInput,
+  occurredAt: syncNumberInput,
+  sourcePosition: z.string().optional(),
+  payload: syncJsonObject,
+}).meta({ id: "SyncEventInput" });
+
+export const HeartbeatSnapshotInputSchema = z.object({
+  proyectoId: syncTextInput,
+  generatedAt: syncNumberInput,
+  source: z.string().optional(),
+  summary: z.union([syncJsonObject, z.array(z.unknown())]),
+  modules: z.array(syncJsonObject),
+  metadata: syncJsonObject.optional(),
+}).meta({ id: "SyncHeartbeatSnapshotInput" });
+
+export const InstallationLinkRequestInputSchema = z.object({
+  localApiBaseUrl: z.string().optional(),
+  serverIp: z.string().optional(),
+  serverMac: z.string().optional(),
+  browserCoordinates: z.array(syncNumberInput).length(2).optional(),
+  browserLocationAccuracy: syncNumberInput.optional(),
+  browserLocationCapturedAt: syncNumberInput.optional(),
+  requestedByUserId: z.string().optional(),
+  requestedByUserName: z.string().optional(),
+}).meta({ id: "SyncInstallationLinkInput" });
+
+export const AccessUserEmailParamsInputSchema = z.object({ correo: syncTextInput });
+export const AccessUserPhoneParamsInputSchema = z.object({ telefono: syncTextInput });
+export const AccessUserLookupInputSchema = z.object({
+  app: z.enum(USER_APP_VALUES),
+}).meta({ id: "SyncAccessUserLookupInput" });

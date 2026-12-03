@@ -1,3 +1,4 @@
+import { moduleHttpFields, moduleRemoteSupportInput, moduleTypeInput } from "./module-http-fields";
 import { MODULO_TIPOS, parseModuloTipo } from "../../entities/parking/module-type.entity";
 import type { ModuloSubmodulo } from "../../entities/parking/modulo.entity";
 import { z, requiredText } from "../shared/zod";
@@ -34,3 +35,13 @@ export const CreateModuleSchema = z.object({
 }));
 
 export type CreateModuleDto = z.infer<typeof CreateModuleSchema>;
+
+export const CreateModuleInputSchema = z.object({
+  ...moduleHttpFields,
+  nombre: z.string().trim().min(1),
+  proyecto: z.string().trim().min(1),
+  tipo: moduleTypeInput,
+  identificador: z.string().trim().min(1),
+  remoteSupport: moduleRemoteSupportInput,
+}).refine((body) => CreateModuleSchema.safeParse(body).success)
+  .meta({ id: "CreateModuleInput" });

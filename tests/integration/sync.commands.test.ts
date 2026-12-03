@@ -1,3 +1,4 @@
+import { fetchContract } from "../support/contract";
 import express from "express";
 import { createHash, randomUUID } from "node:crypto";
 import type { Server } from "node:http";
@@ -21,7 +22,7 @@ let userId = "";
 let token = "";
 
 const call = async (method: string, path: string, body?: unknown, auth = token) => {
-  const res = await fetch(`${baseUrl}${path}`, {
+  const res = await fetchContract(`${baseUrl}${path}`, {
     method,
     headers: { Authorization: `Bearer ${auth}`, "X-Viggo-Installation-Id": INSTALLATION, ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,

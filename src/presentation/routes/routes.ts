@@ -1,3 +1,4 @@
+import { docsRoutes } from "../openapi/docs.routes";
 import { DashboardRoutes } from "./dashboard/dashboard.routes";
 import { StatisticsRoutes } from "./statistics/statistics.routes";
 import { externalPaymentRoutes } from "./payments/external-payment.routes";
@@ -41,6 +42,8 @@ import { envs } from "../../config";
 export class AppRoutes {
   static get routes(): Router {
     const router = Router();
+
+    router.use("/api", docsRoutes());
 
     const requireAdminApp = AuthMiddleware.requireApps(USER_APPS.ADMIN_WEB);
 

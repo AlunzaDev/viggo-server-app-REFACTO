@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { JwtPlugin } from "../../src/config/plugins/jwt.plugin";
 import { PostgresDatabase } from "../../src/data/postgres";
 import { AppRoutes } from "../../src/presentation/routes/routes";
+import { fetchContract } from "../support/contract";
 
 // /api/modulos: the device catalog of each parking, limited to the parkings the user sees.
 const db = () => PostgresDatabase.client;
@@ -17,7 +18,7 @@ const users: string[] = [];
 let profileId = "";
 
 const call = async (method: string, path: string, body?: unknown, token = tokens.scoped) => {
-  const response = await fetch(`${base}/api/modulos${path}`, {
+  const response = await fetchContract(`${base}/api/modulos${path}`, {
     method,
     headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,

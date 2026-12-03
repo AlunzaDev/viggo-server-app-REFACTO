@@ -1,3 +1,4 @@
+import { moduleHttpFields, submoduleTypeInput } from "./module-http-fields";
 import { MODULO_SUBMODULO_TIPOS, type ModuloSubmoduloTipo } from "../../entities/parking/modulo.entity";
 import { z, requiredText } from "../shared/zod";
 import { trimmedText, optionalBoolean, moduleCoordinates } from "./parking-fields";
@@ -36,3 +37,11 @@ export const ModuleSubmoduleSchema = submoduleFields.transform((body): z.infer<t
 }));
 
 export type ModuleSubmoduleDto = z.infer<typeof ModuleSubmoduleSchema>;
+
+export const ModuleSubmoduleInputSchema = z.object({
+  ...moduleHttpFields,
+  nombre: z.string().trim().min(1),
+  tipo: submoduleTypeInput,
+  submoduloId: z.string().optional(),
+}).refine((body) => ModuleSubmoduleSchema.safeParse(body).success)
+  .meta({ id: "ModuleSubmoduleInput" });

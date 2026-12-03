@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { JwtPlugin } from "../../src/config/plugins/jwt.plugin";
 import { PostgresDatabase } from "../../src/data/postgres";
 import { AppRoutes } from "../../src/presentation/routes/routes";
+import { fetchContract } from "../support/contract";
 
 // GET /api/ocupacion (REFACTO#61): how full every parking is, and one parking's day by hour.
 const db = () => PostgresDatabase.client;
@@ -25,7 +26,7 @@ const tickets: TicketPresence[] = [];
 const moves = new Map<string, PensionMove[]>();
 
 const get = async <T>(path: string, token = tokens.scoped) => {
-  const response = await fetch(`${base}/api/ocupacion${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const response = await fetchContract(`${base}/api/ocupacion${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   return { status: response.status, body: (await response.json()) as T };
 };
 const byRule = (at: number) =>

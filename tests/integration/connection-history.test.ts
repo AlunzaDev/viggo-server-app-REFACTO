@@ -1,4 +1,5 @@
 import express from "express";
+import { fetchContract } from "../support/contract";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -28,7 +29,7 @@ const DAY = Date.UTC(2026, 9, 1, 0, 0, 0);
 type Event = { proyectoId: string; moduloId: string | null; moduloNombre: string | null; fromStatus: string; toStatus: string; occurredAt: number };
 type Downtime = { proyectoId: string; moduloId: string | null; caidas: number; minutosSinConexion: number };
 const get = async <T>(path: string, token = tokens.super) => {
-  const response = await fetch(`${base}/api/heartbeat/historial${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  const response = await fetchContract(`${base}/api/heartbeat/historial${path}`, { headers: { Authorization: `Bearer ${token}` } });
   return { status: response.status, body: (await response.json()) as T };
 };
 

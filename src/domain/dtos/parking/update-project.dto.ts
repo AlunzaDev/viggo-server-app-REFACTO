@@ -1,3 +1,4 @@
+import { projectHttpFields, projectMultipartFields } from "./project-http-fields";
 import { z } from "../shared/zod";
 import { trimmedText, nonEmptyText, optionalBoolean } from "./parking-fields";
 import { normalizeProjectCoordinates, normalizeProjectRemoteSupport, validTimeZone, capacity } from "./project-fields";
@@ -41,3 +42,14 @@ export const UpdateProjectSchema = z.object({
 }));
 
 export type UpdateProjectDto = z.infer<typeof UpdateProjectSchema>;
+
+export const UpdateProjectInputSchema = z.object({
+  ...projectHttpFields,
+  clearImage: z.union([z.boolean(), z.string()]).optional(),
+}).refine((body) => UpdateProjectSchema.safeParse(body).success).meta({ id: "UpdateProjectInput" });
+
+export const UpdateProjectMultipartSchema = z.object({
+  ...UpdateProjectInputSchema.shape,
+  ...projectMultipartFields,
+  clearImage: z.string().optional(),
+}).refine((body) => UpdateProjectSchema.safeParse(body).success).meta({ id: "UpdateProjectMultipartInput" });

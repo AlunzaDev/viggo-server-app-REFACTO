@@ -7,6 +7,7 @@ import { JwtPlugin } from "../../src/config/plugins/jwt.plugin";
 import { PostgresDatabase } from "../../src/data/postgres";
 import { AppRoutes } from "../../src/presentation/routes/routes";
 import { buildHourlyTotalsStore } from "../../src/presentation/dependencies/repositories.dependencies";
+import { fetchContract } from "../support/contract";
 
 // GET /api/estadisticas: metrics aggregated in PostgreSQL, per parking time zone and user scope.
 const db = () => PostgresDatabase.client;
@@ -21,7 +22,7 @@ let profileId = "";
 type Metric = { id: string; estado: string; valor: unknown; serie?: Array<{ clave: string; valor: unknown }>; anterior?: unknown };
 type Response = { metricas: Metric[]; cobertura: Array<{ proyectoId: string; desactualizada: boolean }>; parcial: boolean; zonasMezcladas: boolean };
 const get = async (query: string, token = tokens.super) => {
-  const response = await fetch(`${base}/api/estadisticas?${query}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const response = await fetchContract(`${base}/api/estadisticas?${query}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   return { status: response.status, body: await response.json() as Response & { error?: string } };
 };
 const metric = (body: Response, id: string) => body.metricas.find((item) => item.id === id)!;
@@ -177,7 +178,7 @@ describe("GET /api/estadisticas", () => {
   });
 
   it("serves the dashboard through the same scope rules", async () => {
-    const dashboard = (query: string, token: string) => fetch(`${base}/api/dashboard?${query}`, { headers: { Authorization: `Bearer ${token}` } });
+    const dashboard = (query: string, token: string) => fetchContract(`${base}/api/dashboard?${query}`, { headers: { Authorization: `Bearer ${token}` } });
     const period = `from=${Date.parse("2026-10-15T00:00:00Z")}&to=${Date.parse("2026-10-17T00:00:00Z")}`;
     const own = await dashboard(period, tokens.scoped);
     expect(own.status).toBe(200);
@@ -187,7 +188,7 @@ describe("GET /api/estadisticas", () => {
   });
 
   it("exports the same metrics as a CSV that says what is missing", async () => {
-    const response = await fetch(`${base}/api/estadisticas/exportar?metricas=ingresos.cobrados,tickets.salidas&desde=2026-10-15&hasta=2026-10-15&agrupar=proyecto&proyectos=${projects.cdmx},${projects.tijuana}`,
+    const response = await fetchContract(`${base}/api/estadisticas/exportar?metricas=ingresos.cobrados,tickets.salidas&desde=2026-10-15&hasta=2026-10-15&agrupar=proyecto&proyectos=${projects.cdmx},${projects.tijuana}`,
       { headers: { Authorization: `Bearer ${tokens.super}` } });
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/csv");
@@ -199,7 +200,7 @@ describe("GET /api/estadisticas", () => {
     expect(lines.some((line) => line.startsWith("tickets.salidas,") && line.includes(`TIJ ${tag},1,conteo,,ok`))).toBe(true);
     // Mexico City never synchronized: the file itself warns about it.
     expect(lines.at(-1)).toContain(`Sedes sin sincronizar en los últimos 15 minutos: CDMX ${tag}`);
-    expect((await fetch(`${base}/api/estadisticas/exportar?metricas=ingresos.cobrados&desde=2026-10-15&hasta=2026-10-15&proyectos=${projects.tijuana}`,
+    expect((await fetchContract(`${base}/api/estadisticas/exportar?metricas=ingresos.cobrados&desde=2026-10-15&hasta=2026-10-15&proyectos=${projects.tijuana}`,
       { headers: { Authorization: `Bearer ${tokens.scoped}` } })).status).toBe(403);
   });
 });

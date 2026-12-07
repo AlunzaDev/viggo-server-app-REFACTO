@@ -1,3 +1,4 @@
+import { PASSWORD_POLICY_MESSAGE } from "@alunzadev/viggo-contracts";
 import { describe, expect, it } from "vitest";
 import { AUTH_ROLES, USER_APPS } from "../../src/domain/constants";
 import { boolish, parseWith, requiredText, uuid } from "../../src/domain/dtos/shared/zod";
@@ -13,6 +14,7 @@ import { CreatePermissionProfileSchema } from "../../src/domain/dtos/auth/create
 import { UpdatePermissionProfileSchema } from "../../src/domain/dtos/auth/update-permission-profile.dto";
 
 const user = { nombre: " Ana ", apellido: " Pérez ", correo: " ANA@EXAMPLE.COM ", telefono: " 123 ", password: " secret " };
+const adminUser = { ...user, password: "Secreto123" };
 const app = USER_APPS.ADMIN_WEB;
 const permission = { app, permissionProfileId: " perfil " };
 
@@ -66,32 +68,40 @@ describe("DTOs de auth", () => {
     expect(ResendValidationEmailSchema.parse({ correo: " A@B " })).toEqual({ correo: "a@b" });
     expect(parseWith(ResendValidationEmailSchema, {})).toEqual(["'correo' es requerido"]);
   });
-  it("reset descarta confirmación y conserva espacios de contraseña", () => {
-    expect(ResetPasswordSchema.parse({ token: " token ", newPassword: " secret ", confirmPassword: " secret " })).toEqual({ token: "token", newPassword: " secret " });
-    expect(ResetPasswordSchema.parse({ token: "token", newPassword: "123456", confirmPassword: 5 })).toEqual({ token: "token", newPassword: "123456" });
+  it("reset descarta confirmación", () => {
+    expect(ResetPasswordSchema.parse({ token: " token ", newPassword: "Secreto123", confirmPassword: "Secreto123" })).toEqual({ token: "token", newPassword: "Secreto123" });
+    expect(ResetPasswordSchema.parse({ token: "token", newPassword: "Secreto123", confirmPassword: 5 })).toEqual({ token: "token", newPassword: "Secreto123" });
+  });
+  it("reset, creación y actualización exigen la regla de contraseña de viggo-contracts", () => {
+    for (const weak of ["123456", "secreto123", "SECRETO123", "Secretos", " Secreto123 ", "Sec123"]) {
+      expect(parseWith(ResetPasswordSchema, { token: "x", newPassword: weak })).toEqual([PASSWORD_POLICY_MESSAGE]);
+      expect(parseWith(CreateUserSchema, { ...adminUser, password: weak })).toEqual([PASSWORD_POLICY_MESSAGE]);
+      expect(parseWith(UpdateUserSchema, { password: weak })).toEqual([PASSWORD_POLICY_MESSAGE]);
+    }
+    expect(UpdateUserSchema.parse({ password: "Secreto123" }).password).toBe("Secreto123");
   });
   it("reset conserva orden de token, contraseña y confirmación", () => {
     expect(parseWith(ResetPasswordSchema, {})).toEqual(["'token' es requerido"]);
     expect(parseWith(ResetPasswordSchema, { token: "x", newPassword: "", confirmPassword: "x" })).toEqual(["'newPassword' es requerido"]);
-    expect(parseWith(ResetPasswordSchema, { token: "x", newPassword: "123", confirmPassword: "x" })).toEqual(["'newPassword' debe tener al menos 6 caracteres"]);
-    expect(parseWith(ResetPasswordSchema, { token: "x", newPassword: "123456", confirmPassword: "x" })).toEqual(["Las contraseñas no coinciden"]);
+    expect(parseWith(ResetPasswordSchema, { token: "x", newPassword: "123", confirmPassword: "x" })).toEqual([PASSWORD_POLICY_MESSAGE]);
+    expect(parseWith(ResetPasswordSchema, { token: "x", newPassword: "Secreto123", confirmPassword: "x" })).toEqual(["Las contraseñas no coinciden"]);
   });
   it("creación de usuario conserva coerciones, defaults y permisos", () => {
-    expect(CreateUserSchema.parse({ ...user, coordinates: ["1", null], nacimiento: "42", allowedApps: [app, app], appPermissions: [permission], parkings: [" p ", "p"], img: "  ", estado: "false" })).toEqual({
-      nombre: "Ana", apellido: "Pérez", correo: "ana@example.com", telefono: "123", password: " secret ", rol: AUTH_ROLES.CLIENT,
+    expect(CreateUserSchema.parse({ ...adminUser, coordinates: ["1", null], nacimiento: "42", allowedApps: [app, app], appPermissions: [permission], parkings: [" p ", "p"], img: "  ", estado: "false" })).toEqual({
+      nombre: "Ana", apellido: "Pérez", correo: "ana@example.com", telefono: "123", password: "Secreto123", rol: AUTH_ROLES.CLIENT,
       coordinates: [1, 0], nacimiento: 42, allowedApps: [app], appPermissions: [{ app, permissionProfileId: "perfil" }],
       parkings: ["p"], img: undefined, estado: true, google: false, emailValidated: false,
     });
   });
   it("creación de usuario conserva el orden de rol, coordenadas y aplicaciones", () => {
-    expect(parseWith(CreateUserSchema, { ...user, rol: "otro", coordinates: ["x"], allowedApps: 1 })).toEqual(["'rol' no es válido"]);
-    expect(parseWith(CreateUserSchema, { ...user, coordinates: ["x"], allowedApps: 1 })).toEqual(["'coordinates' debe contener solo números"]);
-    expect(parseWith(CreateUserSchema, { ...user, nacimiento: "x", allowedApps: 1 })).toEqual(["'nacimiento' debe ser numérico"]);
-    expect(parseWith(CreateUserSchema, { ...user, allowedApps: 1, appPermissions: 1 })).toEqual(["'allowedApps' contiene aplicaciones no válidas"]);
+    expect(parseWith(CreateUserSchema, { ...adminUser, rol: "otro", coordinates: ["x"], allowedApps: 1 })).toEqual(["'rol' no es válido"]);
+    expect(parseWith(CreateUserSchema, { ...adminUser, coordinates: ["x"], allowedApps: 1 })).toEqual(["'coordinates' debe contener solo números"]);
+    expect(parseWith(CreateUserSchema, { ...adminUser, nacimiento: "x", allowedApps: 1 })).toEqual(["'nacimiento' debe ser numérico"]);
+    expect(parseWith(CreateUserSchema, { ...adminUser, allowedApps: 1, appPermissions: 1 })).toEqual(["'allowedApps' contiene aplicaciones no válidas"]);
   });
   it("creación conserva el mensaje de asignaciones duplicadas", () => {
-    expect(parseWith(CreateUserSchema, { ...user, allowedApps: [app], appPermissions: [permission, permission] })).toEqual(["'appPermissions' contiene asignaciones no válidas"]);
-    expect(parseWith(CreateUserSchema, { ...user, appPermissions: [permission] })).toEqual(["Cada asignación de permisos debe corresponder a una aplicación incluida en 'allowedApps'"]);
+    expect(parseWith(CreateUserSchema, { ...adminUser, allowedApps: [app], appPermissions: [permission, permission] })).toEqual(["'appPermissions' contiene asignaciones no válidas"]);
+    expect(parseWith(CreateUserSchema, { ...adminUser, appPermissions: [permission] })).toEqual(["Cada asignación de permisos debe corresponder a una aplicación incluida en 'allowedApps'"]);
   });
   it("actualización valida permisos antes que nombre y conserva duplicados", () => {
     expect(parseWith(UpdateUserSchema, { nombre: "", appPermissions: 1 })).toEqual(["'appPermissions' debe ser un arreglo"]);

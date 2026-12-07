@@ -104,7 +104,7 @@ describe("validate", () => {
   it("usuario multipart conserva coerciones y la imagen subida", async () => {
     try {
       const reply = await fetch(`${base}/users`, { method: "POST", body: form({
-        nombre: " Ana ", apellido: " Pérez ", correo: " A@B ", telefono: "123", password: "123456",
+        nombre: " Ana ", apellido: " Pérez ", correo: " A@B ", telefono: "123", password: "Secreto123",
         coordinates: '["1", "2"]', allowedApps: '["ADMIN_WEB"]', parkings: '[" p "]',
         appPermissions: '[{"app":"ADMIN_WEB","permissionProfileId":" perfil "}]',
         nacimiento: "42", google: "yes", emailValidated: "1", estado: "false", img: "otro",

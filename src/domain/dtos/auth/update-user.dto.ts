@@ -1,3 +1,4 @@
+import { PASSWORD_POLICY_MESSAGE, PASSWORD_POLICY_REGEX } from "@alunzadev/viggo-contracts";
 import { userHttpFields } from "./user-http-fields";
 import { isUserAppAccess, normalizeUserParkings, type UserAppAccess } from "../../constants";
 import type { UserAppPermission } from "../../entities/auth/user.entity";
@@ -35,7 +36,7 @@ export const UpdateUserSchema = z.object({
   correo: optionalText("'correo' no puede ir vacío").transform((value) => value?.toLowerCase()),
   telefono: optionalText("'telefono' no puede ir vacío"),
   password: z.preprocess((value) => typeof value === "string" ? value : undefined,
-    z.string().min(6, "'password' debe tener al menos 6 caracteres").optional()),
+    z.string().regex(PASSWORD_POLICY_REGEX, PASSWORD_POLICY_MESSAGE).optional()),
   rol: role.optional(),
   allowedApps: allowedApps.optional(),
   coordinates: coordinates.optional(),

@@ -1,7 +1,4 @@
-import {
-  PASSWORD_POLICY_MESSAGE,
-  passwordPolicyPlugin,
-} from "../plugins/password-policy.plugin";
+import { PASSWORD_POLICY_MESSAGE, PASSWORD_POLICY_REGEX } from "@alunzadev/viggo-contracts";
 
 const escapeHtml = (value: string): string =>
   value
@@ -18,7 +15,7 @@ export const resetPasswordPageHtml = (
   const safeToken = JSON.stringify(token);
   const safeSubmitUrl = JSON.stringify(submitUrl);
   const safePasswordPolicyMessage = JSON.stringify(PASSWORD_POLICY_MESSAGE);
-  const safePasswordPolicySource = JSON.stringify(passwordPolicyPlugin.regex.source);
+  const safePasswordPolicySource = JSON.stringify(PASSWORD_POLICY_REGEX.source);
   const hiddenToken = escapeHtml(token);
 
   return `

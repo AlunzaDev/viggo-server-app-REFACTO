@@ -1,3 +1,4 @@
+import { PASSWORD_POLICY_MESSAGE, PASSWORD_POLICY_REGEX } from "@alunzadev/viggo-contracts";
 import { userHttpFields } from "./user-http-fields";
 import { AUTH_ROLES, isUserAppAccess, normalizeUserParkings, type UserAppAccess } from "../../constants";
 import type { UserAppPermission } from "../../entities/auth/user.entity";
@@ -55,7 +56,7 @@ export const CreateUserSchema = z.object({
   telefono: requiredText("'telefono' es requerido"),
   password: z.string({ error: "'password' es requerido" })
     .min(1, "'password' es requerido")
-    .min(6, "'password' debe tener al menos 6 caracteres"),
+    .regex(PASSWORD_POLICY_REGEX, PASSWORD_POLICY_MESSAGE),
   rol: role.default(AUTH_ROLES.CLIENT),
   coordinates: z.preprocess((value) => Array.isArray(value) ? value : undefined, coordinates.optional()),
   nacimiento: z.preprocess((value) => typeof value === "number" || value ? value : undefined, birthNumber),

@@ -56,8 +56,11 @@ describe("Salidas publicadas de pagos", () => {
   });
   it("documenta los nulos y campos de la orden administrativa", () => {
     const admin = { ...order, reference: "r", userId: "u", parkingId: "p", parkingName: "Plaza", stripePaymentIntentId: null,
-      intentStartedAt: null, attempts: 0, confirmationReference: "", lastError: "", nextRetryAt: 0, leaseUntil: null, createdAt: 1 };
+      intentStartedAt: null, paidAt: null, attempts: 0, confirmationReference: "", lastError: "", nextRetryAt: 0, leaseUntil: null, createdAt: 1 };
     expect(ExternalOrderAdminSchema.parse(admin)).toEqual(admin);
+    expect(ExternalOrderAdminSchema.parse({ ...admin, status: "paid", paidAt: 5 })).toMatchObject({ paidAt: 5 });
+    const { paidAt: _paidAt, ...withoutPaidAt } = admin;
+    expect(ExternalOrderAdminSchema.safeParse(withoutPaidAt).success).toBe(false);
   });
   it("distingue los tres resultados de consultar al proveedor", () => {
     expect(ExternalProviderCheckSchema.safeParse({ orderId: "o", state: "applied", confirmationReference: "r" }).success).toBe(true);

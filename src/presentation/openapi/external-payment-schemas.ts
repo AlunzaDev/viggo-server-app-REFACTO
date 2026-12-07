@@ -10,7 +10,7 @@ export const ExternalOrderSchema = z.strictObject({
 }).meta({ id: "ExternalOrder" });
 export const ExternalOrderAdminSchema = z.strictObject({
   ...orderFields, reference: z.string(), userId: z.string(), parkingId: z.string(), parkingName: z.string(),
-  stripePaymentIntentId: z.string().nullable(), intentStartedAt: z.number().nullable(), attempts: z.number().int(),
+  stripePaymentIntentId: z.string().nullable(), intentStartedAt: z.number().nullable(), paidAt: z.number().nullable(), attempts: z.number().int(),
   confirmationReference: z.string(), lastError: z.string(), nextRetryAt: z.number(), leaseUntil: z.number().nullable(), createdAt: z.number(),
 }).meta({ id: "ExternalOrderAdmin" });
 export const ExternalOrderEventSchema = z.strictObject({

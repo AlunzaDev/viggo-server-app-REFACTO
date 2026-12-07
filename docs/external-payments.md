@@ -175,7 +175,33 @@ Validación real completada el 2026-10-16 con Stripe CLI 1.53.1 (descarga oficia
 
 `tests/integration/external-payments.restart.test.ts` inicia procesos Node distintos usando el servicio y repositorio reales. Comprueba recuperación de un webhook perdido y mata un proceso después de confirmar remotamente con un proveedor simulado, antes del commit local. Un nuevo proceso respeta el lease vigente; tras adelantar su vencimiento en la base de pruebas, otro proceso recupera la orden con la misma clave de confirmación. Resultado: dos intentos remotos, una aplicación remota, un cobro y una auditoría de confirmación. El arnés está en `tests/fixtures/external-payment-process.ts` y solo acepta base `_test` y proveedor loopback.
 
-## Cuando llegue la documentación de SeguriPass
+## Simulador de SeguriPass
+
+El simulador local implementa Parking Payment API v1.1.0.0 con estado en memoria. Se inicia en loopback con:
+
+```sh
+npm run provider:seguripass
+```
+
+Usa el puerto `4020`; `SEGURIPASS_PORT` permite cambiarlo. La URL base para el catálogo es `http://127.0.0.1:4020/v1/`, el adapter es `seguripass`, la integración es `adapter` y el ID externo del proyecto es `facility-viggo-test`. La credencial es:
+
+```json
+{"clientId":"viggo-test-client","clientSecret":"viggo-test-secret","clientLocationId":"location-viggo-test","terminalId":"terminal-viggo-test"}
+```
+
+Boletos numéricos disponibles:
+
+| Estado | Código | Importe |
+| --- | --- | ---: |
+| Abierto | `750100000000000000000001` | 125.50 MXN |
+| Abierto alterno | `750100000000000000000005` | 125.50 MXN |
+| Pagado | `750100000000000000000002` | 80.00 MXN |
+| Cerrado | `750100000000000000000003` | 50.00 MXN |
+| Inexistente | `750100000000000000000004` | No aplica |
+
+Al dar de alta el proveedor, primero guárdalo inactivo, ejecuta la prueba de conexión con el boleto abierto y `facility-viggo-test`, y actívalo después de que la prueba resulte correcta. El simulador usa `QUOTE_EXPIRED` con HTTP 409 para una cotización vencida al pagar.
+
+## Cuando llegue el sandbox de SeguriPass
 
 1. Obtener QR válidos/erróneos, sandbox y credenciales. Confirmar unicidad y ciclo de vida de referencias, importe final, moneda, vigencia y errores.
 2. Darlo de alta en el catálogo como `adapter` con su mapeo (#20). Solo si exige firmas por petición, OAuth o XML, programar una extensión.

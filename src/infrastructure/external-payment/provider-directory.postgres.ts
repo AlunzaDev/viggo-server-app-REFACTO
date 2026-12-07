@@ -14,12 +14,16 @@ import { HttpProviderClient, type ProviderProtocol } from "./http-provider.clien
 import { mappedProviderProtocol } from "./mapped-provider.protocol";
 import { standardProviderProtocol } from "./standard-provider.protocol";
 import { StaticCredentialAuth } from "./static-credential.auth";
+import { SeguripassAuth } from "./seguripass.auth";
+import { seguripassProtocol } from "./seguripass.protocol";
 
 /**
  * Coded protocols for what a mapping cannot express (signatures, OAuth, XML), by the name in
  * `adapter`. Each one must also be listed in PAYMENT_PROVIDER_EXTENSIONS. None yet.
  */
-const EXTENSIONS: Record<string, (mapping: ProviderApiMapping | null) => ProviderProtocol> = {};
+const EXTENSIONS: Record<string, (mapping: ProviderApiMapping | null) => ProviderProtocol> = {
+  seguripass: () => seguripassProtocol,
+};
 
 /** Integrations built from the payment provider catalog (configuration read on each call). */
 export class PostgresExternalProviderDirectory extends ExternalProviderDirectory {
@@ -53,17 +57,17 @@ export class PostgresExternalProviderDirectory extends ExternalProviderDirectory
     if (!parkingId) {
       throw CustomError.conflict("Falta el ID del estacionamiento en el proveedor", undefined, "PARKING_WITHOUT_EXTERNAL_ID");
     }
-    return { providerId: provider.id, parkingId, provider: this.client(provider) };
+    return { providerId: provider.id, parkingId, provider: this.client(provider, false, parkingId) };
   }
 
-  async forProvider(providerId: string, options: { includeInactive?: boolean } = {}): Promise<ExternalPaymentProvider> {
+  async forProvider(providerId: string, options: { includeInactive?: boolean; parkingId?: string } = {}): Promise<ExternalPaymentProvider> {
     const provider = isUuid(providerId) ? await this.db.paymentProvider.findUnique({ where: { id: providerId } }) : null;
     if (!provider) throw CustomError.notFound("Proveedor de pago no encontrado");
     if (provider.integration === "viggo") throw CustomError.conflict("Este proveedor cobra con tickets de Viggo", undefined, "VIGGO_TICKET_FLOW");
-    return this.client(provider, options.includeInactive);
+    return this.client(provider, options.includeInactive, options.parkingId);
   }
 
-  private client(provider: ProviderRow, includeInactive = false): ExternalPaymentProvider {
+  private client(provider: ProviderRow, includeInactive = false, parkingId?: string): ExternalPaymentProvider {
     if (!provider.active && !includeInactive) throw new CustomError(503, "El proveedor de pago esta inactivo", "PROVIDER_INACTIVE");
     const credential = decryptInstallationLinkToken(provider.credentialEncrypted);
     const connection = {
@@ -78,6 +82,14 @@ export class PostgresExternalProviderDirectory extends ExternalProviderDirectory
     if (provider.integration === "adapter") {
       const mapping = provider.apiMapping as ProviderApiMapping | null;
       const extension = provider.adapter ? EXTENSIONS[provider.adapter] : undefined;
+      if (provider.adapter === "seguripass") {
+        if (!parkingId) return new HttpProviderClient(provider.id, undefined, "Seguripass requiere facilityId");
+        return new HttpProviderClient(provider.id, {
+          ...connection,
+          auth: new SeguripassAuth(credential, provider.baseUrl, parkingId, provider.timeoutMs),
+          protocol: seguripassProtocol,
+        });
+      }
       if (extension) return new HttpProviderClient(provider.id, { ...connection, protocol: extension(mapping) });
       if (!provider.adapter && mapping) return new HttpProviderClient(provider.id, { ...connection, protocol: mappedProviderProtocol(mapping) });
       return new HttpProviderClient(provider.id, undefined, "El proveedor no tiene configurado el mapeo de su API");

@@ -8,7 +8,7 @@ export interface ExternalPaymentProvider {
   /** Must deduplicate by idempotencyKey, including after an ambiguous timeout. */
   confirmPayment(input: {
     reference: string; paymentReference: string; amountMinor: number;
-    currency: string; idempotencyKey: string;
+    currency: string; idempotencyKey: string; paidAt?: number; parkingId?: string;
   }): Promise<{ confirmationReference: string }>;
   /**
    * Whether the provider already applied the confirmation sent with this key (e.g. it applied

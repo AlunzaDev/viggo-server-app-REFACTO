@@ -6,7 +6,8 @@ import { CustomError } from "../../../domain/errors/custom.error";
 import type { ExternalOrderFilters, ExternalOrderAdmin } from "../../../domain/entities/external-payment/external-payment.entity";
 
 const map = (row: Row): ExternalOrder => ({ ...row, userId: row.usuarioId,
-  expiresAt: row.expiresAt.getTime(), intentStartedAt: row.intentStartedAt?.getTime() ?? null });
+  expiresAt: row.expiresAt.getTime(), intentStartedAt: row.intentStartedAt?.getTime() ?? null,
+  paidAt: row.paidAt?.getTime() ?? null });
 
 const event = (kind: string, detail = "") => ({ create: { kind, detail } });
 
@@ -32,6 +33,7 @@ export class ExternalOrderPostgresRepository extends ExternalOrderRepository {
       ticket: row.ticket, parkingId: row.parkingId, parkingName: row.parkingName,
       amountMinor: row.amountMinor, currency: row.currency, expiresAt: row.expiresAt, status: row.status,
       stripePaymentIntentId: row.stripePaymentIntentId, intentStartedAt: row.intentStartedAt,
+      paidAt: row.paidAt,
       attempts: row.attempts, confirmationReference: row.confirmationReference,
       lastError: row.lastError, nextRetryAt: row.nextRetryAt, leaseUntil: row.leaseUntil, createdAt: row.createdAt,
     })) };
@@ -150,6 +152,7 @@ export class ExternalOrderPostgresRepository extends ExternalOrderRepository {
       if (["payment_pending", "expired"].includes(row.status)) {
         await tx.externalPaymentOrder.update({ where: { id: row.id }, data: {
           status: "paid", stripePaymentIntentId: intent.id, nextRetryAt: new Date(now), events: event("paid", intent.id),
+          paidAt: new Date(now),
         } });
       }
     });

@@ -12,5 +12,5 @@ export abstract class ExternalProviderDirectory {
    * A catalog provider with its current configuration (to confirm its orders). `includeInactive`
    * only for the connection test, which runs before activating it.
    */
-  abstract forProvider(providerId: string, options?: { includeInactive?: boolean }): Promise<ExternalPaymentProvider>;
+  abstract forProvider(providerId: string, options?: { includeInactive?: boolean; parkingId?: string }): Promise<ExternalPaymentProvider>;
 }

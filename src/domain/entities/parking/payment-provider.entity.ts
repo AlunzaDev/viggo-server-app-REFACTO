@@ -13,7 +13,7 @@ export type PaymentProviderIntegration = (typeof PAYMENT_PROVIDER_INTEGRATIONS)[
  * Extension point: protocols coded in the backend for what a mapping cannot express
  * (signatures, OAuth, XML). An adapter provider names one in `adapter`; empty uses its mapping.
  */
-export const PAYMENT_PROVIDER_EXTENSIONS: readonly string[] = [];
+export const PAYMENT_PROVIDER_EXTENSIONS: readonly string[] = ["seguripass"];
 
 /** Headers the provider client sets itself: a credential cannot go in them. */
 const RESERVED_AUTH_HEADERS = new Set(["content-type", "content-length", "host", "idempotency-key", "x-viggo-request-id"]);

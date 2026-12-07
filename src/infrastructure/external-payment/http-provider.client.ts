@@ -97,6 +97,7 @@ export class HttpProviderClient implements ExternalPaymentProvider {
   private parse<T>(operation: "quote" | "confirmation" | "confirmationStatus", read: (value: unknown) => T, value: unknown): T {
     try { return read(value); }
     catch (error) {
+      if (error instanceof CustomError) throw error;
       if (error instanceof ZodError) {
         console.warn("[EXTERNAL PAYMENT] Invalid provider response", {
           provider: this.code,
@@ -118,25 +119,51 @@ export class HttpProviderClient implements ExternalPaymentProvider {
       throw new Error("Invalid provider endpoint");
     }
     const method = request.method ?? "POST";
-    try {
-      const response = await fetch(url, {
-        method, redirect: "error", signal: AbortSignal.timeout(config.timeoutMs ?? 8000),
-        headers: {
-          ...await config.auth.headers(),
-          ...(method === "GET" ? {} : { "Content-Type": "application/json" }),
-          "X-Viggo-Request-Id": randomUUID(),
-          ...(idempotencyKey ? { [config.protocol.idempotencyHeader || "Idempotency-Key"]: idempotencyKey } : {}),
-        },
-        ...(method === "GET" ? {} : { body: JSON.stringify(request.body ?? {}) }),
-      });
-      if (notFoundIsAnswer && response.status === 404) return NOT_FOUND;
-      const httpError = providerHttpError(response.status);
-      if (httpError) throw httpError;
-      try { return await response.json(); }
-      catch { throw new CustomError(502, "Respuesta invalida del proveedor", "INVALID_EXTERNAL_RESPONSE"); }
-    } catch (error) {
-      if (error instanceof CustomError) throw error;
-      throw new CustomError(503, "Proveedor externo no disponible", "EXTERNAL_PROVIDER_UNAVAILABLE");
+    for (let authAttempt = 0; authAttempt < 2; authAttempt++) {
+      try {
+        const response = await fetch(url, {
+          method, redirect: "error", signal: AbortSignal.timeout(config.timeoutMs ?? 8000),
+          headers: {
+            ...await config.auth.headers(),
+            ...(method === "GET" ? {} : { "Content-Type": "application/json" }),
+            "X-Viggo-Request-Id": randomUUID(),
+            ...(idempotencyKey ? { [config.protocol.idempotencyHeader || "Idempotency-Key"]: idempotencyKey } : {}),
+          },
+          ...(method === "GET" ? {} : { body: JSON.stringify(request.body ?? {}) }),
+        });
+        if (notFoundIsAnswer && response.status === 404) return NOT_FOUND;
+        let body: unknown;
+        try { body = await response.json(); }
+        catch {
+          const httpError = providerHttpError(response.status);
+          if (httpError) throw httpError;
+          throw new CustomError(502, "Respuesta invalida del proveedor", "INVALID_EXTERNAL_RESPONSE");
+        }
+        const providerCode = body && typeof body === "object" && !Array.isArray(body) &&
+          "error" in body && body.error && typeof body.error === "object" && !Array.isArray(body.error)
+          ? String((body.error as Record<string, unknown>).code ?? "") : "";
+        if (response.status === 401 && providerCode === "INVALID_TOKEN" && authAttempt === 0 && config.auth.invalidate) {
+          config.auth.invalidate();
+          continue;
+        }
+        if (!response.ok) throw this.providerError(response.status, providerCode);
+        return body;
+      } catch (error) {
+        if (error instanceof CustomError) throw error;
+        throw new CustomError(503, "Proveedor externo no disponible", "EXTERNAL_PROVIDER_UNAVAILABLE");
+      }
     }
+    throw new CustomError(503, "Proveedor externo no disponible", "EXTERNAL_PROVIDER_UNAVAILABLE");
+  }
+
+  private providerError(status: number, code: string) {
+    if (["TICKET_ALREADY_PAID", "TICKET_CLOSED", "QUOTE_ALREADY_PAID", "DUPLICATE_PAYMENT_REFERENCE",
+      "AMOUNT_MISMATCH", "PAID_AT_OUT_OF_RANGE"].includes(code)) {
+      return new CustomError(409, "El proveedor rechazo la operacion", code);
+    }
+    if (code === "TICKET_NOT_FOUND" || code === "QUOTE_NOT_FOUND") {
+      return new CustomError(409, "Ticket externo inexistente o expirado", code);
+    }
+    return providerHttpError(status) ?? new CustomError(502, "Solicitud rechazada por el proveedor", code || "EXTERNAL_PROVIDER_REJECTED");
   }
 }

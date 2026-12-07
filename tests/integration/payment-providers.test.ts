@@ -381,7 +381,7 @@ describe("external payments through a configurable adapter", () => {
   it("validates the mapping", async () => {
     const quote = (changes: Record<string, unknown>) => ({ ...MAPPING, quote: { ...MAPPING.quote, ...changes } });
     await expect(adapter({ apiMapping: null })).rejects.toThrow("apiMapping");
-    await expect(adapter({ adapter: "seguripass" })).rejects.toThrow("adapter");
+    expect(await adapter({ adapter: "seguripass", apiMapping: null })).toMatchObject({ adapter: "seguripass" });
     await expect(adapter({ apiMapping: quote({ path: "boletos/{folio}" }) })).rejects.toThrow("{folio}");
     await expect(adapter({ apiMapping: quote({ path: "../admin/{qr}" }) })).rejects.toThrow("'..'");
     await expect(adapter({ apiMapping: quote({ path: "/boletos/{qr}" }) })).rejects.toThrow("quote.path");

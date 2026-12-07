@@ -166,11 +166,13 @@ export class ExternalPaymentService {
           continue;
         }
         try {
-          const provider = await this.directory.forProvider(claimed.provider);
+          if (!claimed.paidAt) throw new CustomError(409, "La orden no tiene hora de cobro", "EXTERNAL_PAYMENT_MISSING_PAID_AT");
+          const provider = await this.directory.forProvider(claimed.provider, { parkingId: claimed.parkingId });
           const result = await provider.confirmPayment({
             reference: claimed.reference, paymentReference: claimed.stripePaymentIntentId!,
             amountMinor: claimed.amountMinor, currency: claimed.currency,
             idempotencyKey: `external-confirm:${claimed.id}`,
+            paidAt: claimed.paidAt, parkingId: claimed.parkingId,
           });
           if (!result || !validText(result.confirmationReference)) throw new Error("Invalid confirmation");
           await this.orders.confirmed(claimed.id, lease, result.confirmationReference, this.now());
@@ -191,7 +193,7 @@ export class ExternalPaymentService {
   }
 
   private async confirmationStatus(order: ExternalOrder, options: { includeInactive?: boolean } = {}): Promise<ConfirmationStatus> {
-    const provider = await this.directory.forProvider(order.provider, options);
+    const provider = await this.directory.forProvider(order.provider, { ...options, parkingId: order.parkingId });
     if (!provider.confirmationStatus) return { state: "unsupported" };
     const status = await provider.confirmationStatus({ reference: order.reference, idempotencyKey: `external-confirm:${order.id}` });
     if (status.state === "applied" && !validText(status.confirmationReference)) throw new CustomError(502, "Respuesta invalida del proveedor", "INVALID_EXTERNAL_RESPONSE");

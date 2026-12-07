@@ -76,7 +76,7 @@ export class PaymentProviderService {
 
     const started = this.now();
     try {
-      const provider = await this.directory.forProvider(id, { includeInactive: true });
+      const provider = await this.directory.forProvider(id, { includeInactive: true, parkingId });
       const quote = await provider.resolveOrder(qr, parkingId);
       const durationMs = this.now() - started;
       const invalid = invalidQuoteReason(quote);

@@ -630,6 +630,8 @@ model ExternalPaymentOrder {
   status                ExternalOrderStatus @default(quoted)
   stripePaymentIntentId String?             @unique @map("stripe_payment_intent_id")
   intentStartedAt       DateTime?           @map("intent_started_at") @db.Timestamptz(3)
+  /// Time Stripe reported the charge as successful; sent to the provider as paidAt.
+  paidAt                DateTime?           @map("paid_at") @db.Timestamptz(3)
   attempts              Int                 @default(0)
   nextRetryAt           DateTime            @default(now()) @map("next_retry_at") @db.Timestamptz(3)
   leaseOwner            String              @default("") @map("lease_owner")

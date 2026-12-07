@@ -16,6 +16,7 @@ export interface ExternalOrder {
   ticket: string; parkingId: string; parkingName: string; amountMinor: number;
   currency: string; expiresAt: number; status: ExternalOrderStatus;
   stripePaymentIntentId: string | null; intentStartedAt: number | null;
+  paidAt?: number | null;
   attempts: number; confirmationReference: string;
 }
 export interface ExternalIntent {

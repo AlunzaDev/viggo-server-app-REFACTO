@@ -1,3 +1,4 @@
+import { PASSWORD_POLICY_MESSAGE, PASSWORD_POLICY_REGEX } from "@alunzadev/viggo-contracts";
 import { AUTH_ROLES, type UserModuleAccess, type UserRole } from "../../constants";
 import { z, requiredText } from "../shared/zod";
 
@@ -8,7 +9,7 @@ export const RegisterUserInputSchema = z.object({
   telefono: requiredText("'telefono' es requerido"),
   password: z.string({ error: "'password' es requerido" })
     .min(1, "'password' es requerido")
-    .min(6, "'password' debe tener al menos 6 caracteres"),
+    .regex(PASSWORD_POLICY_REGEX, PASSWORD_POLICY_MESSAGE),
 }, { error: "'nombre' es requerido" }).meta({ id: "RegisterUserInput" });
 
 export const RegisterUserSchema = RegisterUserInputSchema.transform((body) => ({

@@ -38,15 +38,17 @@ describe("Helpers zod", () => {
 
 describe("DTOs de auth", () => {
   it("registro normaliza y no acepta privilegios del cliente", () => {
-    expect(RegisterUserSchema.parse({ ...user, rol: AUTH_ROLES.SUPER, parkings: ["otro"], modules: ["users"], estado: false, google: true, extra: 1 })).toEqual({
-      nombre: "Ana", apellido: "Pérez", correo: "ana@example.com", telefono: "123", password: " secret ",
+    expect(RegisterUserSchema.parse({ ...adminUser, rol: AUTH_ROLES.SUPER, parkings: ["otro"], modules: ["users"], estado: false, google: true, extra: 1 })).toEqual({
+      nombre: "Ana", apellido: "Pérez", correo: "ana@example.com", telefono: "123", password: "Secreto123",
       rol: AUTH_ROLES.CLIENT, parkings: [], modules: [], estado: true, google: false,
     });
   });
   it("registro conserva el primer error y el orden de contraseña", () => {
     expect(parseWith(RegisterUserSchema, {})).toEqual(["'nombre' es requerido"]);
     expect(parseWith(RegisterUserSchema, { ...user, password: "" })).toEqual(["'password' es requerido"]);
-    expect(parseWith(RegisterUserSchema, { ...user, password: "123" })).toEqual(["'password' debe tener al menos 6 caracteres"]);
+    expect(parseWith(RegisterUserSchema, { ...user, password: "abc123" })).toEqual([PASSWORD_POLICY_MESSAGE]);
+    expect(parseWith(RegisterUserSchema, { ...user, password: "secreto123" })).toEqual([PASSWORD_POLICY_MESSAGE]);
+    expect(parseWith(RegisterUserSchema, adminUser)[1]).toMatchObject({ password: "Secreto123" });
   });
   it("login por correo conserva coerción y no recorta contraseña", () => {
     expect(LoginEmailSchema.parse({ correo: " A@B ", password: 123, app, extra: true })).toEqual({ correo: "a@b", password: "123", app });

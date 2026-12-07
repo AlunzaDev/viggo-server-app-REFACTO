@@ -11,7 +11,8 @@ import type { ZodType } from "zod";
 
 const user = { nombre: " Ana ", apellido: "Prueba", correo: "ANA@example.com", telefono: "1234567890", password: "secreto" };
 const cases: [string, ZodType, ZodType, unknown, unknown][] = [
-  ["registro", RegisterUserInputSchema, RegisterUserSchema, user, { ...user, password: "x" }],
+  ["registro", RegisterUserInputSchema, RegisterUserSchema, { ...user, password: "Secreto123" }, { ...user, password: "x" }],
+  ["registro con contraseña débil", RegisterUserInputSchema, RegisterUserSchema, { ...user, password: "Secreto123" }, { ...user, password: "abc123" }],
   ["login por correo", LoginEmailInputSchema, LoginEmailSchema, { correo: user.correo, password: user.password, app: "OPERATIVE_MOBILE" }, { correo: user.correo, password: "", app: "OPERATIVE_MOBILE" }],
   ["login por teléfono", LoginPhoneInputSchema, LoginPhoneSchema, { telefono: user.telefono, password: user.password, app: "OPERATIVE_MOBILE" }, { telefono: user.telefono, password: user.password, app: "OTRA" }],
   ["recuperación", ResetPasswordInputSchema, ResetPasswordSchema, { token: "abc", newPassword: "Secreto123", confirmPassword: "Secreto123" }, { token: "abc", newPassword: "Secreto123", confirmPassword: "distinto" }],
@@ -34,6 +35,6 @@ describe("Entradas HTTP canónicas de autenticación", () => {
 
   it("el registro publica los campos de entrada, no los valores generados", () => {
     expect(Object.keys(RegisterUserInputSchema.shape)).toEqual(["nombre", "apellido", "correo", "telefono", "password"]);
-    expect(RegisterUserSchema.parse(user)).toMatchObject({ rol: "CLIENT_ROLE", estado: true, parkings: [] });
+    expect(RegisterUserSchema.parse({ ...user, password: "Secreto123" })).toMatchObject({ rol: "CLIENT_ROLE", estado: true, parkings: [] });
   });
 });

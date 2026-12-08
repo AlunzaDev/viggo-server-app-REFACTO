@@ -27,6 +27,13 @@ const providerDate = (milliseconds: number) => {
   if (!Number.isSafeInteger(milliseconds) || milliseconds <= 0) throw new CustomError(409, "Hora de cobro invalida", "EXTERNAL_PROVIDER_REJECTED");
   return new Date(milliseconds).toISOString().replace("Z", "0000+00:00");
 };
+const providerTimestamp = (value: unknown) => {
+  const source = text(value);
+  const normalized = source.replace(/(\.\d{3})\d+(?=[+-]\d{2}:\d{2}$)/, "$1");
+  const parsed = Date.parse(normalized);
+  if (!Number.isFinite(parsed)) throw new Error("Invalid provider date");
+  return parsed;
+};
 
 /** Parking Payment API v1.1.0.0 (2026-11-25). */
 export const seguripassProtocol: ProviderProtocol = {
@@ -81,6 +88,12 @@ export const seguripassProtocol: ProviderProtocol = {
     if (root.settlement !== "full" || balance !== 0) {
       throw new CustomError(409, "Seguripass registro el cobro como abono parcial", "EXTERNAL_PROVIDER_PARTIAL_PAYMENT");
     }
-    return { confirmationReference: text(root.paymentId) };
+    const groups = root.groups;
+    let maxExitAt: number | undefined;
+    if (Array.isArray(groups) && groups.length > 0) {
+      const value = record(groups[0]).maxExitAt;
+      if (value !== undefined) maxExitAt = providerTimestamp(value);
+    }
+    return { confirmationReference: text(root.paymentId), ...(maxExitAt !== undefined ? { maxExitAt } : {}) };
   },
 };

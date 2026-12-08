@@ -9,7 +9,7 @@ export interface ExternalPaymentProvider {
   confirmPayment(input: {
     reference: string; paymentReference: string; amountMinor: number;
     currency: string; idempotencyKey: string; paidAt?: number; parkingId?: string;
-  }): Promise<{ confirmationReference: string }>;
+  }): Promise<{ confirmationReference: string; maxExitAt?: number }>;
   /**
    * Whether the provider already applied the confirmation sent with this key (e.g. it applied
    * it but its answer was lost). Providers without the query answer "unsupported".

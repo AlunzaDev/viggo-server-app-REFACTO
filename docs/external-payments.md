@@ -201,6 +201,8 @@ Boletos numéricos disponibles:
 
 Al dar de alta el proveedor, primero guárdalo inactivo, ejecuta la prueba de conexión con el boleto abierto y `facility-viggo-test`, y actívalo después de que la prueba resulte correcta. El simulador usa fechas del facility con desfase `-06:00`, acepta pagos tardíos según el `paidAt` y puede simular crecimiento del importe con `amountGrowthMinorPerMinute`. Un pago con `paidAt` posterior a `expiresAt` que ya no cubre el importe queda como abono parcial; un ticket pagado vuelve a cotizar cuando termina su ventana de salida de 600 segundos.
 
+Cuando SeguriPass liquida el pago, la orden expone `maxExitAt` en milisegundos; un error `TICKET_ALREADY_PAID` también lo devuelve en `details.maxExitAt`.
+
 ## Cuando llegue el sandbox de SeguriPass
 
 1. Obtener QR válidos/erróneos, sandbox y credenciales. Confirmar unicidad y ciclo de vida de referencias, importe final, moneda, vigencia y errores.

@@ -23,7 +23,7 @@ export interface ProviderProtocol {
   /** `parkingId` is the one sent in the request, for providers that do not echo it. */
   readQuote(body: unknown, parkingId: string): ExternalQuote;
   confirmationRequest(input: Confirmation): ProviderRequest;
-  readConfirmation(body: unknown): { confirmationReference: string };
+  readConfirmation(body: unknown): { confirmationReference: string; maxExitAt?: number };
   /** Header the confirmation's idempotency key goes in. Default: Idempotency-Key. */
   idempotencyHeader?: string;
   /** Optional query of a confirmation by its key; a 404 answer means "not applied". */
@@ -139,14 +139,15 @@ export class HttpProviderClient implements ExternalPaymentProvider {
           if (httpError) throw httpError;
           throw new CustomError(502, "Respuesta invalida del proveedor", "INVALID_EXTERNAL_RESPONSE");
         }
-        const providerCode = body && typeof body === "object" && !Array.isArray(body) &&
+        const providerError = body && typeof body === "object" && !Array.isArray(body) &&
           "error" in body && body.error && typeof body.error === "object" && !Array.isArray(body.error)
-          ? String((body.error as Record<string, unknown>).code ?? "") : "";
+          ? body.error as Record<string, unknown> : undefined;
+        const providerCode = String(providerError?.code ?? "");
         if (response.status === 401 && providerCode === "INVALID_TOKEN" && authAttempt === 0 && config.auth.invalidate) {
           config.auth.invalidate();
           continue;
         }
-        if (!response.ok) throw this.providerError(response.status, providerCode);
+        if (!response.ok) throw this.providerError(response.status, providerCode, providerError?.details);
         return body;
       } catch (error) {
         if (error instanceof CustomError) throw error;
@@ -156,10 +157,18 @@ export class HttpProviderClient implements ExternalPaymentProvider {
     throw new CustomError(503, "Proveedor externo no disponible", "EXTERNAL_PROVIDER_UNAVAILABLE");
   }
 
-  private providerError(status: number, code: string) {
+  private providerError(status: number, code: string, providerDetails?: unknown) {
+    let details: { maxExitAt: number } | undefined;
+    if (code === "TICKET_ALREADY_PAID" && providerDetails && typeof providerDetails === "object" && !Array.isArray(providerDetails)) {
+      const source = (providerDetails as Record<string, unknown>).maxExitAt;
+      if (typeof source === "string") {
+        const parsed = Date.parse(source.replace(/(\.\d{3})\d+(?=[+-]\d{2}:\d{2}$)/, "$1"));
+        if (Number.isFinite(parsed)) details = { maxExitAt: parsed };
+      }
+    }
     if (["TICKET_ALREADY_PAID", "TICKET_CLOSED", "QUOTE_ALREADY_PAID", "DUPLICATE_PAYMENT_REFERENCE",
       "AMOUNT_MISMATCH", "PAID_AT_OUT_OF_RANGE"].includes(code)) {
-      return new CustomError(409, "El proveedor rechazo la operacion", code);
+      return new CustomError(409, "El proveedor rechazo la operacion", code, details);
     }
     if (code === "TICKET_NOT_FOUND" || code === "QUOTE_NOT_FOUND") {
       return new CustomError(409, "Ticket externo inexistente o expirado", code);

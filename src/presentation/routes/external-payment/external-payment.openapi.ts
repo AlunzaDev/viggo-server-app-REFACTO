@@ -1,5 +1,5 @@
 import type { ApiDocs } from "../../openapi/document";
-import { ACCESS, defineRoute, idParams, jsonBody, jsonResponse as json } from "../../openapi/common";
+import { ACCESS, ApiErrorSchema, defineRoute, idParams, jsonBody, jsonResponse as json } from "../../openapi/common";
 import { z } from "../../openapi/zod";
 import { PaginationQuerySchema, paginatedResponse } from "../../openapi/payment-schemas";
 import {
@@ -20,6 +20,10 @@ const orderQuery = PaginationQuerySchema.extend({
 });
 const reason = z.object({ reason: z.string().trim().min(10).max(256) });
 const quoteInput = z.object({ projectId: z.string(), qr: z.string().min(1).max(4096) }).meta({ id: "ExternalQuoteInput" });
+const ticketAlreadyPaidError = ApiErrorSchema.extend({
+  code: z.literal("TICKET_ALREADY_PAID"),
+  details: z.strictObject({ maxExitAt: z.number() }),
+});
 
 export const externalPaymentDocs: ApiDocs = (registry) => {
   registry.registerPath(defineRoute({
@@ -28,10 +32,11 @@ export const externalPaymentDocs: ApiDocs = (registry) => {
     tags: tags,
     summary: "Cotizar ticket externo",
     access: ACCESS.mobile,
-    description: "El estacionamiento determina el proveedor. El monto viene del proveedor, en unidades menores de MXN. EXTERNAL_ORDER_TAKEN e INVALID_EXTERNAL_QUOTE son códigos específicos.",
+    description: "El estacionamiento determina el proveedor. El monto viene del proveedor, en unidades menores de MXN. EXTERNAL_ORDER_TAKEN e INVALID_EXTERNAL_QUOTE son códigos específicos. TICKET_ALREADY_PAID incluye details.maxExitAt en milisegundos cuando el proveedor informa la hora máxima de salida.",
     request: jsonBody(quoteInput),
     errors: [404, 409, 502, 503],
-    responses: { 201: json(ExternalOrderSchema, "Respuesta correcta") },
+    responses: { 201: json(ExternalOrderSchema, "Respuesta correcta"),
+      409: json(z.union([ticketAlreadyPaidError, ApiErrorSchema]), "Conflicto; TICKET_ALREADY_PAID puede incluir maxExitAt") },
   }));
   registry.registerPath(defineRoute({
     method: "get",

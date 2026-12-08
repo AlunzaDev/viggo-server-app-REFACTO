@@ -7,7 +7,7 @@ import type { ExternalOrderFilters, ExternalOrderAdmin } from "../../../domain/e
 
 const map = (row: Row): ExternalOrder => ({ ...row, userId: row.usuarioId,
   expiresAt: row.expiresAt.getTime(), intentStartedAt: row.intentStartedAt?.getTime() ?? null,
-  paidAt: row.paidAt?.getTime() ?? null });
+  paidAt: row.paidAt?.getTime() ?? null, maxExitAt: row.maxExitAt?.getTime() ?? null });
 
 const event = (kind: string, detail = "") => ({ create: { kind, detail } });
 
@@ -33,7 +33,7 @@ export class ExternalOrderPostgresRepository extends ExternalOrderRepository {
       ticket: row.ticket, parkingId: row.parkingId, parkingName: row.parkingName,
       amountMinor: row.amountMinor, currency: row.currency, expiresAt: row.expiresAt, status: row.status,
       stripePaymentIntentId: row.stripePaymentIntentId, intentStartedAt: row.intentStartedAt,
-      paidAt: row.paidAt,
+      paidAt: row.paidAt, maxExitAt: row.maxExitAt,
       attempts: row.attempts, confirmationReference: row.confirmationReference,
       lastError: row.lastError, nextRetryAt: row.nextRetryAt, leaseUntil: row.leaseUntil, createdAt: row.createdAt,
     })) };
@@ -191,10 +191,10 @@ export class ExternalOrderPostgresRepository extends ExternalOrderRepository {
     return result.count ? this.find(id) : null;
   }
 
-  async confirmed(id: string, lease: string, reference: string, now: number) {
+  async confirmed(id: string, lease: string, reference: string, now: number, maxExitAt?: number) {
     await this.locked(id, async (tx, row) => {
       if (row.status !== "paid" || row.leaseOwner !== lease) return;
-      await this.applyConfirmed(tx, row, reference, now, event("confirmed", reference));
+      await this.applyConfirmed(tx, row, reference, now, event("confirmed", reference), maxExitAt);
     });
   }
 
@@ -210,10 +210,11 @@ export class ExternalOrderPostgresRepository extends ExternalOrderRepository {
     });
   }
 
-  private async applyConfirmed(tx: Prisma.TransactionClient, row: Row, reference: string, now: number, events: ReturnType<typeof event>) {
+  private async applyConfirmed(tx: Prisma.TransactionClient, row: Row, reference: string, now: number, events: ReturnType<typeof event>, maxExitAt?: number) {
     const id = row.id;
     await tx.externalPaymentOrder.update({ where: { id }, data: {
-      status: "confirmed", confirmationReference: reference, leaseOwner: "", leaseUntil: null, lastError: "", events,
+      status: "confirmed", confirmationReference: reference, maxExitAt: maxExitAt === undefined ? undefined : new Date(maxExitAt),
+      leaseOwner: "", leaseUntil: null, lastError: "", events,
     } });
     await tx.payment.updateMany({ where: { stripePaymentIntentId: row.stripePaymentIntentId! }, data: {
       reconciliationStatus: "reconciled", reconciledAt: new Date(now), appliedAt: new Date(now),

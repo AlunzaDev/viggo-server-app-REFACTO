@@ -175,7 +175,7 @@ export class ExternalPaymentService {
             paidAt: claimed.paidAt, parkingId: claimed.parkingId,
           });
           if (!result || !validText(result.confirmationReference)) throw new Error("Invalid confirmation");
-          await this.orders.confirmed(claimed.id, lease, result.confirmationReference, this.now());
+          await this.orders.confirmed(claimed.id, lease, result.confirmationReference, this.now(), result.maxExitAt);
         } catch (error) {
           // An ambiguous failure (timeout, 5xx) may hide a confirmation the provider did apply:
           // ask before retrying or sending the order to review.
@@ -236,6 +236,6 @@ export class ExternalPaymentService {
   private publicOrder(order: ExternalOrder) {
     return { id: order.id, provider: order.provider, proyectoId: order.proyectoId, ticket: order.ticket,
       parking: { id: order.parkingId, name: order.parkingName }, amountMinor: order.amountMinor,
-      currency: order.currency, expiresAt: order.expiresAt, status: order.status };
+      currency: order.currency, expiresAt: order.expiresAt, maxExitAt: order.maxExitAt, status: order.status };
   }
 }

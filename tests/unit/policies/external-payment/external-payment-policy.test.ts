@@ -18,7 +18,7 @@ const order: ExternalOrder = {
   id: "order", provider: "provider", reference: "ref", userId: "user", proyectoId: null,
   ticket: "ticket", parkingId: "parking", parkingName: "Parking", amountMinor: 1000,
   currency: "MXN", expiresAt: 2000, status: "quoted", stripePaymentIntentId: null,
-  intentStartedAt: null, attempts: 0, confirmationReference: "",
+  intentStartedAt: null, maxExitAt: null, attempts: 0, confirmationReference: "",
 };
 const intent: ExternalIntent = {
   id: "intent", clientSecret: null, status: "succeeded", amountMinor: 1000,

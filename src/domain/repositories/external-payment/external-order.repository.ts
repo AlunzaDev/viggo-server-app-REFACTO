@@ -21,7 +21,7 @@ export abstract class ExternalOrderRepository {
   abstract deferPending(id: string, now: number): Promise<void>;
   abstract pending(limit: number): Promise<ExternalOrder[]>;
   abstract claimConfirmation(id: string, lease: string, now: number): Promise<ExternalOrder | null>;
-  abstract confirmed(id: string, lease: string, reference: string, now: number): Promise<void>;
+  abstract confirmed(id: string, lease: string, reference: string, now: number, maxExitAt?: number): Promise<void>;
   abstract confirmationFailed(id: string, lease: string, now: number, maxAttempts: number): Promise<void>;
   abstract flagReview(id: string, reason: string, now: number): Promise<void>;
   /**

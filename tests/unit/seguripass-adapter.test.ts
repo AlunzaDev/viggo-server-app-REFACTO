@@ -34,8 +34,9 @@ describe("Seguripass Parking Payment API v1.1.0.0", () => {
   });
 
   it("acepta sólo liquidación completa y manda los abonos parciales a revisión", () => {
-    expect(seguripassProtocol.readConfirmation({ paymentId: "pay_1", status: "completed", settlement: "full", balanceDueMinor: 0 }))
-      .toEqual({ confirmationReference: "pay_1" });
+    expect(seguripassProtocol.readConfirmation({ paymentId: "pay_1", status: "completed", settlement: "full", balanceDueMinor: 0,
+      groups: [{ maxExitAt: "2026-10-12T17:12:11.4830000-06:00" }] }))
+      .toEqual({ confirmationReference: "pay_1", maxExitAt: Date.parse("2026-10-12T23:12:11.483Z") });
     expect(() => seguripassProtocol.readConfirmation({ paymentId: "pay_2", status: "completed", settlement: "partial", balanceDueMinor: 696 }))
       .toThrowError(expect.objectContaining({ code: "EXTERNAL_PROVIDER_PARTIAL_PAYMENT" }));
   });

@@ -40,7 +40,7 @@ describe("Entradas publicadas de pensiones y mobile", () => {
 });
 
 const payment = { id: "p", type: "ticket", concept: "Ticket", amount: 40, currency: "MXN", status: "succeeded", paidAt: 1, reference: { type: "ticket", id: "t" } };
-const order = { id: "o", provider: "seguripass", proyectoId: null, ticket: "123", amountMinor: 4000, currency: "MXN", expiresAt: 10, status: "quoted" };
+const order = { id: "o", provider: "seguripass", proyectoId: null, ticket: "123", amountMinor: 4000, currency: "MXN", expiresAt: 10, maxExitAt: null, status: "quoted" };
 
 describe("Salidas publicadas de pagos", () => {
   it("distingue la proyección móvil del historial administrativo", () => {
@@ -52,6 +52,7 @@ describe("Salidas publicadas de pagos", () => {
   it("no expone los campos de administración de una orden móvil", () => {
     const publicOrder = { ...order, parking: { id: "p", name: "Plaza" } };
     expect(ExternalOrderSchema.parse(publicOrder)).toEqual(publicOrder);
+    expect(ExternalOrderSchema.parse({ ...publicOrder, maxExitAt: 20 })).toMatchObject({ maxExitAt: 20 });
     expect(ExternalOrderSchema.safeParse({ ...publicOrder, userId: "u" }).success).toBe(false);
   });
   it("documenta los nulos y campos de la orden administrativa", () => {

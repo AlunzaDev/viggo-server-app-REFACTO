@@ -17,6 +17,7 @@ export interface ExternalOrder {
   currency: string; expiresAt: number; status: ExternalOrderStatus;
   stripePaymentIntentId: string | null; intentStartedAt: number | null;
   paidAt?: number | null;
+  maxExitAt: number | null;
   attempts: number; confirmationReference: string;
 }
 export interface ExternalIntent {

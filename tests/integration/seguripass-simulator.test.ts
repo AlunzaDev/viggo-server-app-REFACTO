@@ -145,7 +145,13 @@ describe("SeguriPass simulator through the real provider directory", () => {
     await service.runOnce();
 
     const row = await db().externalPaymentOrder.findUniqueOrThrow({ where: { id: order.id } });
-    expect(row).toMatchObject({ status: "confirmed", amountMinor: 12550, attempts: 1 });
+    const response = [...local.state.payments.values()][0].response;
+    const group = (response.groups as Array<{ maxExitAt: string }>)[0];
+    const receivedAt = Date.parse(String(response.receivedAt));
+    expect(row).toMatchObject({ status: "confirmed", amountMinor: 12550, attempts: 1,
+      maxExitAt: new Date(receivedAt + 600_000) });
+    expect(row.maxExitAt?.getTime()).toBe(Date.parse(group.maxExitAt));
+    expect(await service.get(userId, order.id)).toMatchObject({ maxExitAt: row.maxExitAt?.getTime() });
     expect(row.confirmationReference).toMatch(/^payment_/);
     expect(local.state.payments.size).toBe(1);
   });
@@ -221,7 +227,7 @@ describe("SeguriPass simulator through the real provider directory", () => {
   it("translates paid, closed and missing tickets for the app", async () => {
     const local = await parking();
     await expect(service.resolve(userId, local.projectId, SEGURIPASS_TEST.tickets.paid))
-      .rejects.toMatchObject({ statusCode: 409, code: "TICKET_ALREADY_PAID" });
+      .rejects.toMatchObject({ statusCode: 409, code: "TICKET_ALREADY_PAID", details: { maxExitAt: expect.any(Number) } });
     await expect(service.resolve(userId, local.projectId, SEGURIPASS_TEST.tickets.closed))
       .rejects.toMatchObject({ statusCode: 409, code: "TICKET_NOT_FOUND" });
     await expect(service.resolve(userId, local.projectId, SEGURIPASS_TEST.tickets.missing))

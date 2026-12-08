@@ -76,25 +76,30 @@ describe("SeguriPass simulator", () => {
     const authorization = (await token()).authorization;
     const first = await quote(authorization);
     const second = await quote(authorization);
-    expect(first.status).toBe(200);
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(200);
     expect(first.body).toMatchObject({
       view: "payable",
       version: 1,
       status: "active",
+      folio: expect.any(String),
+      createdAt: expect.any(String),
+      versionCreatedAt: expect.any(String),
       currency: { code: "MXN", exponent: 2 },
       groups: [{ type: "parkingTicket", groupName: "Estacionamiento Viggo Test",
         document: { barCode: SEGURIPASS_TEST.tickets.open } }],
       totals: { amountDueMinor: 12550 },
     });
     expect(first.body.quoteId).toBe(second.body.quoteId);
-    expect(first.body.expiresAt).toMatch(/\.\d{7}\+00:00$/);
+    expect(first.body.expiresAt).toMatch(/\.\d{7}-06:00$/);
     expect(Date.parse(first.body.expiresAt) - clock).toBe(600_000);
   });
 
   it("returns documented ticket and quote errors", async () => {
     const authorization = (await token()).authorization;
-    expect((await quote(authorization, SEGURIPASS_TEST.tickets.paid)).body.error.code).toBe("TICKET_ALREADY_PAID");
-    expect((await quote(authorization, SEGURIPASS_TEST.tickets.closed)).body.error.code).toBe("TICKET_CLOSED");
+    expect((await quote(authorization, SEGURIPASS_TEST.tickets.paid))).toMatchObject({ status: 409,
+      body: { error: { code: "TICKET_ALREADY_PAID", details: { documentStatus: "paid", maxExitAt: expect.any(String) } } } });
+    expect((await quote(authorization, SEGURIPASS_TEST.tickets.closed)).body.error.code).toBe("TICKET_NOT_FOUND");
     expect((await quote(authorization, SEGURIPASS_TEST.tickets.missing)).body.error.code).toBe("TICKET_NOT_FOUND");
     const missing = await payment(authorization, "missing-quote");
     expect(missing).toMatchObject({ status: 404, body: { error: { code: "QUOTE_NOT_FOUND", traceId: expect.any(String) } } });
@@ -105,31 +110,67 @@ describe("SeguriPass simulator", () => {
     const quoted = await quote(authorization);
     const first = await payment(authorization, quoted.body.quoteId);
     const repeated = await payment(authorization, quoted.body.quoteId, "payment-key", { paymentReference: "different" });
-    expect(first).toMatchObject({ status: 200, body: { status: "completed", settlement: "full", balanceDueMinor: 0 } });
+    expect(first).toMatchObject({ status: 201, body: { status: "completed", settlement: "full", balanceDueMinor: 0,
+      quoteId: quoted.body.quoteId, quoteVersion: 1, receivedAt: expect.any(String),
+      groups: [{ documentStatus: "paid", maxExitAt: expect.any(String), exitWindowSeconds: 600 }] } });
+    expect(repeated.status).toBe(200);
     expect(repeated.body).toEqual(first.body);
     expect((await payment(authorization, quoted.body.quoteId, "another-key")).body.error.code).toBe("QUOTE_ALREADY_PAID");
   });
 
-  it("validates idempotency, amount, payment reference, paidAt and expiration", async () => {
+  it("validates idempotency, amount, payment reference and paidAt limits", async () => {
     const authorization = (await token()).authorization;
     const quoted = await quote(authorization);
     const path = `/v1/facilities/${SEGURIPASS_TEST.facilityId}/quotes/${quoted.body.quoteId}/payments`;
-    expect((await post(path, {}, { Authorization: authorization })).status).toBe(400);
+    expect((await post(path, {}, { Authorization: authorization }))).toMatchObject({ status: 400,
+      body: { error: { code: "MISSING_IDEMPOTENCY_KEY" } } });
     expect((await payment(authorization, quoted.body.quoteId, "amount", {
       amount: { currency: { code: "USD" }, totalMinor: 12550 },
     }))).toMatchObject({ status: 422, body: { error: { code: "AMOUNT_MISMATCH" } } });
+    expect((await payment(authorization, quoted.body.quoteId, "underpaid", {
+      amount: { currency: { code: "MXN" }, totalMinor: 12549 },
+    }))).toMatchObject({ status: 422, body: { error: { code: "AMOUNT_MISMATCH" } } });
     expect((await payment(authorization, quoted.body.quoteId, "paid-at", {
-      paidAt: new Date(clock - 300_001).toISOString(),
+      paidAt: new Date(clock - 1).toISOString(),
     }))).toMatchObject({ status: 422, body: { error: { code: "PAID_AT_OUT_OF_RANGE" } } });
 
-    clock += 600_000;
-    expect((await payment(authorization, quoted.body.quoteId, "expired")).body.error.code).toBe("QUOTE_EXPIRED");
+    expect((await payment(authorization, quoted.body.quoteId, "future", {
+      paidAt: new Date(clock + 60_001).toISOString(),
+    }))).toMatchObject({ status: 422, body: { error: { code: "PAID_AT_OUT_OF_RANGE" } } });
+  });
+
+  it("settles after expiration when covered and records a partial payment when the amount grew", async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    server = createSeguripassSimulatorApp({ now: () => clock, amountGrowthMinorPerMinute: 100 }).listen(0, "127.0.0.1");
+    await new Promise<void>((resolve) => server.once("listening", resolve));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const authorization = (await token()).authorization;
+    const onTime = await quote(authorization, SEGURIPASS_TEST.tickets.openAlternate);
+    const quoted = await quote(authorization);
+    clock += 9 * 60_000;
+    expect(await payment(authorization, onTime.body.quoteId, "on-time", { paymentReference: "on-time" }))
+      .toMatchObject({ status: 201, body: { settlement: "full", balanceDueMinor: 0 } });
+    clock += 2 * 60_000;
+    const partial = await payment(authorization, quoted.body.quoteId, "partial");
+    expect(partial).toMatchObject({ status: 201, body: { settlement: "partial", balanceDueMinor: 1100,
+      groups: [{ documentStatus: "open", balanceDueMinor: 1100 }] } });
+    expect(partial.body.groups[0].maxExitAt).toBeUndefined();
+    expect((await quote(authorization)).body).toMatchObject({ totals: { amountDueMinor: 1100 } });
+  });
+
+  it("starts a new payment cycle after the paid ticket exit window", async () => {
+    const authorization = (await token()).authorization;
+    const duringWindow = await quote(authorization, SEGURIPASS_TEST.tickets.paid);
+    expect(duringWindow.body.error.code).toBe("TICKET_ALREADY_PAID");
+    clock += 600_001;
+    const nextCycle = await quote(authorization, SEGURIPASS_TEST.tickets.paid);
+    expect(nextCycle).toMatchObject({ status: 201, body: { view: "payable", totals: { amountDueMinor: 8000 } } });
   });
 
   it("rejects a duplicate payment reference in the same facility", async () => {
     const authorization = (await token()).authorization;
     const firstQuote = await quote(authorization);
-    expect((await payment(authorization, firstQuote.body.quoteId, "one", { paymentReference: "duplicate" })).status).toBe(200);
+    expect((await payment(authorization, firstQuote.body.quoteId, "one", { paymentReference: "duplicate" })).status).toBe(201);
     const anotherQuote = await quote(authorization, SEGURIPASS_TEST.tickets.openAlternate);
     expect((await payment(authorization, anotherQuote.body.quoteId, "two", { paymentReference: "duplicate" })).body.error.code)
       .toBe("DUPLICATE_PAYMENT_REFERENCE");

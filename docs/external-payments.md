@@ -199,7 +199,7 @@ Boletos numéricos disponibles:
 | Cerrado | `750100000000000000000003` | 50.00 MXN |
 | Inexistente | `750100000000000000000004` | No aplica |
 
-Al dar de alta el proveedor, primero guárdalo inactivo, ejecuta la prueba de conexión con el boleto abierto y `facility-viggo-test`, y actívalo después de que la prueba resulte correcta. El simulador usa `QUOTE_EXPIRED` con HTTP 409 para una cotización vencida al pagar.
+Al dar de alta el proveedor, primero guárdalo inactivo, ejecuta la prueba de conexión con el boleto abierto y `facility-viggo-test`, y actívalo después de que la prueba resulte correcta. El simulador usa fechas del facility con desfase `-06:00`, acepta pagos tardíos según el `paidAt` y puede simular crecimiento del importe con `amountGrowthMinorPerMinute`. Un pago con `paidAt` posterior a `expiresAt` que ya no cubre el importe queda como abono parcial; un ticket pagado vuelve a cotizar cuando termina su ventana de salida de 600 segundos.
 
 ## Cuando llegue el sandbox de SeguriPass
 

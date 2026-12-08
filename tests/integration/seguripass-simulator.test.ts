@@ -150,6 +150,18 @@ describe("SeguriPass simulator through the real provider directory", () => {
     expect(local.state.payments.size).toBe(1);
   });
 
+  it("settles an old paidAt that is still inside the quoted validity", async () => {
+    let clock = Date.now();
+    const local = await parking({ now: () => clock });
+    const order = await service.resolve(userId, local.projectId, SEGURIPASS_TEST.tickets.open);
+    await service.createPaymentIntent(userId, order.id);
+    await service.acceptSucceeded(stripe.succeed(order.id));
+    clock += 5 * 60_000;
+    await service.runOnce();
+    expect(await db().externalPaymentOrder.findUniqueOrThrow({ where: { id: order.id } }))
+      .toMatchObject({ status: "confirmed", attempts: 1 });
+  });
+
   it("renews an expired token and completes the operation", async () => {
     const local = await parking({ expireNextToken: true });
     const order = await service.resolve(userId, local.projectId, SEGURIPASS_TEST.tickets.open);
@@ -177,13 +189,13 @@ describe("SeguriPass simulator through the real provider directory", () => {
     expect(local.state.payments.size).toBe(1);
   });
 
-  it("sends an out-of-range paidAt to review without retrying forever", async () => {
+  it("sends a paidAt over one minute in the future to review without retrying forever", async () => {
     let clock = Date.now();
     const local = await parking({ now: () => clock });
     const order = await service.resolve(userId, local.projectId, SEGURIPASS_TEST.tickets.open);
     await service.createPaymentIntent(userId, order.id);
     await service.acceptSucceeded(stripe.succeed(order.id));
-    clock += 6 * 60 * 1000;
+    clock -= 2 * 60 * 1000;
     await service.runOnce();
     await service.runOnce();
 
@@ -192,12 +204,26 @@ describe("SeguriPass simulator through the real provider directory", () => {
     expect(local.state.payments.size).toBe(0);
   });
 
+  it("sends a partial payment after expiration to review", async () => {
+    let clock = Date.now();
+    const local = await parking({ now: () => clock, amountGrowthMinorPerMinute: 100 });
+    const order = await service.resolve(userId, local.projectId, SEGURIPASS_TEST.tickets.open);
+    await service.createPaymentIntent(userId, order.id);
+    await service.acceptSucceeded(stripe.succeed(order.id));
+    clock += 11 * 60_000;
+    await db().externalPaymentOrder.update({ where: { id: order.id }, data: { paidAt: new Date(clock) } });
+    await service.runOnce();
+    const row = await db().externalPaymentOrder.findUniqueOrThrow({ where: { id: order.id } });
+    expect(row).toMatchObject({ status: "confirmation_failed", attempts: 1, lastError: "EXTERNAL_CONFIRMATION_EXHAUSTED" });
+    expect([...local.state.payments.values()][0]?.response).toMatchObject({ settlement: "partial", balanceDueMinor: 1100 });
+  });
+
   it("translates paid, closed and missing tickets for the app", async () => {
     const local = await parking();
     await expect(service.resolve(userId, local.projectId, SEGURIPASS_TEST.tickets.paid))
       .rejects.toMatchObject({ statusCode: 409, code: "TICKET_ALREADY_PAID" });
     await expect(service.resolve(userId, local.projectId, SEGURIPASS_TEST.tickets.closed))
-      .rejects.toMatchObject({ statusCode: 409, code: "TICKET_CLOSED" });
+      .rejects.toMatchObject({ statusCode: 409, code: "TICKET_NOT_FOUND" });
     await expect(service.resolve(userId, local.projectId, SEGURIPASS_TEST.tickets.missing))
       .rejects.toMatchObject({ statusCode: 409, code: "TICKET_NOT_FOUND" });
   });

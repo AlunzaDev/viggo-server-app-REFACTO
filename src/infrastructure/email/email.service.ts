@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { envs } from "../../config";
+import { redirectedEmail } from "../../config/plugins/mailer-redirect";
 import type { EmailSender, SendEmailOptions } from "../../domain/ports/email/email-sender";
 
 export class EmailService implements EmailSender {
@@ -29,7 +30,8 @@ export class EmailService implements EmailSender {
     : null;
 
   async sendEmail(options: SendEmailOptions): Promise<boolean> {
-    const { to, subject, htmlBody } = options;
+    const { htmlBody } = options;
+    const { to, subject } = redirectedEmail(options.to, options.subject, envs.MAILER_REDIRECT_TO);
 
     if (!this.transporter) {
       console.warn(

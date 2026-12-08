@@ -2,6 +2,7 @@ import { config as loadDotenv } from "dotenv";
 import * as env from "env-var";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { parseMailerRedirect } from "./mailer-redirect";
 
 const appEnv = (process.env.APP_ENV ?? "dev").trim().toLowerCase();
 const envFilePath = resolve(process.cwd(), `.env.${appEnv}`);
@@ -67,6 +68,7 @@ const installationLinkTokenSecret = env
 const mailerEmail = env.get("MAILER_EMAIL").default("").asString().trim();
 const mailerSecretKey = env.get("MAILER_SECRET_KEY").default("").asString().trim();
 const mailerHost = env.get("MAILER_HOST").default("").asString().trim();
+const mailerRedirectTo = parseMailerRedirect(env.get("MAILER_REDIRECT_TO").default("").asString(), isProd);
 const stripeEnabled = env.get("STRIPE_ENABLED").default(isProd ? "true" : "false").asBool();
 const stripeSecretKey = env.get("SECRET_STRIPE_KEY").default("").asString().trim();
 const stripeWebhookSecret = env.get("STRIPE_WEBHOOK_SECRET").default("").asString().trim();
@@ -148,6 +150,7 @@ export const envs = {
   MAILER_PORT: env.get("MAILER_PORT").default("465").asPortNumber(),
   MAILER_SECURE: env.get("MAILER_SECURE").default("true").asBool(),
   MAILER_FROM_NAME: env.get("MAILER_FROM_NAME").default("Viggo").asString(),
+  MAILER_REDIRECT_TO: mailerRedirectTo,
   HOST: env.get("HOST").default("0.0.0.0").asString(),
   PORT: env.get("PORT").default("8080").asPortNumber(),
   PUBLIC_PATH: env.get("PUBLIC_PATH").default("public").asString(),

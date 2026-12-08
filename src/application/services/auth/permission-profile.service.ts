@@ -38,6 +38,7 @@ export class PermissionProfileService {
   async updateProfile(
     id: string,
     profile: Partial<Omit<PermissionProfileEntity, "id" | "app">>,
+    actorId?: string,
   ): Promise<PermissionProfileEntity> {
     const currentProfile = await this.repository.findById(id);
 
@@ -51,6 +52,14 @@ export class PermissionProfileService {
 
     if (profile.modules !== undefined) {
       validateModulesForApp(currentProfile.app, profile.modules);
+    }
+
+    // Deactivating the profile the requester uses would lock them out of every route.
+    if (profile.estado === false && currentProfile.estado && actorId) {
+      const actor = await this.userRepository.findById(actorId);
+      if (actor?.appPermissions.some((permission) => permission.permissionProfileId === id)) {
+        throw CustomError.conflict("No puedes desactivar el perfil con el que entras", undefined, "OWN_PROFILE_DEACTIVATION");
+      }
     }
 
     const updated = await this.repository.update(id, profile);

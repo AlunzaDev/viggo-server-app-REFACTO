@@ -6,6 +6,7 @@ import type { UpdatePermissionProfileDto } from "../../../domain/dtos/auth/updat
 import { PermissionProfileService } from "../../../application/services/auth/permission-profile.service";
 import { ErrorService } from "../../helpers/error.service";
 import { CustomError } from "../../../domain/errors/custom.error";
+import { getAuthenticatedRequestUser } from "../../middlewares/auth.middleware";
 
 export class PermissionProfileController {
   constructor(private readonly service: PermissionProfileService) {}
@@ -61,6 +62,7 @@ export class PermissionProfileController {
       const profile = await this.service.updateProfile(
         String(req.params.id),
         dto,
+        getAuthenticatedRequestUser(req)?.id,
       );
 
       return res.status(200).json({

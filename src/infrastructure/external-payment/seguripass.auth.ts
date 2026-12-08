@@ -1,5 +1,6 @@
 import { CustomError } from "../../domain/errors/custom.error";
 import type { ProviderAuth } from "../../domain/ports/external-payment/provider-auth";
+import { providerAccessError } from "../../domain/policies/external-payment/external-payment-policy";
 
 interface SeguripassCredentials {
   clientId: string;
@@ -78,7 +79,11 @@ export class SeguripassAuth implements ProviderAuth {
         }),
       });
       const body = await response.json() as Record<string, unknown>;
-      if (!response.ok) throw new Error(text((body.error as Record<string, unknown> | undefined)?.code) || `HTTP ${response.status}`);
+      if (!response.ok) {
+        const code = text((body.error as Record<string, unknown> | undefined)?.code);
+        const accessError = response.status < 500 && response.status !== 429 ? providerAccessError(code) : null;
+        throw accessError ?? new Error(code || `HTTP ${response.status}`);
+      }
       const token = text(body.accessToken);
       const expiresIn = Number(body.expiresIn);
       if (body.tokenType !== "Bearer" || !token || !Number.isInteger(expiresIn) || expiresIn <= 0) throw new Error("Invalid token response");

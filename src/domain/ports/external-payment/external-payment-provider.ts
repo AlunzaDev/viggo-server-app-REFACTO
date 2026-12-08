@@ -1,4 +1,4 @@
-import type { ConfirmationStatus, ExternalQuote } from "../../entities/external-payment/external-payment.entity";
+import type { ConfirmationStatus, ExternalQuote, ProviderFacilityStatus } from "../../entities/external-payment/external-payment.entity";
 
 export interface ExternalPaymentProvider {
   /** Catalog id of the provider; stored on its orders. */
@@ -15,4 +15,6 @@ export interface ExternalPaymentProvider {
    * it but its answer was lost). Providers without the query answer "unsupported".
    */
   confirmationStatus?(input: { reference: string; idempotencyKey: string }): Promise<ConfirmationStatus>;
+  /** State of one of its parkings; null when the provider's API has no such query. */
+  facilityStatus?(parkingId: string): Promise<ProviderFacilityStatus | null>;
 }

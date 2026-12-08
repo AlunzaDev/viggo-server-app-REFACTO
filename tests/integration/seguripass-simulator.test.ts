@@ -55,10 +55,10 @@ const projectIds: string[] = [];
 const servers: Server[] = [];
 let userId = "";
 
-const credentials = (clientSecret: string = SEGURIPASS_TEST.clientSecret) => JSON.stringify({
+const credentials = (clientSecret: string = SEGURIPASS_TEST.clientSecret, clientLocationId: string = SEGURIPASS_TEST.clientLocationId) => JSON.stringify({
   clientId: SEGURIPASS_TEST.clientId,
   clientSecret,
-  clientLocationId: SEGURIPASS_TEST.clientLocationId,
+  clientLocationId,
   terminalId: SEGURIPASS_TEST.terminalId,
 });
 
@@ -234,9 +234,53 @@ describe("SeguriPass simulator through the real provider directory", () => {
       .rejects.toMatchObject({ statusCode: 409, code: "TICKET_NOT_FOUND" });
   });
 
-  it("reports bad SeguriPass credentials as provider unavailable", async () => {
+  it("reports bad SeguriPass credentials as rejected credentials, not as an outage", async () => {
     const local = await parking({}, credentials("wrong-secret"));
     await expect(service.resolve(userId, local.projectId, SEGURIPASS_TEST.tickets.open))
-      .rejects.toMatchObject({ statusCode: 503, code: "EXTERNAL_PROVIDER_UNAVAILABLE" });
+      .rejects.toMatchObject({ statusCode: 502, code: "INVALID_CLIENT" });
+  });
+});
+
+describe("SeguriPass connection test", () => {
+  const test = (providerId: string, body: Record<string, unknown> = {}) =>
+    catalog.testConnection(providerId, { parkingId: SEGURIPASS_TEST.facilityId, ...body });
+
+  it("checks the facility status without a ticket and marks the provider verified", async () => {
+    const local = await parking();
+    await db().paymentProvider.update({ where: { id: local.providerId }, data: { verifiedAt: null } });
+    const result = await test(local.providerId);
+    expect(result).toMatchObject({ ok: true, warnings: [], facility: {
+      name: "Estacionamiento Viggo Test", timezone: "America/Mexico_City", currency: "MXN", status: "online",
+      serverTime: expect.stringMatching(/Z$/),
+    } });
+    expect(result).not.toHaveProperty("quote");
+    expect((await db().paymentProvider.findUniqueOrThrow({ where: { id: local.providerId } })).verifiedAt).not.toBeNull();
+  });
+
+  it("also quotes the ticket when a QR is sent", async () => {
+    const local = await parking();
+    expect(await test(local.providerId, { qr: SEGURIPASS_TEST.tickets.open })).toMatchObject({
+      ok: true, warnings: [], facility: { status: "online" }, quote: { amountMinor: 12550, currency: "MXN", status: "payable" },
+    });
+  });
+
+  it("names the rejected credential, location or facility", async () => {
+    const badSecret = await parking({}, credentials("wrong-secret"));
+    expect(await test(badSecret.providerId)).toMatchObject({ ok: false, code: "INVALID_CLIENT" });
+    const badLocation = await parking({}, credentials(SEGURIPASS_TEST.clientSecret, "LOC-OTHER"));
+    expect(await test(badLocation.providerId)).toMatchObject({ ok: false, code: "LOCATION_NOT_ALLOWED" });
+    const local = await parking();
+    expect(await test(local.providerId, { parkingId: "facility-other" })).toMatchObject({ ok: false, code: "FACILITY_NOT_ALLOWED" });
+  });
+
+  it("warns about a facility in maintenance and a clock over a minute apart", async () => {
+    const maintenance = await parking({ facilityStatus: "maintenance" });
+    const inMaintenance = await test(maintenance.providerId);
+    expect(inMaintenance).toMatchObject({ ok: true, facility: { status: "maintenance" } });
+    expect(inMaintenance.ok && inMaintenance.warnings).toEqual([expect.stringContaining("mantenimiento")]);
+
+    const skewed = await parking({ now: () => Date.now() + 2 * 60_000 });
+    const result = await test(skewed.providerId);
+    expect(result.ok && result.warnings).toEqual([expect.stringContaining("los pagos pueden rechazarse por la hora del cobro")]);
   });
 });

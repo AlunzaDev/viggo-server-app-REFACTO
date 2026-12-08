@@ -59,4 +59,36 @@ describe("Seguripass Parking Payment API v1.1.0.0", () => {
       clientLocationId: "LOC-1", facilityId: "facility-1", terminalId: "APP-1",
     });
   });
+
+  it("distingue una credencial o un acceso rechazado de SeguriPass caído", async () => {
+    const credential = JSON.stringify({ clientId: "client", clientSecret: "secret", clientLocationId: "LOC-1" });
+    const tokenWith = async (answer: () => Promise<Response>) => {
+      vi.stubGlobal("fetch", vi.fn(answer));
+      return new SeguripassAuth(credential, "https://seguripass.example/v1/", "facility-1").headers().catch((error: unknown) => error);
+    };
+    const rejected = (status: number, code: string) => () =>
+      Promise.resolve(new Response(JSON.stringify({ error: { code, message: "rejected", traceId: "t" } }), { status }));
+
+    for (const [status, code] of [[401, "INVALID_CLIENT"], [403, "LOCATION_NOT_ALLOWED"], [403, "FACILITY_NOT_ALLOWED"],
+      [400, "UNSUPPORTED_GRANT_TYPE"], [404, "FACILITY_NOT_FOUND"]] as const) {
+      const error = await tokenWith(rejected(status, code));
+      expect(error).toMatchObject({ statusCode: 502, code });
+      expect(String((error as Error).message)).not.toContain("secret");
+    }
+    expect(await tokenWith(rejected(503, "SERVICE_UNAVAILABLE"))).toMatchObject({ statusCode: 503, code: "EXTERNAL_PROVIDER_UNAVAILABLE" });
+    expect(await tokenWith(rejected(429, "INVALID_CLIENT"))).toMatchObject({ statusCode: 503, code: "EXTERNAL_PROVIDER_UNAVAILABLE" });
+    expect(await tokenWith(() => Promise.reject(new TypeError("fetch failed"))))
+      .toMatchObject({ statusCode: 503, code: "EXTERNAL_PROVIDER_UNAVAILABLE" });
+    vi.unstubAllGlobals();
+  });
+
+  it("lee el estado del facility con su hora de siete decimales", () => {
+    expect(seguripassProtocol.facilityStatusRequest?.("facility 1")).toEqual({ method: "GET", path: "facilities/facility%201/status" });
+    const status = { appName: "App", appVersion: "1.0.2", apiVersion: "v1", buildNumber: "20261021", status: "degraded", locale: "es-419",
+      facility: { id: "facility-1", name: "Estacionamiento Centro", timezone: "America/Mexico_City", currency: "mxn" },
+      serverTime: "2026-10-26T12:30:00.1234567-06:00" };
+    expect(seguripassProtocol.readFacilityStatus?.(status)).toEqual({ name: "Estacionamiento Centro", timezone: "America/Mexico_City",
+      currency: "MXN", status: "degraded", serverTime: Date.parse("2026-10-26T18:30:00.123Z") });
+    expect(() => seguripassProtocol.readFacilityStatus?.({ ...status, status: "offline" })).toThrow();
+  });
 });

@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { ZodError } from "zod";
-import type { ConfirmationStatus, ExternalQuote } from "../../domain/entities/external-payment/external-payment.entity";
+import type { ConfirmationStatus, ExternalQuote, ProviderFacilityStatus } from "../../domain/entities/external-payment/external-payment.entity";
 import { CustomError } from "../../domain/errors/custom.error";
 import type { ExternalPaymentProvider } from "../../domain/ports/external-payment/external-payment-provider";
 import type { ProviderAuth } from "../../domain/ports/external-payment/provider-auth";
-import { providerHttpError } from "../../domain/policies/external-payment/external-payment-policy";
+import { providerAccessError, providerHttpError } from "../../domain/policies/external-payment/external-payment-policy";
 
 type Confirmation = Parameters<ExternalPaymentProvider["confirmPayment"]>[0];
 const NOT_FOUND = Symbol("not found");
@@ -29,6 +29,9 @@ export interface ProviderProtocol {
   /** Optional query of a confirmation by its key; a 404 answer means "not applied". */
   confirmationStatusRequest?(input: StatusQuery): ProviderRequest;
   readConfirmationStatus?(body: unknown): { confirmationReference: string };
+  /** Optional query of the parking's state, used to test the connection without a ticket. */
+  facilityStatusRequest?(parkingId: string): ProviderRequest;
+  readFacilityStatus?(body: unknown): ProviderFacilityStatus;
 }
 
 type StatusQuery = { reference: string; idempotencyKey: string };
@@ -89,12 +92,18 @@ export class HttpProviderClient implements ExternalPaymentProvider {
     return { state: "applied", ...this.parse("confirmationStatus", read, body) };
   }
 
+  async facilityStatus(parkingId: string): Promise<ProviderFacilityStatus | null> {
+    const { protocol } = this.config();
+    if (!protocol.facilityStatusRequest || !protocol.readFacilityStatus) return null;
+    return this.parse("facilityStatus", protocol.readFacilityStatus.bind(protocol), await this.send(protocol.facilityStatusRequest(parkingId)));
+  }
+
   private config() {
     if (!this.connection) throw new CustomError(503, this.notConfiguredMessage, "EXTERNAL_PROVIDER_NOT_CONFIGURED");
     return this.connection;
   }
 
-  private parse<T>(operation: "quote" | "confirmation" | "confirmationStatus", read: (value: unknown) => T, value: unknown): T {
+  private parse<T>(operation: "quote" | "confirmation" | "confirmationStatus" | "facilityStatus", read: (value: unknown) => T, value: unknown): T {
     try { return read(value); }
     catch (error) {
       if (error instanceof CustomError) throw error;
@@ -166,6 +175,8 @@ export class HttpProviderClient implements ExternalPaymentProvider {
         if (Number.isFinite(parsed)) details = { maxExitAt: parsed };
       }
     }
+    const accessError = status < 500 && status !== 429 ? providerAccessError(code) : null;
+    if (accessError) return accessError;
     if (["TICKET_ALREADY_PAID", "TICKET_CLOSED", "QUOTE_ALREADY_PAID", "DUPLICATE_PAYMENT_REFERENCE",
       "AMOUNT_MISMATCH", "PAID_AT_OUT_OF_RANGE"].includes(code)) {
       return new CustomError(409, "El proveedor rechazo la operacion", code, details);

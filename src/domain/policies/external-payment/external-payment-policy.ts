@@ -27,6 +27,19 @@ export const toMinorUnits = (value: unknown, unit: "pesos" | "centavos") => {
   return Number(whole) * 100 + Number(cents.padEnd(2, "0"));
 };
 
+const PROVIDER_ACCESS_ERRORS: Record<string, string> = {
+  INVALID_CLIENT: "El proveedor rechazo las credenciales de Viggo",
+  UNSUPPORTED_GRANT_TYPE: "El proveedor no acepta el tipo de autenticacion de Viggo",
+  LOCATION_NOT_ALLOWED: "La ubicacion de Viggo no esta registrada en el proveedor",
+  FACILITY_NOT_ALLOWED: "Viggo no tiene permiso para operar en ese estacionamiento del proveedor",
+  FACILITY_NOT_FOUND: "El estacionamiento no existe en el proveedor",
+  INSUFFICIENT_SCOPE: "La credencial de Viggo no tiene los permisos necesarios en el proveedor",
+};
+
+/** The provider refused Viggo's credential or its access to a parking: a configuration problem, not an outage. */
+export const providerAccessError = (code: string): CustomError | null =>
+  PROVIDER_ACCESS_ERRORS[code] ? new CustomError(502, PROVIDER_ACCESS_ERRORS[code], code) : null;
+
 export const providerHttpError = (status: number): CustomError | null => {
   if (status >= 200 && status < 300) return null;
   if (status === 404 || status === 410) return CustomError.conflict("Ticket externo inexistente o expirado");

@@ -4,6 +4,13 @@ export interface ExternalQuote {
   amountMinor: number; currency: string; expiresAt: number;
   status: "payable" | "paid" | "expired";
 }
+/** A provider's answer about one of its parkings, used to test the connection without a ticket. */
+export interface ProviderFacilityStatus {
+  name: string; timezone: string; currency: string;
+  status: "online" | "degraded" | "maintenance";
+  /** Provider server clock, epoch milliseconds. */
+  serverTime: number;
+}
 export type ConfirmationStatus =
   | { state: "applied"; confirmationReference: string }
   | { state: "not_applied" }

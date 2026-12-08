@@ -140,6 +140,11 @@ describe("payment provider HTTP contract", () => {
       const rejected = await fetchContract(url, { method: "PATCH", headers: jsonHeaders, body: JSON.stringify({ active: true }) });
       expect(rejected.status).toBe(409);
       expect(await rejected.json()).toMatchObject({ code: "PROVIDER_NOT_VERIFIED" });
+      const withoutQr = await fetchContract(`${url}/test`, {
+        method: "POST", headers: jsonHeaders, body: JSON.stringify({ parkingId: "plaza-centro" }),
+      });
+      expect(withoutQr.status).toBe(400);
+      expect(await withoutQr.json()).toMatchObject({ message: "Indica el QR de un ticket de prueba" });
       const failed = await fetchContract(`${url}/test`, {
         method: "POST", headers: jsonHeaders, body: JSON.stringify({ qr: "PRV|000123|plaza-centro", parkingId: "otro" }),
       });

@@ -27,6 +27,7 @@ export interface SeguripassSimulatorOptions {
   expireNextToken?: boolean;
   amountGrowthMinorPerMinute?: number;
   exitWindowSeconds?: number;
+  facilityStatus?: "online" | "degraded" | "maintenance";
 }
 
 export interface SeguripassSimulatorState {
@@ -75,25 +76,39 @@ export const createSeguripassSimulatorApp = (options: SeguripassSimulatorOptions
   app.post("/v1/auth/token", (req, res) => {
     state.tokenRequests++;
     const { grantType, clientId, clientSecret, clientLocationId, facilityId, terminalId } = req.body ?? {};
-    if (grantType !== "client_credentials" || clientId !== SEGURIPASS_TEST.clientId ||
-      clientSecret !== SEGURIPASS_TEST.clientSecret || clientLocationId !== SEGURIPASS_TEST.clientLocationId ||
-      (terminalId !== undefined && terminalId !== SEGURIPASS_TEST.terminalId)) {
+    if (grantType !== "client_credentials") {
+      return fail(req, res, 400, "UNSUPPORTED_GRANT_TYPE", "grantType must be client_credentials");
+    }
+    if (clientId !== SEGURIPASS_TEST.clientId || clientSecret !== SEGURIPASS_TEST.clientSecret) {
       return fail(req, res, 401, "INVALID_CLIENT", "Invalid client credentials");
+    }
+    if (clientLocationId !== SEGURIPASS_TEST.clientLocationId) {
+      return fail(req, res, 403, "LOCATION_NOT_ALLOWED", "Client location is not registered for this client");
     }
     if (facilityId !== SEGURIPASS_TEST.facilityId) {
       return fail(req, res, 403, "FACILITY_NOT_ALLOWED", "Facility is not authorized for this client location");
     }
     const accessToken = `sim_${randomUUID()}`;
-    tokens.set(accessToken, { facilityId, expiresAt: expireNextToken ? now() - 1 : now() + TOKEN_TTL_SECONDS * 1000 });
+    const issuedAt = now();
+    tokens.set(accessToken, { facilityId, expiresAt: expireNextToken ? issuedAt - 1 : issuedAt + TOKEN_TTL_SECONDS * 1000 });
     expireNextToken = false;
-    return res.json({ tokenType: "Bearer", accessToken, expiresIn: TOKEN_TTL_SECONDS });
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({
+      tokenType: "Bearer", accessToken, expiresIn: TOKEN_TTL_SECONDS,
+      issuedAt: providerDate(issuedAt), expiresAt: providerDate(issuedAt + TOKEN_TTL_SECONDS * 1000),
+      scope: "facility:read quotes:create quotes:read payments:create",
+      context: { actorType: "service", clientId, clientLocationId, ...(terminalId ? { terminalId } : {}), facilityId },
+    });
   });
 
   app.use("/v1/facilities/:facilityId", (req, res, next) => {
     const bearer = text(req.header("Authorization"));
     const token = bearer.startsWith("Bearer ") ? tokens.get(bearer.slice(7)) : undefined;
-    if (!token || token.expiresAt <= now() || token.facilityId !== req.params.facilityId) {
+    if (!token || token.expiresAt <= now()) {
       return fail(req, res, 401, "INVALID_TOKEN", "The access token is invalid or expired");
+    }
+    if (token.facilityId !== req.params.facilityId) {
+      return fail(req, res, 403, "FACILITY_NOT_ALLOWED", "The access token belongs to another facility");
     }
     return next();
   });
@@ -186,10 +201,18 @@ export const createSeguripassSimulatorApp = (options: SeguripassSimulatorOptions
   });
 
   app.get("/v1/facilities/:facilityId/status", (req, res) => res.json({
-    facilityId: req.params.facilityId,
-    name: "Estacionamiento Viggo Test",
-    timeZone: "America/Mexico_City",
-    currency: { code: "MXN", exponent: 2 },
+    appName: "SeguriPass Simulator",
+    appVersion: "1.1.0",
+    apiVersion: "v1",
+    buildNumber: "20261125",
+    status: options.facilityStatus ?? "online",
+    locale: "es-419",
+    facility: {
+      id: req.params.facilityId,
+      name: "Estacionamiento Viggo Test",
+      timezone: "America/Mexico_City",
+      currency: "MXN",
+    },
     serverTime: providerDate(now()),
   }));
 

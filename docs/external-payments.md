@@ -32,6 +32,8 @@ Un proveedor que implementa el estándar o cuya API se puede describir con un ma
 
 Un proveedor `standard` o `adapter` **nace inactivo**. `POST /api/payment-providers/:id/test` con `{ "qr", "parkingId" }` cotiza un ticket real de prueba contra su API y responde lo que entendió Viggo (`ok`, ticket, monto, vigencia, estado, avisos) o el error, sin crear órdenes; limitado a 20 pruebas por minuto. Una prueba exitosa guarda `verifiedAt` y entonces se puede activar.
 
+Con SeguriPass el `qr` es opcional: la prueba consulta `GET /v1/facilities/{facilityId}/status` y responde `facility` (nombre, zona horaria, moneda, estado y hora del servidor); si además viene `qr`, también cotiza. Avisa si el estacionamiento no está `online`, si no cobra en MXN o si su reloj difiere del de Viggo en más de 60 segundos, porque SeguriPass rechaza un `paidAt` más de un minuto adelantado. Una credencial, ubicación o facility rechazados responden `ok: false` con el código de SeguriPass (`INVALID_CLIENT`, `LOCATION_NOT_ALLOWED`, `FACILITY_NOT_ALLOWED`), no como proveedor caído.
+
 Cambiar la URL, la credencial, el encabezado, la integración o el mapeo borra `verifiedAt` y desactiva al proveedor hasta probarlo de nuevo: una conexión sin probar nunca cobra. Activar sin prueba responde `409 PROVIDER_NOT_VERIFIED`.
 
 ## Estado de una confirmación
@@ -199,7 +201,7 @@ Boletos numéricos disponibles:
 | Cerrado | `750100000000000000000003` | 50.00 MXN |
 | Inexistente | `750100000000000000000004` | No aplica |
 
-Al dar de alta el proveedor, primero guárdalo inactivo, ejecuta la prueba de conexión con el boleto abierto y `facility-viggo-test`, y actívalo después de que la prueba resulte correcta. El simulador usa fechas del facility con desfase `-06:00`, acepta pagos tardíos según el `paidAt` y puede simular crecimiento del importe con `amountGrowthMinorPerMinute`. Un pago con `paidAt` posterior a `expiresAt` que ya no cubre el importe queda como abono parcial; un ticket pagado vuelve a cotizar cuando termina su ventana de salida de 600 segundos.
+Al dar de alta el proveedor, primero guárdalo inactivo, ejecuta la prueba de conexión con `facility-viggo-test` (el boleto abierto es opcional), y actívalo después de que la prueba resulte correcta. El simulador usa fechas del facility con desfase `-06:00`, acepta pagos tardíos según el `paidAt` y puede simular crecimiento del importe con `amountGrowthMinorPerMinute`. Un pago con `paidAt` posterior a `expiresAt` que ya no cubre el importe queda como abono parcial; un ticket pagado vuelve a cotizar cuando termina su ventana de salida de 600 segundos. La opción `facilityStatus` simula un estacionamiento `degraded` o `maintenance`, y `now` un reloj desfasado.
 
 Cuando SeguriPass liquida el pago, la orden expone `maxExitAt` en milisegundos; un error `TICKET_ALREADY_PAID` también lo devuelve en `details.maxExitAt`.
 

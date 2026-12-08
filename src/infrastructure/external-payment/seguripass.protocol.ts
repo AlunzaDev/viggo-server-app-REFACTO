@@ -1,5 +1,5 @@
 import { CustomError } from "../../domain/errors/custom.error";
-import type { ExternalQuote } from "../../domain/entities/external-payment/external-payment.entity";
+import type { ExternalQuote, ProviderFacilityStatus } from "../../domain/entities/external-payment/external-payment.entity";
 import type { ProviderProtocol } from "./http-provider.client";
 
 interface ReferenceEnvelope { quoteId: string; version: number; facilityId: string }
@@ -78,6 +78,24 @@ export const seguripassProtocol: ProviderProtocol = {
         method: "card",
         paymentReference: input.paymentReference,
       },
+    };
+  },
+
+  facilityStatusRequest(facilityId) {
+    return { method: "GET", path: `facilities/${encodeURIComponent(facilityId)}/status` };
+  },
+
+  readFacilityStatus(body): ProviderFacilityStatus {
+    const root = record(body);
+    const facility = record(root.facility);
+    const status = root.status;
+    if (status !== "online" && status !== "degraded" && status !== "maintenance") throw new Error("Invalid facility status");
+    return {
+      name: text(facility.name),
+      timezone: text(facility.timezone),
+      currency: text(facility.currency).toUpperCase(),
+      status,
+      serverTime: providerTimestamp(root.serverTime),
     };
   },
 

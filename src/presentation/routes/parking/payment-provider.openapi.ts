@@ -41,7 +41,8 @@ const providerResponse = z.strictObject({ proveedor: PaymentProviderResponseSche
 const providersResponse = z.strictObject({ proveedores: z.array(PaymentProviderResponseSchema) });
 
 export const ProviderConnectionInputSchema = z.object({
-  qr: z.string().trim().min(1).max(4096),
+  qr: z.string().trim().min(1).max(4096).optional()
+    .meta({ description: "QR de un ticket de prueba. Obligatorio si el proveedor no permite consultar el estado del estacionamiento (todos menos SeguriPass)." }),
   parkingId: z.string().trim().min(1).max(256),
 }).meta({ id: "ProviderConnectionInput" });
 const quote = z.strictObject({
@@ -53,8 +54,15 @@ const quote = z.strictObject({
   expiresAt: z.string().meta({ format: "date-time" }),
   status: z.enum(QUOTE_STATUSES),
 });
+const facility = z.strictObject({
+  name: z.string(),
+  timezone: z.string(),
+  currency: z.string(),
+  status: z.enum(["online", "degraded", "maintenance"]),
+  serverTime: z.string().meta({ format: "date-time" }),
+});
 export const ProviderConnectionResponseSchema = z.union([
-  z.strictObject({ ok: z.literal(true), quote, warnings: z.array(z.string()), durationMs: z.number() }),
+  z.strictObject({ ok: z.literal(true), quote: quote.optional(), facility: facility.optional(), warnings: z.array(z.string()), durationMs: z.number() }),
   z.strictObject({ ok: z.literal(false), error: z.string(), code: z.string().optional(), durationMs: z.number() }),
 ]).meta({ id: "ProviderConnectionResponse" });
 const providerUpdateConflict = z.strictObject({
@@ -111,7 +119,7 @@ export const paymentProviderDocs: ApiDocs = (registry) => {
     path: "/api/payment-providers/{id}/test",
     tags,
     summary: "Probar conexión del proveedor",
-    description: "Cotiza un ticket de prueba sin crear una orden ni cobrar. Un fallo del proveedor se devuelve con HTTP 200 y ok: false.",
+    description: "Consulta el estado del estacionamiento si el proveedor lo permite y, si se manda qr, cotiza un ticket de prueba; no crea una orden ni cobra. Un fallo del proveedor se devuelve con HTTP 200 y ok: false.",
     access: writeAccess,
     request: { params, ...jsonBody(ProviderConnectionInputSchema) },
     errors: [404],

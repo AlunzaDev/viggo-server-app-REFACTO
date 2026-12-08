@@ -61,13 +61,18 @@ afterEach(async () => {
 
 describe("SeguriPass simulator", () => {
   it("issues facility-scoped tokens and rejects invalid credentials, facilities and expired tokens", async () => {
-    expect((await token({ clientSecret: "wrong" })).status).toBe(401);
-    expect((await token({ facilityId: "facility-other" })).status).toBe(403);
+    expect(await token({ grantType: "password" })).toMatchObject({ status: 400, body: { error: { code: "UNSUPPORTED_GRANT_TYPE" } } });
+    expect(await token({ clientSecret: "wrong" })).toMatchObject({ status: 401, body: { error: { code: "INVALID_CLIENT" } } });
+    expect(await token({ clientLocationId: "location-other" })).toMatchObject({ status: 403, body: { error: { code: "LOCATION_NOT_ALLOWED" } } });
+    expect(await token({ facilityId: "facility-other" })).toMatchObject({ status: 403, body: { error: { code: "FACILITY_NOT_ALLOWED" } } });
     const valid = await token();
-    expect(valid.body).toMatchObject({ tokenType: "Bearer", expiresIn: 1800 });
+    expect(valid.body).toMatchObject({ tokenType: "Bearer", expiresIn: 1800,
+      scope: "facility:read quotes:create quotes:read payments:create",
+      context: { actorType: "service", clientId: SEGURIPASS_TEST.clientId, facilityId: SEGURIPASS_TEST.facilityId } });
+    expect(valid.body.expiresAt).toMatch(/\.\d{7}-06:00$/);
 
     expect((await post("/v1/facilities/facility-other/parking-quotes", { barCode: SEGURIPASS_TEST.tickets.open },
-      { Authorization: valid.authorization })).body.error.code).toBe("INVALID_TOKEN");
+      { Authorization: valid.authorization }))).toMatchObject({ status: 403, body: { error: { code: "FACILITY_NOT_ALLOWED" } } });
     clock += 1800_000;
     expect((await quote(valid.authorization)).body.error.code).toBe("INVALID_TOKEN");
   });
@@ -179,8 +184,9 @@ describe("SeguriPass simulator", () => {
   it("returns facility status with the simulator clock", async () => {
     const authorization = (await token()).authorization;
     const status = await json(`/v1/facilities/${SEGURIPASS_TEST.facilityId}/status`, { headers: { Authorization: authorization } });
-    expect(status.body).toMatchObject({ facilityId: SEGURIPASS_TEST.facilityId, timeZone: "America/Mexico_City",
-      currency: { code: "MXN", exponent: 2 } });
+    expect(status.body).toMatchObject({ apiVersion: "v1", status: "online", locale: "es-419",
+      facility: { id: SEGURIPASS_TEST.facilityId, timezone: "America/Mexico_City", currency: "MXN" } });
+    expect(status.body.serverTime).toMatch(/\.\d{7}-06:00$/);
     expect(Date.parse(status.body.serverTime)).toBe(clock);
   });
 });

@@ -5,7 +5,7 @@ import {
   type PaymentProviderInput,
 } from "../../../domain/entities/parking/payment-provider.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
-import type { ExternalQuote } from "../../../domain/entities/external-payment/external-payment.entity";
+import type { ExternalQuote, ProviderFacilityStatus } from "../../../domain/entities/external-payment/external-payment.entity";
 import type { ExternalProviderDirectory } from "../../../domain/ports/external-payment/external-provider-directory";
 import { invalidQuoteReason } from "../../../domain/policies/external-payment/external-payment-policy";
 import { PaymentProviderRepository } from "../../../domain/repositories/parking/payment-provider.repository";
@@ -19,8 +19,17 @@ const canonical = (value: unknown): string => JSON.stringify(value, (_key, item:
     ? Object.fromEntries(Object.entries(item as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
     : item);
 
+/** Larger differences between the provider's clock and Viggo's can make it reject payment times. */
+const MAX_CLOCK_SKEW_MS = 60_000;
+
 export type ProviderConnectionTest =
-  | { ok: true; quote: Omit<ExternalQuote, "expiresAt"> & { expiresAt: string }; warnings: string[]; durationMs: number }
+  | {
+    ok: true;
+    quote?: Omit<ExternalQuote, "expiresAt"> & { expiresAt: string };
+    facility?: Omit<ProviderFacilityStatus, "serverTime"> & { serverTime: string };
+    warnings: string[];
+    durationMs: number;
+  }
   | { ok: false; error: string; code?: string; durationMs: number };
 
 export class PaymentProviderService {
@@ -69,28 +78,52 @@ export class PaymentProviderService {
   async testConnection(id: string, body: Record<string, unknown>): Promise<ProviderConnectionTest> {
     const qr = typeof body.qr === "string" ? body.qr.trim() : "";
     const parkingId = typeof body.parkingId === "string" ? body.parkingId.trim() : "";
-    if (!qr || qr.length > 4096) throw CustomError.badRequest("Indica el QR de un ticket de prueba");
+    if (qr.length > 4096) throw CustomError.badRequest("Indica el QR de un ticket de prueba");
     if (!parkingId || parkingId.length > 256) throw CustomError.badRequest("Indica el ID del estacionamiento en el proveedor");
     if (!this.directory) throw new CustomError(503, "Prueba de conexion no disponible", "PROVIDER_TEST_UNAVAILABLE");
     if (!(await this.repository.findById(id))) throw CustomError.notFound("Proveedor no encontrado");
 
     const started = this.now();
+    let result: ProviderConnectionTest | undefined;
     try {
       const provider = await this.directory.forProvider(id, { includeInactive: true, parkingId });
-      const quote = await provider.resolveOrder(qr, parkingId);
-      const durationMs = this.now() - started;
-      const invalid = invalidQuoteReason(quote);
-      if (invalid) return { ok: false, error: `Viggo no podria cobrar este ticket: ${invalid}`, code: "INVALID_EXTERNAL_QUOTE", durationMs };
-
-      const warnings: string[] = [];
-      if (quote.status !== "payable") warnings.push(`El ticket esta ${quote.status === "paid" ? "pagado" : "expirado"}: la conexion funciona, pero no se podria cobrar.`);
-      else if (quote.expiresAt <= this.now()) warnings.push("La vigencia ya paso: revisa el formato de la vigencia.");
-      await this.repository.setVerifiedAt(id, new Date(this.now()));
-      return { ok: true, quote: { ...quote, expiresAt: new Date(quote.expiresAt).toISOString() }, warnings, durationMs };
+      // Providers without a status query can only be tested by quoting a real ticket.
+      const facility = await provider.facilityStatus?.(parkingId) ?? null;
+      if (facility || qr) {
+        const warnings = facility ? this.facilityWarnings(facility) : [];
+        const quote = qr ? await provider.resolveOrder(qr, parkingId) : undefined;
+        const durationMs = this.now() - started;
+        const invalid = quote && invalidQuoteReason(quote);
+        if (invalid) return { ok: false, error: `Viggo no podria cobrar este ticket: ${invalid}`, code: "INVALID_EXTERNAL_QUOTE", durationMs };
+        if (quote && quote.status !== "payable") warnings.push(`El ticket esta ${quote.status === "paid" ? "pagado" : "expirado"}: la conexion funciona, pero no se podria cobrar.`);
+        else if (quote && quote.expiresAt <= this.now()) warnings.push("La vigencia ya paso: revisa el formato de la vigencia.");
+        await this.repository.setVerifiedAt(id, new Date(this.now()));
+        result = {
+          ok: true,
+          ...(quote ? { quote: { ...quote, expiresAt: new Date(quote.expiresAt).toISOString() } } : {}),
+          ...(facility ? { facility: { ...facility, serverTime: new Date(facility.serverTime).toISOString() } } : {}),
+          warnings,
+          durationMs,
+        };
+      }
     } catch (error) {
       if (!(error instanceof CustomError)) throw error;
       return { ok: false, error: error.message, code: error.code, durationMs: this.now() - started };
     }
+    if (!result) throw CustomError.badRequest("Indica el QR de un ticket de prueba");
+    return result;
+  }
+
+  private facilityWarnings(facility: ProviderFacilityStatus) {
+    const warnings: string[] = [];
+    if (facility.status !== "online") {
+      warnings.push(`El proveedor reporta el estacionamiento ${facility.status === "degraded" ? "con fallas" : "en mantenimiento"}: los cobros pueden fallar.`);
+    }
+    if (facility.currency !== "MXN") warnings.push(`El estacionamiento cobra en ${facility.currency}, no en MXN.`);
+    if (Math.abs(facility.serverTime - this.now()) > MAX_CLOCK_SKEW_MS) {
+      warnings.push("El reloj del proveedor y el de Viggo difieren en mas de 60 segundos: los pagos pueden rechazarse por la hora del cobro.");
+    }
+    return warnings;
   }
 
   async delete(id: string) {

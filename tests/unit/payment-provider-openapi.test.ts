@@ -86,6 +86,15 @@ describe("OpenAPI de proveedores de pago", () => {
     expect(ProviderConnectionResponseSchema.safeParse({ ...failure, quote }).success).toBe(false);
     expect(ProviderConnectionResponseSchema.safeParse({ ok: true, quote, durationMs: 20 }).success).toBe(false);
     expect(ProviderConnectionInputSchema.safeParse({ qr: " ", parkingId: "p" }).success).toBe(false);
+    expect(ProviderConnectionInputSchema.safeParse({ parkingId: "p" }).success).toBe(true);
+  });
+  it("acepta la prueba por estado del estacionamiento, con o sin cotización", () => {
+    const facility = { name: "Centro", timezone: "America/Mexico_City", currency: "MXN", status: "online", serverTime: "2026-10-26T18:30:00.000Z" };
+    const onlyFacility = { ok: true, facility, warnings: [], durationMs: 20 };
+    expect(ProviderConnectionResponseSchema.parse(onlyFacility)).toEqual(onlyFacility);
+    expect(ProviderConnectionResponseSchema.parse({ ...onlyFacility, quote })).toEqual({ ...onlyFacility, quote });
+    expect(ProviderConnectionResponseSchema.safeParse({ ...onlyFacility, facility: { ...facility, status: "offline" } }).success).toBe(false);
+    expect(ProviderConnectionResponseSchema.safeParse({ ...onlyFacility, facility: { ...facility, id: "x" } }).success).toBe(false);
   });
   it("documenta el límite de pruebas y los errores propios", () => {
     const paths = buildOpenApiDocument([paymentProviderDocs]).paths ?? {};

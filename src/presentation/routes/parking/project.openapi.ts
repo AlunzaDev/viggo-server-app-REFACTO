@@ -85,10 +85,10 @@ export const projectDocs: ApiDocs = (registry) => {
     path: "/api/proyectos/{id}/installation-link-token",
     tags,
     summary: "Consultar token de vinculación",
-    description: "Devuelve 400 si solo se conserva el hash del token anterior.",
+    description: "Devuelve 409 con código INSTALLATION_TOKEN_NOT_VISIBLE si solo se conserva el hash del token anterior; se puede regenerar con POST.",
     access: writeAccess,
     request: { params },
-    errors: [404],
+    errors: [404, 409],
     responses: { 200: json(ProjectLinkTokenResponseSchema, "Token de vinculación") },
   }));
   registry.registerPath(defineRoute({

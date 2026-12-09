@@ -70,7 +70,11 @@ export class ProjectService {
     const result = await this.projectRepository.getInstallationLinkToken(id);
     if (!result) throw CustomError.notFound("Proyecto no encontrado");
     if (!result.installationLinkToken) {
-      throw CustomError.badRequest("Este proyecto no tiene un token visible guardado. Solo se conserva el hash del token anterior.");
+      throw CustomError.conflict(
+        "Este proyecto no tiene un token visible guardado. Solo se conserva el hash del token anterior.",
+        undefined,
+        "INSTALLATION_TOKEN_NOT_VISIBLE",
+      );
     }
     return result;
   }

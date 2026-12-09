@@ -95,7 +95,7 @@ describe("/api/proyectos", () => {
     expect(await call("GET", `/${projects.own}/tarifa`)).toMatchObject({ status: 200, body: { tarifa: null, historial: [] } });
     expect((await call("GET", `/${projects.other}/tarifa`)).status).toBe(403);
     // Only the hash of the old token is kept: it cannot be shown again, only regenerated.
-    expect((await call("GET", `/${projects.own}/installation-link-token`)).status).toBe(400);
+    expect(await call("GET", `/${projects.own}/installation-link-token`)).toMatchObject({ status: 409, body: { code: "INSTALLATION_TOKEN_NOT_VISIBLE" } });
     const regenerated = await call("POST", `/${projects.own}/installation-link-token`);
     expect(regenerated.status).toBe(200);
     expect((await call("GET", `/${projects.own}/installation-link-token`)).status).toBe(200);

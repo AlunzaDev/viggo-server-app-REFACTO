@@ -1,19 +1,15 @@
-node_modules
-dist
-logs
-public/uploads
-.git
-.gitignore
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-.env
-.env.local
-.env.*.local
-src/generated
-mongo
+# Lista de permitidos: solo entra lo que copia el Dockerfile, así nunca se cuelan .env,
+# respaldos, subidas ni archivos sueltos. Al copiar algo nuevo en el Dockerfile, agregarlo aquí.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!tsconfig.json
+!prisma.config.ts
+!prisma/
+!src/
+!public/
 
-# Local registry credentials; only passed as a BuildKit secret.
-.npmrc.auth*
+# Se generan dentro de la imagen o son datos locales.
+src/generated
+public/uploads

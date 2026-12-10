@@ -12,6 +12,7 @@ import { envs } from "../config/plugins/envs.plugin";
 import { PostgresDatabase } from "../data/postgres";
 import { apiNotFoundMiddleware, errorHandlerMiddleware } from "./middlewares/error-handler.middleware";
 import { requestLoggingMiddleware } from "./middlewares/request-logging.middleware";
+import { apiRateLimit, securityHeaders } from "./middlewares/security.middleware";
 import { buildFinancialReconciliationService } from "./dependencies";
 import { buildJobLockRepository, buildMobileOperationRepository } from "./dependencies/repositories.dependencies";
 import { INSTANCE_ID } from "../application/services/system/instance-id";
@@ -93,7 +94,13 @@ export class Server {
 
     this.app.disable("x-powered-by");
     this.app.set("trust proxy", envs.TRUST_PROXY);
+    this.app.use(securityHeaders);
     this.app.use(cors(corsOptions));
+    this.app.use(apiRateLimit({
+      windowMs: 60_000,
+      maxRequests: envs.RATE_LIMIT_PER_MINUTE,
+      exempt: ["/api/health", "/api/stripe/webhook"],
+    }));
     this.app.use("/api/stripe/webhook", express.raw({ type: "application/json" }));
     this.app.use(express.json({ limit: "2mb" }));
     this.app.use(express.urlencoded({ extended: true }));

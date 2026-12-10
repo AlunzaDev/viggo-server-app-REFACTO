@@ -12,6 +12,7 @@ import { InstallationsController } from "../../src/presentation/routes/installat
 import { LocalProjectsController } from "../../src/presentation/routes/local-projects/local-projects.controller";
 import { MobileOperationController } from "../../src/presentation/routes/mobile/mobile-operation.controller";
 import { SyncController } from "../../src/presentation/routes/sync/sync.controller";
+import { logger } from "../../src/config/plugins/logger.plugin";
 
 vi.mock("../../src/presentation/dependencies/repositories.dependencies", () => ({
   buildAuthRepository: () => ({}),
@@ -48,7 +49,7 @@ const assertSuccess = (reply: ReturnType<typeof response>, status: number, body:
   expect(reply.body()).toEqual(body);
 };
 
-beforeEach(() => { vi.spyOn(console, "error").mockImplementation(() => {}); });
+beforeEach(() => { vi.spyOn(logger, "error").mockImplementation(() => {}); });
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("Errores HTTP de pensiones e instalaciones", () => {

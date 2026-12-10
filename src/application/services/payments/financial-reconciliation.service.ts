@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { envs } from "../../../config";
+import { envs, logger } from "../../../config";
 import type { PaymentRecord } from "../../../domain/datasources/payments/payment.datasource";
 import type { MobileOperationRepository } from "../../../domain/repositories/mobile/mobile-operation.repository";
 import type { PaymentRepository } from "../../../domain/repositories/payments/payment.repository";
@@ -35,14 +35,14 @@ export class FinancialReconciliationService {
   start(): void {
     if (!envs.FINANCIAL_RECONCILIATION_WORKER_ENABLED) {
       FinancialReconciliationService.enabled = false;
-      console.log("[FINANCIAL] Reconciliation worker disabled");
+      logger.info("[FINANCIAL] Reconciliation worker disabled");
       return;
     }
     FinancialReconciliationService.enabled = true;
     const intervalMs = envs.FINANCIAL_RECONCILIATION_INTERVAL_MINUTES * 60_000;
     this.timer = setInterval(() => {
       this.runOnce().catch((error) => {
-        console.error("[FINANCIAL] Reconciliation worker failed", error);
+        logger.error("[FINANCIAL] Reconciliation worker failed", error);
         const message = error instanceof Error ? error.message : "Error de conciliacion financiera";
         FinancialReconciliationService.lastRunError = message;
         void OperationalIncidentService.open({
@@ -55,7 +55,7 @@ export class FinancialReconciliationService {
       });
     }, intervalMs);
     this.timer.unref?.();
-    console.log(
+    logger.info(
       `[FINANCIAL] Reconciliation worker enabled every ${envs.FINANCIAL_RECONCILIATION_INTERVAL_MINUTES} minutes`,
     );
   }

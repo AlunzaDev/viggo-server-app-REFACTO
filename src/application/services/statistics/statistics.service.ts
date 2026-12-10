@@ -9,6 +9,7 @@ import {
   type StatisticsProject,
   type StatisticsQuery,
 } from "../../../domain/statistics/statistics";
+import { logger } from "../../../config";
 
 export interface StatisticsResponse {
   metricas: MetricResult[];
@@ -51,7 +52,7 @@ export class StatisticsService {
         metricas.push(result);
       } catch (error) {
         // The detail stays in the log: a response never carries SQL or internal messages.
-        console.error(`[statistics] ${id} failed`, error);
+        logger.error(`[statistics] ${id} failed`, error);
         metricas.push({ ...base, estado: "error", valor: null, error: "No se pudo calcular esta métrica" });
       }
     }

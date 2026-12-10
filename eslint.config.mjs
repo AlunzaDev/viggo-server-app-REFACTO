@@ -65,13 +65,14 @@ export default defineConfig(
           regex: "(?:^|/)config(?:/index)?$",
           allowImportNames: [
             "envs",
+            "logger",
             "emailValidationHTML",
             "emailValidationSuccessHtml",
             "resetPasswordEmailHtml",
             "resetPasswordExpiredHtml",
             "resetPasswordPageHtml",
           ],
-          message: "application solo importa de config las variables de entorno (envs) y las plantillas de correo (docs/arquitectura.md).",
+          message: "application solo importa de config las variables de entorno (envs), el logger y las plantillas de correo (docs/arquitectura.md).",
         },
         ...["bcrypt", "jwt", "stripe", "project-image", "user-image"].map((plugin) => ({
           group: [`**/config/plugins/${plugin}.plugin`, `**/config/plugins/${plugin}.plugin.*`],
@@ -84,5 +85,10 @@ export default defineConfig(
     files: ["src/config/**/*.ts", "src/data/**/*.ts"],
     ignores: ["**/*.test.ts"],
     rules: layerRule("config y data no dependen de presentation (docs/arquitectura.md).", ["presentation"]),
+  },
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["src/config/plugins/logger.plugin.ts"],
+    rules: { "no-console": "error" },
   },
 );

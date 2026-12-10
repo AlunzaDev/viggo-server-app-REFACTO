@@ -4,6 +4,7 @@ import { buildApiErrorBody, GENERIC_ERROR_CODES } from "@alunzadev/viggo-contrac
 import { CustomError } from "../../domain/errors/custom.error";
 import { PAYLOAD_TOO_LARGE } from "../../domain/errors/http-error-codes";
 import { translatePrismaError } from "../../infrastructure/datasources/postgres/prisma-errors";
+import { logger } from "../../config/plugins/logger.plugin";
 
 const INTERNAL_ERROR_MESSAGE = "Ocurrió un error inesperado";
 
@@ -42,7 +43,7 @@ const toApiError = (error: unknown): CustomError => {
 };
 
 const logServerError = (res: Response, statusCode: number, cause?: unknown) => {
-    console.error("Error de la API", {
+    logger.error("Error de la API", {
         method: res.req?.method,
         path: res.req?.originalUrl?.split("?")[0],
         status: statusCode,

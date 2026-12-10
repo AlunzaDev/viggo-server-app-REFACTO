@@ -1,4 +1,5 @@
 import type { HourlyTotalsStore } from "../../../domain/statistics/hourly-totals";
+import { logger } from "../../../config";
 
 /** Hours recomputed per transaction. */
 const BATCH = 200;
@@ -19,7 +20,7 @@ export class HourlyTotalsScheduler {
   start() {
     const tick = () => {
       if (this.active) return;
-      this.active = this.run().catch((error) => console.error("[ADMIN statistics]", error))
+      this.active = this.run().catch((error) => logger.error("[ADMIN statistics]", error))
         .finally(() => { this.active = undefined; });
     };
     tick();

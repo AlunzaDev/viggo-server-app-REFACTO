@@ -16,6 +16,7 @@ import { apiRateLimit, securityHeaders } from "./middlewares/security.middleware
 import { buildFinancialReconciliationService } from "./dependencies";
 import { buildJobLockRepository, buildMobileOperationRepository } from "./dependencies/repositories.dependencies";
 import { INSTANCE_ID } from "../application/services/system/instance-id";
+import { logger } from "../config/plugins/logger.plugin";
 
 interface ServerOptions {
   host?: string;
@@ -116,7 +117,7 @@ export class Server {
     this.app.use(errorHandlerMiddleware);
 
     this.httpServer = this.app.listen(this.port, this.host, () => {
-      console.log(`[ADMINISTRATIVO] Server running on ${this.host}:${this.port}`);
+      logger.info(`[ADMINISTRATIVO] Server running on ${this.host}:${this.port}`);
     });
 
     buildFinancialReconciliationService().start();
@@ -134,10 +135,10 @@ export class Server {
   private async shutdown(signal: string): Promise<void> {
     if (this.shuttingDown) return;
     this.shuttingDown = true;
-    console.log(`[ADMINISTRATIVO] ${signal} received, shutting down`);
+    logger.info(`[ADMINISTRATIVO] ${signal} received, shutting down`);
 
     const forceExit = setTimeout(() => {
-      console.error("[ADMINISTRATIVO] Shutdown timed out, forcing exit");
+      logger.error("[ADMINISTRATIVO] Shutdown timed out, forcing exit");
       process.exit(1);
     }, 10_000);
     forceExit.unref();
@@ -156,7 +157,7 @@ export class Server {
       await PostgresDatabase.disconnect();
       process.exit(0);
     } catch (error) {
-      console.error("[ADMINISTRATIVO] Error during shutdown", error);
+      logger.error("[ADMINISTRATIVO] Error during shutdown", error);
       process.exit(1);
     }
   }

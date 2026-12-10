@@ -4,6 +4,7 @@ import path from "node:path";
 import { envs } from "../../config";
 import { redirectedEmail } from "../../config/plugins/mailer-redirect";
 import type { EmailSender, SendEmailOptions } from "../../domain/ports/email/email-sender";
+import { logger } from "../../config/plugins/logger.plugin";
 
 export class EmailService implements EmailSender {
   private readonly logoPath = path.resolve(
@@ -34,7 +35,7 @@ export class EmailService implements EmailSender {
     const { to, subject } = redirectedEmail(options.to, options.subject, envs.MAILER_REDIRECT_TO);
 
     if (!this.transporter) {
-      console.warn(
+      logger.warn(
         "Email not sent: SMTP configuration is incomplete. Set MAILER_HOST, MAILER_EMAIL and MAILER_SECRET_KEY to enable email delivery.",
       );
       return false;
@@ -61,7 +62,7 @@ export class EmailService implements EmailSender {
 
       return true;
     } catch (error) {
-      console.error("Error sending email:", error);
+      logger.error("Error sending email:", error);
       return false;
     }
   }

@@ -5,6 +5,7 @@ import { CustomError } from "../../domain/errors/custom.error";
 import type { ExternalPaymentProvider } from "../../domain/ports/external-payment/external-payment-provider";
 import type { ProviderAuth } from "../../domain/ports/external-payment/provider-auth";
 import { providerAccessError, providerHttpError } from "../../domain/policies/external-payment/external-payment-policy";
+import { logger } from "../../config/plugins/logger.plugin";
 
 type Confirmation = Parameters<ExternalPaymentProvider["confirmPayment"]>[0];
 const NOT_FOUND = Symbol("not found");
@@ -108,7 +109,7 @@ export class HttpProviderClient implements ExternalPaymentProvider {
     catch (error) {
       if (error instanceof CustomError) throw error;
       if (error instanceof ZodError) {
-        console.warn("[EXTERNAL PAYMENT] Invalid provider response", {
+        logger.warn("[EXTERNAL PAYMENT] Invalid provider response", {
           provider: this.code,
           operation,
           fields: error.issues.map((issue) => issue.path.join(".")).filter(Boolean),

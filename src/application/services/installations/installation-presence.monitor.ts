@@ -5,6 +5,7 @@ import type { OperationalIncidentRepository } from "../../../domain/repositories
 import type { InstallationsRepository } from "../../../domain/repositories/installations/installations.repository";
 import type { JobLockRepository } from "../../../domain/repositories/system/job-lock.repository";
 import { planInstallationIncidents } from "../../../domain/policies/installations/installation-presence-policy";
+import { logger } from "../../../config";
 
 /** Who hears about an installation going offline or coming back (push notices, REFACTO#65). */
 export type InstallationChangeNotifier = { installationChanged(change: { proyectoId: string; online: boolean; at: number }): Promise<number> };
@@ -34,7 +35,7 @@ export class InstallationPresenceMonitor {
   start() {
     const tick = () => {
       if (this.active) return;
-      this.active = this.runOnce().catch((error) => console.error("[ADMIN installation presence]", error))
+      this.active = this.runOnce().catch((error) => logger.error("[ADMIN installation presence]", error))
         .finally(() => { this.active = undefined; });
     };
     tick();
@@ -88,6 +89,6 @@ export class InstallationPresenceMonitor {
 
   /** Best effort, in the background: a failed notice never stops the monitor. */
   private notify(change: { proyectoId: string; online: boolean; at: number }) {
-    void this.notifier?.installationChanged(change).catch((error) => console.error("[ADMIN push notices]", error));
+    void this.notifier?.installationChanged(change).catch((error) => logger.error("[ADMIN push notices]", error));
   }
 }

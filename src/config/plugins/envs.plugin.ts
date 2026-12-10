@@ -132,6 +132,7 @@ export const envs = {
   TRUST_PROXY: parseTrustProxy(env.get("TRUST_PROXY").asString()),
   // General /api limit per client address and minute.
   RATE_LIMIT_PER_MINUTE: parseBoundedInteger(env.get("RATE_LIMIT_PER_MINUTE").asString(), 600, 10, 100000),
+  LOG_LEVEL: env.get("LOG_LEVEL").default("info").asEnum(["debug", "info", "warn", "error"] as const),
   // Login brute-force protection (failed attempts only).
   AUTH_LOGIN_WINDOW_MS: parseBoundedInteger(env.get("AUTH_LOGIN_WINDOW_MS").asString(), 15 * 60 * 1000, 60 * 1000, 24 * 60 * 60 * 1000),
   AUTH_LOGIN_MAX_FAILURES: parseBoundedInteger(env.get("AUTH_LOGIN_MAX_FAILURES").asString(), 5, 1, 1000),

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "../../src/generated/prisma/client";
 import { CustomError } from "../../src/domain/errors/custom.error";
 import { ErrorService } from "../../src/presentation/helpers/error.service";
+import { logger } from "../../src/config/plugins/logger.plugin";
 
 const response = () => {
     const json = vi.fn();
@@ -34,7 +35,7 @@ describe("ErrorService", () => {
     });
 
     it("oculta detalles inesperados al cliente y registra la ruta sin query con el error original", () => {
-        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+        const log = vi.spyOn(logger, "error").mockImplementation(() => {});
         const { res, status, json } = response();
         const original = new Error("secret interno");
         ErrorService.handleApiError(original, res);
@@ -48,14 +49,14 @@ describe("ErrorService", () => {
     });
 
     it("sanitiza también un 500 enviado directamente", () => {
-        vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(logger, "error").mockImplementation(() => {});
         const { res, json } = response();
         ErrorService.send(res, 500, "Interno", "INTERNAL_ERROR", { reason: "secret" });
         expect(json).toHaveBeenCalledWith(expect.objectContaining({ message: "Ocurrió un error inesperado", details: null }));
     });
 
     it("conserva mensaje y detalles de un 503 de negocio", () => {
-        vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(logger, "error").mockImplementation(() => {});
         const { res, status, json } = response();
         ErrorService.handleApiError(CustomError.serviceUnavailable("Sin conexión", { retry: true }, "PARKING_OFFLINE"), res);
         expect(status).toHaveBeenCalledWith(503);

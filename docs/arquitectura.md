@@ -71,6 +71,10 @@ Rutas que los descartan en lugar de rechazarlos (`unknownBody: "ignore"`):
 | `POST/PATCH /api/payment-providers` | Formulario multipart con el logo. |
 | `POST /api/sync/installation-requests`, `/heartbeat-snapshot`, `/events` | Las instalaciones de OPERATIVO pueden ir una versión adelante y mandar campos nuevos; la nube no debe rechazarlos. |
 
+## Registros (logger)
+
+Todo registro pasa por `logger` (`src/config/plugins/logger.plugin.ts`): `logger.debug`, `info`, `warn` y `error`, con fecha y nivel. `LOG_LEVEL` (por defecto `info`) decide desde qué nivel se escribe, y las llaves sensibles de los objetos (`password`, `token`, `secret`, `authorization`, `cookie` y similares) salen como `[oculto]`. ESLint prohíbe `console` en `src` fuera del logger. application puede importar `logger` de config, igual que `envs`.
+
 ## Sesiones
 
 El token es un JWT que el cliente manda como `Authorization: Bearer` (o `x-token`). No se usa cookie httpOnly porque los mismos tokens los usan la app Flutter y la expendedora, que no manejan cookies; las webs lo guardan en el navegador.

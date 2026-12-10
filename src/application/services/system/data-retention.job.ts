@@ -3,6 +3,7 @@ import type { RetentionTarget } from "../../../domain/datasources/system/data-re
 import type { RetentionRule } from "../../../domain/policies/system/data-retention-policy";
 import type { DataRetentionRepository } from "../../../domain/repositories/system/data-retention.repository";
 import type { JobLockRepository } from "../../../domain/repositories/system/job-lock.repository";
+import { logger } from "../../../config";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LOCK_NAME = "data-retention";
@@ -49,7 +50,7 @@ export class DataRetentionJob {
   start() {
     const tick = () => {
       if (this.active) return;
-      this.active = this.runOnce().catch((error) => console.error("[ADMIN data retention]", error))
+      this.active = this.runOnce().catch((error) => logger.error("[ADMIN data retention]", error))
         .finally(() => { this.active = undefined; });
     };
     this.startTimer = setTimeout(tick, this.options.startDelayMs);
@@ -95,7 +96,7 @@ export class DataRetentionJob {
       run.finishedAt = Date.now();
       DataRetentionJob.last = run;
       const total = Object.values(run.deleted).reduce((sum, value) => sum + (value ?? 0), 0);
-      if (total || run.error || !run.complete) console.info("[ADMIN data retention]", JSON.stringify(run));
+      if (total || run.error || !run.complete) logger.info("[ADMIN data retention]", JSON.stringify(run));
       await this.locks.release(LOCK_NAME, INSTANCE_ID).catch(() => undefined);
     }
     return run;

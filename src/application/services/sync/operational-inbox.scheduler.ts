@@ -1,3 +1,4 @@
+import { logger } from "../../../config";
 export type PendingInboxProcessor = {
   processPending(): Promise<void>;
 };
@@ -9,7 +10,7 @@ export class OperationalInboxScheduler {
   start() {
     const tick = () => {
       if (this.active) return;
-      this.active = this.processor.processPending().catch(error => console.error("[ADMIN inbox]", error))
+      this.active = this.processor.processPending().catch(error => logger.error("[ADMIN inbox]", error))
         .finally(() => { this.active = undefined; });
     };
     tick();

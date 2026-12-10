@@ -1,5 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../generated/prisma/client";
+import { logger } from "../../config/plugins/logger.plugin";
 
 export interface PostgresConnectionOptions {
   databaseUrl: string;
@@ -58,7 +59,7 @@ export class PostgresDatabase {
 
     this.prisma = prisma;
     this.databaseUrl = options.databaseUrl;
-    console.log("Postgres connected");
+    logger.info("Postgres connected");
     return prisma;
   }
 
@@ -81,7 +82,7 @@ export class PostgresDatabase {
       return { status: "ok", latencyMs: Date.now() - startedAt, ...target };
     } catch (error) {
       // Keep the public health payload short; the full error goes to the logs.
-      console.error("[POSTGRES] Health check failed", error);
+      logger.error("[POSTGRES] Health check failed", error);
       return { status: "down", latencyMs: null, ...target, error: "query failed" };
     }
   }

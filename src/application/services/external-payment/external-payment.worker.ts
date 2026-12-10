@@ -1,4 +1,5 @@
 import type { ExternalPaymentService } from "./external-payment.service";
+import { logger } from "../../../config";
 
 export class ExternalPaymentWorker {
   private timer?: NodeJS.Timeout;
@@ -9,7 +10,7 @@ export class ExternalPaymentWorker {
     this.timer = setInterval(() => {
       if (this.running) return;
       this.running = this.service.runOnce().catch(error => {
-        console.error("[EXTERNAL PAYMENTS] Reconciliation failed", error instanceof Error ? error.name : "UnknownError");
+        logger.error("[EXTERNAL PAYMENTS] Reconciliation failed", error instanceof Error ? error.name : "UnknownError");
       }).finally(() => { this.running = undefined; });
     }, 15_000);
     this.timer.unref();

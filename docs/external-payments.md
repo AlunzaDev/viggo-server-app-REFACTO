@@ -81,7 +81,7 @@ Si Stripe falla, la orden queda como estaba y se puede volver a intentar.
 | Campo | Valores |
 | --- | --- |
 | `quote.method` / `confirm.method` | `GET`, `POST` / `POST`, `PUT`, `PATCH` (el cuerpo no aplica a GET). |
-| Variables de cotizar | `{qr}`, `{parkingId}` (el ID del estacionamiento en el proveedor). |
+| Variables de cotizar | `{qr}`, `{parkingId}` (el ID del proyecto en el proveedor). |
 | Variables de confirmar | `{reference}`, `{paymentReference}` (PaymentIntent), `{amount}` (en la unidad de `amountUnit`), `{amountMinor}`, `{currency}`, `{idempotencyKey}`. |
 | Rutas de datos | Puntos y posiciones: `data.items.0.monto`. Obligatorias: `reference`, `ticket`, `amount`; `parkingId` y `parkingName` usan el ID enviado si se omiten. |
 | `amountUnit` | `pesos` (número o texto, máximo 2 decimales) o `centavos` (entero). |

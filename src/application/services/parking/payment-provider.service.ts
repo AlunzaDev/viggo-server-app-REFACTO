@@ -79,7 +79,7 @@ export class PaymentProviderService {
     const qr = typeof body.qr === "string" ? body.qr.trim() : "";
     const parkingId = typeof body.parkingId === "string" ? body.parkingId.trim() : "";
     if (qr.length > 4096) throw CustomError.badRequest("Indica el QR de un ticket de prueba");
-    if (!parkingId || parkingId.length > 256) throw CustomError.badRequest("Indica el ID del estacionamiento en el proveedor");
+    if (!parkingId || parkingId.length > 256) throw CustomError.badRequest("Indica el ID del proyecto en el proveedor");
     if (!this.directory) throw new CustomError(503, "Prueba de conexion no disponible", "PROVIDER_TEST_UNAVAILABLE");
     if (!(await this.repository.findById(id))) throw CustomError.notFound("Proveedor no encontrado");
 
@@ -117,9 +117,9 @@ export class PaymentProviderService {
   private facilityWarnings(facility: ProviderFacilityStatus) {
     const warnings: string[] = [];
     if (facility.status !== "online") {
-      warnings.push(`El proveedor reporta el estacionamiento ${facility.status === "degraded" ? "con fallas" : "en mantenimiento"}: los cobros pueden fallar.`);
+      warnings.push(`El proveedor reporta el proyecto ${facility.status === "degraded" ? "con fallas" : "en mantenimiento"}: los cobros pueden fallar.`);
     }
-    if (facility.currency !== "MXN") warnings.push(`El estacionamiento cobra en ${facility.currency}, no en MXN.`);
+    if (facility.currency !== "MXN") warnings.push(`El proyecto cobra en ${facility.currency}, no en MXN.`);
     if (Math.abs(facility.serverTime - this.now()) > MAX_CLOCK_SKEW_MS) {
       warnings.push("El reloj del proveedor y el de Viggo difieren en mas de 60 segundos: los pagos pueden rechazarse por la hora del cobro.");
     }

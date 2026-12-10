@@ -23,9 +23,9 @@ beforeAll(async () => {
   const app = express();
   app.use(express.json());
   const upload = multer({ dest: directory });
-  app.post("/projects", upload.single("image"), normalizeProjectBody(), validate({ body: CreateProjectSchema }), (req, res) => { res.json(req.body); });
-  app.patch("/projects", upload.single("image"), normalizeProjectBody(true), validate({ body: UpdateProjectSchema }), (req, res) => { res.json(req.body); });
-  app.post("/providers", upload.single("logo"), normalizeProviderBody, validate({ body: CreatePaymentProviderSchema }), (req, res) => { res.json(req.body); });
+  app.post("/projects", upload.single("image"), normalizeProjectBody(), validate({ body: CreateProjectSchema, unknownBody: "ignore" }), (req, res) => { res.json(req.body); });
+  app.patch("/projects", upload.single("image"), normalizeProjectBody(true), validate({ body: UpdateProjectSchema, unknownBody: "ignore" }), (req, res) => { res.json(req.body); });
+  app.post("/providers", upload.single("logo"), normalizeProviderBody, validate({ body: CreatePaymentProviderSchema, unknownBody: "ignore" }), (req, res) => { res.json(req.body); });
   app.get("/modules", validate({ query: ModuleListQuerySchema }), (req, res) => { res.json(req.query); });
   server = await new Promise<Server>((resolve) => {
     const listening = app.listen(0, "127.0.0.1", () => resolve(listening));

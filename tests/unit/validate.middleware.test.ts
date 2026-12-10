@@ -29,8 +29,8 @@ beforeAll(async () => {
   const upload = multer({ dest: directory });
   app.post("/upload", upload.single("image"), validate({ body: z.object({ nombre: requiredText("Falta nombre") }) }), (_req, res) => { res.json({ ok: true }); });
   app.post("/upload-many", upload.fields([{ name: "image", maxCount: 2 }]), validate({ body: z.object({ nombre: requiredText("Falta nombre") }) }), (_req, res) => { res.json({ ok: true }); });
-  app.post("/users", upload.single("image"), normalizeUserBody(), validate({ body: CreateUserSchema }), (req, res) => { res.json(req.body); });
-  app.patch("/users", upload.single("image"), normalizeUserBody(true), validate({ body: UpdateUserSchema }), (req, res) => { res.json(req.body); });
+  app.post("/users", upload.single("image"), normalizeUserBody(), validate({ body: CreateUserSchema, unknownBody: "ignore" }), (req, res) => { res.json(req.body); });
+  app.patch("/users", upload.single("image"), normalizeUserBody(true), validate({ body: UpdateUserSchema, unknownBody: "ignore" }), (req, res) => { res.json(req.body); });
   server = await new Promise<Server>((resolve) => {
     const listening = app.listen(0, "127.0.0.1", () => resolve(listening));
   });
@@ -61,9 +61,14 @@ const clearDirectory = async () => {
 
 describe("validate", () => {
   it("reemplaza params, query y body con valores limpios", async () => {
-    const reply = await post(`/items/${id}?limit=5&extra=1`, { nombre: " Ana ", extra: 1 });
+    const reply = await post(`/items/${id}?limit=5&extra=1`, { nombre: " Ana " });
     expect(reply.status).toBe(200);
     expect(await reply.json()).toEqual({ params: { id }, query: { limit: 5 }, body: { nombre: "Ana" } });
+  });
+  it("rechaza campos del body que el esquema no declara", async () => {
+    const reply = await post(`/items/${id}`, { nombre: "Ana", extra: 1 });
+    expect(reply.status).toBe(400);
+    expect(await reply.json()).toMatchObject({ message: "Campos no permitidos: extra", code: "VALIDATION_ERROR" });
   });
   it("aplica default en query de Express 5", async () => {
     const reply = await post(`/items/${id}`, { nombre: "Ana" });

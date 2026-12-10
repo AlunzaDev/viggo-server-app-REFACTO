@@ -26,7 +26,7 @@ export class UserRoutes {
       AuthMiddleware.protectSuperUser,
       uploadUserImage,
       normalizeUserBody(),
-      validate({ body: CreateUserSchema }),
+      validate({ body: CreateUserSchema, unknownBody: "ignore" }),
       controller.createUser,
     );
     router.get("/", controller.getUsers);
@@ -37,7 +37,7 @@ export class UserRoutes {
       AuthMiddleware.protectSuperUser,
       uploadUserImage,
       normalizeUserBody(true),
-      validate({ body: UpdateUserSchema }),
+      validate({ body: UpdateUserSchema, unknownBody: "ignore" }),
       controller.updateUser,
     );
     router.delete("/:id", AuthMiddleware.requireRoles(AUTH_ROLES.SUPER), controller.deleteUser);

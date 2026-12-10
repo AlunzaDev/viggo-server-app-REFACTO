@@ -58,6 +58,19 @@ Ejemplo: inicio de sesión por correo.
 
 Los errores de negocio se expresan con `CustomError`. `ErrorService.handleApiError` los traduce al código HTTP y al formato común de `@alunzadev/viggo-contracts/api`: `{ ok: false, message, code, statusCode, details }`, más `error` (copia de `message`) mientras la app Flutter y la expendedora migran. Ningún controller ni middleware arma un error a mano; los errores que escapan de una ruta `/api` los atrapa `errorHandlerMiddleware`, y una ruta `/api` inexistente responde 404 `NOT_FOUND`. Los datos extra de un caso especial van en `details`. Un error inesperado responde 500 con un mensaje genérico, sin detalles, y el error original solo va al log. Si el servicio necesita distinguir respuestas exitosas (200 frente a 202), devuelve ese dato; el controlador no lo decide.
 
+## Campos desconocidos en el body
+
+`validate({ body })` responde 400 `VALIDATION_ERROR` con "Campos no permitidos: x" cuando el cuerpo trae un campo que el esquema no declara (los que llegan como `undefined` no cuentan). Un esquema `z.looseObject` los acepta a propósito.
+
+Rutas que los descartan en lugar de rechazarlos (`unknownBody: "ignore"`):
+
+| Ruta | Por qué |
+|---|---|
+| `POST/PATCH /api/usuarios` | Formulario multipart de la web: manda campos de control (`clearImage`, `estado`) que el normalizador o otra ruta resuelven. |
+| `POST/PATCH /api/proyectos` | Formulario multipart: manda `id` y `clearImage`. |
+| `POST/PATCH /api/payment-providers` | Formulario multipart con el logo. |
+| `POST /api/sync/installation-requests`, `/heartbeat-snapshot`, `/events` | Las instalaciones de OPERATIVO pueden ir una versión adelante y mandar campos nuevos; la nube no debe rechazarlos. |
+
 ## Sesiones
 
 El token es un JWT que el cliente manda como `Authorization: Bearer` (o `x-token`). No se usa cookie httpOnly porque los mismos tokens los usan la app Flutter y la expendedora, que no manejan cookies; las webs lo guardan en el navegador.

@@ -21,7 +21,7 @@ export class SyncRoutes {
     // A valid token still cannot flood the approval queue with requests.
     const linkRequests = rateLimitMiddleware({ windowMs: 60 * 60 * 1000, maxRequests: 30 });
     router.post("/installation-link/preview", linkTokenGuesses, requireLinkTokenAuth, controller.previewInstallationLink);
-    router.post("/installation-requests", linkTokenGuesses, linkRequests, requireLinkTokenAuth, validate({ body: InstallationLinkRequestSchema }), controller.requestInstallationLink);
+    router.post("/installation-requests", linkTokenGuesses, linkRequests, requireLinkTokenAuth, validate({ body: InstallationLinkRequestSchema, unknownBody: "ignore" }), controller.requestInstallationLink);
     router.get("/installation-request/status", linkTokenGuesses, requireLinkTokenAuth, controller.getInstallationRequestStatus);
 
     // Operation: authenticated with the installation's own sync token, scoped to its project.
@@ -34,10 +34,10 @@ export class SyncRoutes {
     router.get("/access-snapshot/:proyectoId", controller.getAccessSnapshot);
     router.get("/access-user/by-correo/:correo", validate({ params: AccessUserEmailParamsSchema, query: AccessUserLookupSchema }), controller.getAccessUserByCorreo);
     router.get("/access-user/by-telefono/:telefono", validate({ params: AccessUserPhoneParamsSchema, query: AccessUserLookupSchema }), controller.getAccessUserByTelefono);
-    router.post("/heartbeat-snapshot", validate({ body: HeartbeatSnapshotSchema }), controller.receiveHeartbeatSnapshot);
+    router.post("/heartbeat-snapshot", validate({ body: HeartbeatSnapshotSchema, unknownBody: "ignore" }), controller.receiveHeartbeatSnapshot);
     // The versions this installation and its vending machines should run (REFACTO#67).
     router.get("/releases", buildReleasesController().desiredForInstallation);
-    router.post("/events", validate({ body: SyncEventSchema }), controller.receiveEvent);
+    router.post("/events", validate({ body: SyncEventSchema, unknownBody: "ignore" }), controller.receiveEvent);
 
     return router;
   }

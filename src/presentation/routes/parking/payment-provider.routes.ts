@@ -15,8 +15,8 @@ export class PaymentProviderRoutes {
     const router = Router(); const controller = buildPaymentProviderController();
     const admins = AuthMiddleware.requireRoles(AUTH_ROLES.ADMIN, AUTH_ROLES.SUPER);
     router.get("/", AuthMiddleware.requireAuth, controller.getAll);
-    router.post("/", AuthMiddleware.requireAuth, admins, uploadProviderLogo, normalizeProviderBody, validate({ body: CreatePaymentProviderSchema }), controller.create);
-    router.patch("/:id", AuthMiddleware.requireAuth, admins, uploadProviderLogo, normalizeProviderBody, validate({ body: UpdatePaymentProviderSchema }), controller.update);
+    router.post("/", AuthMiddleware.requireAuth, admins, uploadProviderLogo, normalizeProviderBody, validate({ body: CreatePaymentProviderSchema, unknownBody: "ignore" }), controller.create);
+    router.patch("/:id", AuthMiddleware.requireAuth, admins, uploadProviderLogo, normalizeProviderBody, validate({ body: UpdatePaymentProviderSchema, unknownBody: "ignore" }), controller.update);
     // Calls the provider's API: limited so the catalog cannot be used to hammer a third party.
     router.post("/:id/test", AuthMiddleware.requireAuth, admins, providerTestLimiter, controller.testConnection);
     router.delete("/:id", AuthMiddleware.requireAuth, AuthMiddleware.requireRoles(AUTH_ROLES.SUPER), controller.delete);

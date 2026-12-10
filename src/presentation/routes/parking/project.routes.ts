@@ -27,7 +27,7 @@ export class ProjectRoutes {
       projectModuleAccess,
       uploadProjectImage,
       normalizeProjectBody(),
-      validate({ body: CreateProjectSchema }),
+      validate({ body: CreateProjectSchema, unknownBody: "ignore" }),
       controller.createProject,
     );
     router.get("/", AuthMiddleware.requireAuth, projectModuleAccess, validate({ query: ProjectListQuerySchema }), controller.getProjects);
@@ -61,7 +61,7 @@ export class ProjectRoutes {
       projectModuleAccess,
       uploadProjectImage,
       normalizeProjectBody(true),
-      validate({ body: UpdateProjectSchema }),
+      validate({ body: UpdateProjectSchema, unknownBody: "ignore" }),
       controller.updateProject,
     );
     router.delete(

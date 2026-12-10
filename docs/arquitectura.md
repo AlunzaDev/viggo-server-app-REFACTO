@@ -111,6 +111,6 @@ Estadísticas (`docs/estadisticas.md`) usa un solo puerto, `MetricsReader` (`dom
 6. Controller y routes en `presentation/routes/<módulo>`.
 7. `buildXController()` en `presentation/dependencies`.
 8. Pruebas de integración con PostgreSQL real (`tests/integration`) para los casos de uso y permisos de las rutas.
-9. Ejecutar `npm run typecheck`, `npm run lint` y `npm test`.
+9. Ejecutar `npm run typecheck`, `npm run lint` y `npm test` (niveles y reglas en [pruebas.md](pruebas.md)).
 
 Excepciones conocidas: `server.ts` conecta la base al arrancar y `routes/health` consulta el estado de la conexión; ambos usan `PostgresDatabase` directamente porque ese es su propósito.

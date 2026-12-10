@@ -38,7 +38,9 @@ export const writeUser = async (
       data: toAppPermissionRows(usuario.appPermissions).map((row) => ({ ...row, usuarioId: id })),
     });
   }
-  return tx.usuario.update({ where: { id }, data: toUserScalars(usuario), include: usuarioInclude });
+  // A new password revokes every token issued before it.
+  const sessionVersion = usuario.password !== undefined ? { increment: 1 } : undefined;
+  return tx.usuario.update({ where: { id }, data: { ...toUserScalars(usuario), sessionVersion }, include: usuarioInclude });
 };
 
 export const createUser = (usuario: Omit<UserEntity, "id">) =>

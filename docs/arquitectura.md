@@ -58,6 +58,12 @@ Ejemplo: inicio de sesión por correo.
 
 Los errores de negocio se expresan con `CustomError`. `ErrorService.handleApiError` los traduce al código HTTP y al formato común de `@alunzadev/viggo-contracts/api`: `{ ok: false, message, code, statusCode, details }`, más `error` (copia de `message`) mientras la app Flutter y la expendedora migran. Ningún controller ni middleware arma un error a mano; los errores que escapan de una ruta `/api` los atrapa `errorHandlerMiddleware`, y una ruta `/api` inexistente responde 404 `NOT_FOUND`. Los datos extra de un caso especial van en `details`. Un error inesperado responde 500 con un mensaje genérico, sin detalles, y el error original solo va al log. Si el servicio necesita distinguir respuestas exitosas (200 frente a 202), devuelve ese dato; el controlador no lo decide.
 
+## Sesiones
+
+El token es un JWT que el cliente manda como `Authorization: Bearer` (o `x-token`). No se usa cookie httpOnly porque los mismos tokens los usan la app Flutter y la expendedora, que no manejan cookies; las webs lo guardan en el navegador.
+
+Para poder revocarlos, cada usuario tiene `session_version`. El token lleva ese número en `sv` y `requireAuth` responde 401 si no coincide. Cambiar o restablecer la contraseña (también cuando la cambia un administrador) lo incrementa, así que todos los tokens anteriores dejan de servir. Un token sin `sv` cuenta como versión 0. Desactivar al usuario o quitarle la aplicación también corta el acceso, porque `requireAuth` lee el usuario en cada petición.
+
 ## Dónde va cada archivo
 
 | Es... | Va en |

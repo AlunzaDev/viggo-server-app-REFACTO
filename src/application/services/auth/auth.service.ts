@@ -46,7 +46,7 @@ const DEFAULT_REGISTER_ALLOWED_APPS: UserAppAccess[] = [
   USER_APPS.OPERATIVE_MOBILE,
 ];
 
-type SafeUser = Omit<UserEntity, "password">;
+type SafeUser = Omit<UserEntity, "password" | "sessionVersion">;
 
 type ResolvedApplicationAccess = {
   permissionProfileId?: string;
@@ -130,6 +130,7 @@ export class AuthService {
     const token = await this.tokenSigner.generateToken({
       id: usuario.id,
       app,
+      sv: usuario.sessionVersion,
     });
 
     if (!token) {
@@ -170,6 +171,7 @@ export class AuthService {
     const token = await this.tokenSigner.generateToken({
       id: usuario.id,
       app,
+      sv: usuario.sessionVersion,
     });
 
     if (!token) {
@@ -203,6 +205,7 @@ export class AuthService {
     const token = await this.tokenSigner.generateToken({
       id: usuario.id,
       app,
+      sv: usuario.sessionVersion,
     });
 
     if (!token) {
@@ -461,7 +464,7 @@ export class AuthService {
   }
 
   private toSafeUser(usuario: UserEntity): SafeUser {
-    const { password: _password, ...safeUser } = usuario;
+    const { password: _password, sessionVersion: _sessionVersion, ...safeUser } = usuario;
 
     return safeUser;
   }

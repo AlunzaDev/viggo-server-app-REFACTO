@@ -30,6 +30,7 @@ export interface UserEntityOptions {
   google: boolean;
   allowedApps: UserAppAccess[];
   appPermissions: UserAppPermission[];
+  sessionVersion?: number;
 }
 
 const normalizeUserAppPermissions = (
@@ -87,6 +88,7 @@ export class UserEntity {
   public google: boolean;
   public allowedApps: UserAppAccess[];
   public appPermissions: UserAppPermission[];
+  public sessionVersion?: number;
 
   constructor(options: UserEntityOptions) {
     const {
@@ -106,6 +108,7 @@ export class UserEntity {
       google,
       allowedApps,
       appPermissions,
+      sessionVersion,
     } = options;
 
     this.id = id;
@@ -124,6 +127,7 @@ export class UserEntity {
     this.google = google;
     this.allowedApps = allowedApps;
     this.appPermissions = appPermissions;
+    this.sessionVersion = sessionVersion ?? 0;
   }
 
   static fromObject(object: Record<string, unknown>): UserEntity {
@@ -145,6 +149,7 @@ export class UserEntity {
       google,
       allowedApps,
       appPermissions,
+      sessionVersion,
     } = object;
 
     const usuarioId = id || (_id ? String(_id) : undefined);
@@ -218,6 +223,7 @@ export class UserEntity {
         appPermissions,
         normalizedAllowedApps,
       ),
+      sessionVersion: Number.isInteger(sessionVersion) ? Number(sessionVersion) : 0,
     });
   }
 }

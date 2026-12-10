@@ -98,6 +98,8 @@ export class AuthPostgresDatasource extends AuthDatasource {
     data: Parameters<typeof PostgresDatabase.client.usuario.updateMany>[0]["data"],
   ): Promise<boolean> {
     if (!isUuid(id)) return false;
+    // A new password revokes every token issued before it.
+    if (data.password !== undefined) data = { ...data, sessionVersion: { increment: 1 } };
     const { count } = await this.usuarios.updateMany({ where: { id }, data });
     return count > 0;
   }

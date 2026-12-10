@@ -157,6 +157,7 @@ export class AuthMiddleware {
       const tokenPayload = payload as {
         id?: unknown;
         app?: unknown;
+        sv?: unknown;
       };
 
       const userId = String(tokenPayload.id ?? "").trim();
@@ -170,6 +171,11 @@ export class AuthMiddleware {
 
       if (!usuario) {
         return ErrorService.send(res, 401, "Usuario no encontrado", GENERIC_ERROR_CODES.UNAUTHORIZED);
+      }
+
+      // Tokens issued before the version existed carry no "sv" and count as version 0.
+      if ((Number.isInteger(tokenPayload.sv) ? Number(tokenPayload.sv) : 0) !== (usuario.sessionVersion ?? 0)) {
+        return ErrorService.send(res, 401, "Tu sesión ya no es válida; inicia sesión de nuevo", GENERIC_ERROR_CODES.UNAUTHORIZED);
       }
 
       if (!usuario.estado) {

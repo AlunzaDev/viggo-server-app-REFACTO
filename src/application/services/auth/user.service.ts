@@ -10,7 +10,7 @@ import { UserRepository } from "../../../domain/repositories/auth/user.repositor
 import { AuthService } from "./auth.service";
 import { validateProjectAssignments } from "../../../domain/policies/auth/auth-access-policy";
 
-type SafeUser = Omit<UserEntity, "password">;
+type SafeUser = Omit<UserEntity, "password" | "sessionVersion">;
 
 type ResolvedAppAccess = Pick<UserEntity, "allowedApps" | "appPermissions">;
 
@@ -236,7 +236,7 @@ export class UserService {
   }
 
   private toSafeUser(usuario: UserEntity): SafeUser {
-    const { password: _password, ...safeUser } = usuario;
+    const { password: _password, sessionVersion: _sessionVersion, ...safeUser } = usuario;
 
     return safeUser;
   }

@@ -16,7 +16,7 @@ const tags = ["Pagos externos"];
 const adminAccess = { ...ACCESS.admin, roles: ["SUPER_ROLE"], modules: [["payments"]] };
 const id = idParams("id");
 const orderQuery = PaginationQuerySchema.extend({
-  status: ExternalOrderStatusSchema.optional(), provider: z.string().regex(/^[a-z0-9_-]{1,64}$/).optional(), userId: z.string().optional(),
+  id: z.string().uuid().optional(), status: ExternalOrderStatusSchema.optional(), provider: z.string().regex(/^[a-z0-9_-]{1,64}$/).optional(), userId: z.string().optional(),
 });
 const reason = z.object({ reason: z.string().trim().min(10).max(256) });
 const quoteInput = z.object({ projectId: z.string(), qr: z.string().min(1).max(4096) }).meta({ id: "ExternalQuoteInput" });

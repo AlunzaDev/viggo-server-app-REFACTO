@@ -17,7 +17,7 @@ export class ExternalOrderPostgresRepository extends ExternalOrderRepository {
 
   async listAdmin(filters: ExternalOrderFilters, page: number, limit: number) {
     const where: Prisma.ExternalPaymentOrderWhereInput = {
-      status: filters.status, provider: filters.provider, usuarioId: filters.userId,
+      id: filters.id, status: filters.status, provider: filters.provider, usuarioId: filters.userId,
       createdAt: { ...(filters.from !== undefined ? { gte: new Date(filters.from) } : {}), ...(filters.to !== undefined ? { lte: new Date(filters.to) } : {}) },
     };
     const [total, rows] = await this.db.$transaction([

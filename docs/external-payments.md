@@ -143,7 +143,7 @@ Se reutilizan `AuthMiddleware`, el módulo de permisos `payments`, la paginació
 
 | Método y ruta | Función |
 | --- | --- |
-| `GET /api/admin/external-payments/orders` | Lista paginada; filtros opcionales `status`, `provider`, `userId`, `from`, `to`, `page`, `limit`. Fechas sobre creación, con las convenciones de paginación existentes. Sin `status` lista todos los estados. |
+| `GET /api/admin/external-payments/orders` | Lista paginada; filtros opcionales `id`, `status`, `provider`, `userId`, `from`, `to`, `page`, `limit`. Fechas sobre creación, con las convenciones de paginación existentes. Sin `status` lista todos los estados. |
 | `GET /api/admin/external-payments/orders/:id/events` | Auditoría paginada, orden descendente. |
 | `POST /api/admin/external-payments/orders/:id/retry-confirmation` | Body `{ "reason": "Proveedor recuperado tras incidente" }`. Devuelve 202 cuando el worker tiene la confirmación en cola. |
 

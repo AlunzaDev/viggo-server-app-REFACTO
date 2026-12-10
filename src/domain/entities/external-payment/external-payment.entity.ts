@@ -32,7 +32,7 @@ export interface ExternalIntent {
   currency: string; orderId: string; userId: string;
 }
 export interface ExternalOrderFilters {
-  status?: ExternalOrderStatus; provider?: string; userId?: string; from?: number; to?: number;
+  id?: string; status?: ExternalOrderStatus; provider?: string; userId?: string; from?: number; to?: number;
 }
 export interface ExternalOrderAdmin extends ExternalOrder {
   lastError: string; nextRetryAt: number; leaseUntil: number | null; createdAt: number;

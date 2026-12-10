@@ -198,7 +198,9 @@ describe("external payments: PostgreSQL, HTTP provider, authenticated API and St
     expect(result.body.orders[0]).not.toHaveProperty("clientSecret"); expect(result.body.orders[0]).not.toHaveProperty("leaseOwner");
     const events = await request("GET", `/admin-api/orders/${result.body.orders[0].id}/events?limit=1`, undefined, superToken);
     expect(events.body.events[0].kind).toBe("quoted");
-    for (const query of ["status=bad", "page=1.5", "limit=101", "userId=bad", "provider=a%2Fb", "from=999999999999999999", "from=100&to=1", "status=paid&status=quoted"]) {
+    const byId = await request("GET", `/admin-api/orders?id=${result.body.orders[0].id}`, undefined, superToken);
+    expect(byId.body.orders.map((item: { id: string }) => item.id)).toEqual([result.body.orders[0].id]);
+    for (const query of ["id=bad", "status=bad", "page=1.5", "limit=101", "userId=bad", "provider=a%2Fb", "from=999999999999999999", "from=100&to=1", "status=paid&status=quoted"]) {
       expect((await request("GET", `/admin-api/orders?${query}`, undefined, superToken)).status).toBe(400);
     }
     expect((await request("GET", "/admin-api/orders/invalid/events", undefined, superToken)).status).toBe(400);

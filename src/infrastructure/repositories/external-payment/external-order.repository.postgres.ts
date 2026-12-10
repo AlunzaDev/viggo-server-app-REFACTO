@@ -121,8 +121,9 @@ export class ExternalOrderPostgresRepository extends ExternalOrderRepository {
 
   private async payment(tx: Prisma.TransactionClient, row: Row, intent: ExternalIntent) {
     this.checkBinding(row, intent);
+    const project = row.proyectoId ? await tx.proyecto.findUnique({ where: { id: row.proyectoId }, select: { nombre: true } }) : null;
     return tx.payment.upsert({ where: { stripePaymentIntentId: intent.id }, update: {}, create: {
-      usuarioId: row.usuarioId, type: "external", concept: `Estacionamiento externo: ${row.parkingName}`,
+      usuarioId: row.usuarioId, type: "external", concept: `Pago externo · Ticket ${row.ticket} · ${project?.nombre ?? row.parkingName}`,
       amount: (row.amountMinor / 100).toFixed(2), currency: row.currency, status: "pending", paidAt: row.createdAt,
       stripePaymentIntentId: intent.id, idempotencyKey: `external-intent:${row.id}`,
       // The parking where the QR was scanned: external charges add to its income (docs/estadisticas.md §4.1).

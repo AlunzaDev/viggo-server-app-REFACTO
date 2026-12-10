@@ -80,7 +80,7 @@ const request = async (method: string, path: string, body?: unknown, auth: strin
 
 beforeAll(async () => {
   await PostgresDatabase.connect({ databaseUrl: process.env.DATABASE_URL!, poolMax: 8 });
-  await db().proyecto.create({ data: { id: proyectoId, nombre: "External parking", coordinates: [], ciudad: "GDL", identificador: `${tag}-parking` } });
+  await db().proyecto.create({ data: { id: proyectoId, nombre: "Viggo project", coordinates: [], ciudad: "GDL", identificador: `${tag}-parking` } });
   for (const name of ["a", "b"]) {
     const row = await db().usuario.create({ data: { nombre: "External", apellido: "Test", password: "hash",
       correo: `${tag}-${name}@example.com`, telefono: `${tag}-${name}`, emailValidated: true, allowedApps: ["OPERATIVE_MOBILE"] } });
@@ -283,6 +283,9 @@ describe("external payments: PostgreSQL, HTTP provider, authenticated API and St
     expect(new Set(intents.map(value => value.paymentIntentId)).size).toBe(1);
     expect(stripe.creates - before).toBe(1);
     expect(await db().payment.count({ where: { referenceId: id } })).toBe(1);
+    expect(await db().payment.findFirst({ where: { referenceId: id } })).toMatchObject({
+      concept: "Pago externo · Ticket T-123 · Viggo project", parkingName: "External parking",
+    });
     // Another account scanning the same ticket gets a clear conflict, not a missing order.
     await expect(service.resolve(otherUser, proyectoId, "same-qr")).rejects.toMatchObject({ statusCode: 409, code: "EXTERNAL_ORDER_TAKEN" });
   });

@@ -204,6 +204,21 @@ describe("external payments: PostgreSQL, HTTP provider, authenticated API and St
     expect((await request("GET", "/admin-api/orders/invalid/events", undefined, superToken)).status).toBe(400);
   });
 
+  it("keeps the provider's error: a temporary one is retried, and running out of attempts says so", async () => {
+    const order = await paidOrder();
+    confirmationFails = true; await service.runOnce();
+    const retried = await db().externalPaymentOrder.findUniqueOrThrow({ where: { id: order.id } });
+    expect(retried).toMatchObject({ status: "paid", attempts: 1, lastError: expect.stringMatching(/^[A-Z_]+: /) });
+    const first = await db().externalPaymentEvent.findFirstOrThrow({ where: { orderId: order.id, kind: "confirmation_failed" } });
+    expect(JSON.parse(first.detail)).toMatchObject({ reason: "EXTERNAL_CONFIRMATION_RETRY", providerCode: retried.lastError.split(":")[0] });
+
+    await db().externalPaymentOrder.update({ where: { id: order.id }, data: { attempts: 7, nextRetryAt: new Date(0) } });
+    await service.runOnce();
+    expect((await repository.find(order.id))?.status).toBe("confirmation_failed");
+    const last = await db().externalPaymentEvent.findFirstOrThrow({ where: { orderId: order.id, kind: "confirmation_failed" }, orderBy: { createdAt: "desc" } });
+    expect(JSON.parse(last.detail)).toMatchObject({ reason: "EXTERNAL_CONFIRMATION_EXHAUSTED" });
+  });
+
   it("audits a concurrent manual retry and preserves the existing charge and incident until confirmation", async () => {
     const order = await paidOrder();
     await db().externalPaymentOrder.update({ where: { id: order.id }, data: { attempts: 7 } });

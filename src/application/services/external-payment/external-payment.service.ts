@@ -7,7 +7,7 @@ import { ExternalOrderRepository } from "../../../domain/repositories/external-p
 import { isUuid } from "../../../domain/helpers/uuid";
 
 import {
-  assertOwner, CONFIRMATION_MAX_ATTEMPTS, confirmationMaxAttempts, invalidQuoteReason, isQuotePayable,
+  assertOwner, CONFIRMATION_MAX_ATTEMPTS, confirmationFailure, confirmationMaxAttempts, invalidQuoteReason, isQuotePayable,
   validText, validateIntent,
 } from "../../../domain/policies/external-payment/external-payment-policy";
 
@@ -182,7 +182,7 @@ export class ExternalPaymentService {
           if (await this.appliedByProvider(claimed, lease)) continue;
           // A final answer exhausts the attempts now; anything else is retried with backoff.
           const maxAttempts = confirmationMaxAttempts(error, claimed.attempts);
-          await this.orders.confirmationFailed(claimed.id, lease, this.now(), maxAttempts);
+          await this.orders.confirmationFailed(claimed.id, lease, this.now(), maxAttempts, confirmationFailure(error));
         }
       } catch (error) {
         // Persist a diagnostic without recording QRs, credentials or provider response bodies.

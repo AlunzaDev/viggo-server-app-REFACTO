@@ -13,6 +13,14 @@ export const isFinalConfirmationError = (error: unknown) =>
 export const confirmationMaxAttempts = (error: unknown, attempts: number) =>
   isFinalConfirmationError(error) ? attempts : CONFIRMATION_MAX_ATTEMPTS;
 
+/** Why a confirmation failed, kept for review: the provider's code and our message, never its raw body. */
+export type ConfirmationFailure = { code: string; message: string; final: boolean };
+
+export const confirmationFailure = (error: unknown): ConfirmationFailure =>
+  error instanceof CustomError
+    ? { code: error.code, message: error.message, final: isFinalConfirmationError(error) }
+    : { code: "INVALID_EXTERNAL_CONFIRMATION", message: "Respuesta de confirmacion invalida", final: false };
+
 export const isQuotePayable = (quote: ExternalQuote, now: number) =>
   quote.status === "payable" && quote.expiresAt > now;
 

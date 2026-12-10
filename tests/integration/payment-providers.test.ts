@@ -286,8 +286,11 @@ describe("external payments through a standard provider configured in the catalo
       await service.runOnce();
       const row = await db().externalPaymentOrder.findUniqueOrThrow({ where: { id: order.id } });
       // 409 TICKET_ALREADY_PAID: review (refund) on the first attempt, not 8 retries.
-      expect(row).toMatchObject({ status: "confirmation_failed", attempts: 1 });
-      expect(await db().operationalIncident.count({ where: { incidentKey: `external-payment:${order.id}`, status: "open" } })).toBe(1);
+      expect(row).toMatchObject({ status: "confirmation_failed", attempts: 1, lastError: "TICKET_ALREADY_PAID: El proveedor rechazo la operacion" });
+      const failed = await db().externalPaymentEvent.findFirstOrThrow({ where: { orderId: order.id, kind: "confirmation_failed" } });
+      expect(JSON.parse(failed.detail)).toEqual({ reason: "EXTERNAL_CONFIRMATION_REJECTED", providerCode: "TICKET_ALREADY_PAID", message: "El proveedor rechazo la operacion" });
+      expect(await db().operationalIncident.findUnique({ where: { incidentKey: `external-payment:${order.id}` } }))
+        .toMatchObject({ status: "open", message: "EXTERNAL_CONFIRMATION_REJECTED: TICKET_ALREADY_PAID: El proveedor rechazo la operacion" });
 
       // A ticket already paid at the provider cannot be quoted.
       await expect(service.resolve(userId, parking, "PRV|000124|plaza-centro")).rejects.toMatchObject({ statusCode: 409 });

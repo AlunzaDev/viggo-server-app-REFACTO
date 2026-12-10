@@ -2,6 +2,7 @@ import type {
   ExternalIntent, ExternalOrder, ExternalOrderAdmin, ExternalOrderEvent,
   ExternalOrderFilters, ExternalQuote, ExternalRefund,
 } from "../../entities/external-payment/external-payment.entity";
+import type { ConfirmationFailure } from "../../policies/external-payment/external-payment-policy";
 
 export abstract class ExternalOrderRepository {
   abstract listAdmin(filters: ExternalOrderFilters, page: number, limit: number): Promise<{ total: number; orders: ExternalOrderAdmin[] }>;
@@ -22,7 +23,8 @@ export abstract class ExternalOrderRepository {
   abstract pending(limit: number): Promise<ExternalOrder[]>;
   abstract claimConfirmation(id: string, lease: string, now: number): Promise<ExternalOrder | null>;
   abstract confirmed(id: string, lease: string, reference: string, now: number, maxExitAt?: number): Promise<void>;
-  abstract confirmationFailed(id: string, lease: string, now: number, maxAttempts: number): Promise<void>;
+  /** Without `failure` the attempts ran out after asking the provider; with it, the provider's error is kept. */
+  abstract confirmationFailed(id: string, lease: string, now: number, maxAttempts: number, failure?: ConfirmationFailure): Promise<void>;
   abstract flagReview(id: string, reason: string, now: number): Promise<void>;
   /**
    * The provider says it already applied the confirmation of an order the worker holds (lease)

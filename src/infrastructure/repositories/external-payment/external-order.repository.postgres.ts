@@ -3,6 +3,7 @@ import type { ExternalPaymentOrder as Row, Prisma } from "../../../generated/pri
 import type { ExternalOrder, ExternalQuote, ExternalIntent, ExternalRefund } from "../../../domain/entities/external-payment/external-payment.entity";
 import { ExternalOrderRepository } from "../../../domain/repositories/external-payment/external-order.repository";
 import { CustomError } from "../../../domain/errors/custom.error";
+import type { ConfirmationFailure } from "../../../domain/policies/external-payment/external-payment-policy";
 import type { ExternalOrderFilters, ExternalOrderAdmin } from "../../../domain/entities/external-payment/external-payment.entity";
 
 const map = (row: Row): ExternalOrder => ({ ...row, userId: row.usuarioId,
@@ -250,20 +251,24 @@ export class ExternalOrderPostgresRepository extends ExternalOrderRepository {
     await this.db.externalPaymentOrder.updateMany({ where: { id, leaseOwner: lease }, data: { leaseOwner: "", leaseUntil: null } });
   }
 
-  async confirmationFailed(id: string, lease: string, now: number, maxAttempts: number) {
+  async confirmationFailed(id: string, lease: string, now: number, maxAttempts: number, failure?: ConfirmationFailure) {
     await this.locked(id, async (tx, row) => {
       if (row.status !== "paid" || row.leaseOwner !== lease) return;
       const exhausted = row.attempts >= maxAttempts;
-      const reason = exhausted ? "EXTERNAL_CONFIRMATION_EXHAUSTED" : "EXTERNAL_CONFIRMATION_RETRY";
+      const reason = exhausted && failure?.final ? "EXTERNAL_CONFIRMATION_REJECTED"
+        : exhausted ? "EXTERNAL_CONFIRMATION_EXHAUSTED" : "EXTERNAL_CONFIRMATION_RETRY";
+      const lastError = failure ? `${failure.code}: ${failure.message}`.slice(0, 256) : reason;
+      const detail = failure ? JSON.stringify({ reason, providerCode: failure.code, message: failure.message.slice(0, 256) }) : reason;
       await tx.externalPaymentOrder.update({ where: { id }, data: {
         status: exhausted ? "confirmation_failed" : "paid", leaseOwner: "", leaseUntil: null,
         nextRetryAt: new Date(now + Math.min(3600_000, 5000 * 2 ** Math.min(row.attempts - 1, 10))),
-        lastError: reason, events: event("confirmation_failed", reason),
+        lastError, events: event("confirmation_failed", detail),
       } });
       if (exhausted) {
-        await this.incident(tx, row, reason, now);
+        const review = failure ? `${reason}: ${lastError}`.slice(0, 256) : reason;
+        await this.incident(tx, row, review, now);
         await tx.payment.updateMany({ where: { stripePaymentIntentId: row.stripePaymentIntentId! },
-          data: { reconciliationStatus: "failed", reconciliationError: reason } });
+          data: { reconciliationStatus: "failed", reconciliationError: review } });
       }
     });
   }

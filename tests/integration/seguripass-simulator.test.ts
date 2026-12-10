@@ -206,7 +206,7 @@ describe("SeguriPass simulator through the real provider directory", () => {
     await service.runOnce();
 
     const row = await db().externalPaymentOrder.findUniqueOrThrow({ where: { id: order.id } });
-    expect(row).toMatchObject({ status: "confirmation_failed", attempts: 1, lastError: "EXTERNAL_CONFIRMATION_EXHAUSTED" });
+    expect(row).toMatchObject({ status: "confirmation_failed", attempts: 1, lastError: "PAID_AT_OUT_OF_RANGE: El proveedor rechazo la operacion" });
     expect(local.state.payments.size).toBe(0);
   });
 
@@ -220,7 +220,7 @@ describe("SeguriPass simulator through the real provider directory", () => {
     await db().externalPaymentOrder.update({ where: { id: order.id }, data: { paidAt: new Date(clock) } });
     await service.runOnce();
     const row = await db().externalPaymentOrder.findUniqueOrThrow({ where: { id: order.id } });
-    expect(row).toMatchObject({ status: "confirmation_failed", attempts: 1, lastError: "EXTERNAL_CONFIRMATION_EXHAUSTED" });
+    expect(row).toMatchObject({ status: "confirmation_failed", attempts: 1, lastError: expect.stringMatching(/^EXTERNAL_PROVIDER_PARTIAL_PAYMENT: /) });
     expect([...local.state.payments.values()][0]?.response).toMatchObject({ settlement: "partial", balanceDueMinor: 1100 });
   });
 

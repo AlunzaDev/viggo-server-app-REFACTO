@@ -8,7 +8,7 @@ import { projectAccessFromRequest } from "../../middlewares";
 import { ErrorService } from "../../helpers/error.service";
 import { CustomError } from "../../../domain/errors/custom.error";
 import type { ModuleCrudService } from "../../../application/services/parking/module-crud.service";
-import { buildPaginatedResponse, paginateArray, parsePaginationDateQuery } from "../../../application/services/shared/pagination-query";
+import { listResponse } from "../../../application/services/shared/pagination-query";
 
 const serializeModule = (modulo: ModuleEntity) => ({
   id: modulo.id,
@@ -61,10 +61,8 @@ export class ModuleController {
   getModules = async (req: Request, res: Response) => {
     try {
       const query = req.query as unknown as ModuleListQueryDto;
-      const { page, limit } = parsePaginationDateQuery(query);
       const modulos = (await this.modulos.listModules({ proyecto: query.proyecto, tipos: query.tipos, estado: query.estado, search: query.search }, projectAccessFromRequest(req))).map(serializeModule);
-      if (query.page === undefined && query.limit === undefined) return res.status(200).json({ modulos });
-      return res.status(200).json(buildPaginatedResponse("modulos", paginateArray(modulos, page, limit), modulos.length, page, limit));
+      return res.status(200).json(listResponse(modulos, query));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }
@@ -73,7 +71,7 @@ export class ModuleController {
   getModulesByProject = async (req: Request, res: Response) => {
     try {
       const modulos = await this.modulos.getModulesByProject(String(req.params.proyectoId), projectAccessFromRequest(req));
-      return res.status(200).json({ modulos: modulos.map(serializeModule) });
+      return res.status(200).json(listResponse(modulos.map(serializeModule), req.query));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }
@@ -121,7 +119,7 @@ export class ModuleController {
   getSubmodules = async (req: Request, res: Response) => {
     try {
       const submodulos = await this.modulos.getSubmodules(String(req.params.id), projectAccessFromRequest(req));
-      return res.status(200).json({ submodulos: submodulos.map(serializeSubmodule) });
+      return res.status(200).json(listResponse(submodulos.map(serializeSubmodule), req.query));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

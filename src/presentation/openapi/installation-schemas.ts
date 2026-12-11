@@ -17,7 +17,8 @@ export const InstallationRequestResponseSchema = z.strictObject({
 }).meta({ id: "InstallationRequestResponse" });
 
 export const InstallationRequestsResponseSchema = z.strictObject({
-  requests: z.array(SyncInstallationRecordSchema),
+  items: z.array(SyncInstallationRecordSchema),
+  total: z.number(),
 }).meta({ id: "InstallationRequestsResponse" });
 
 export const InstallationConnectivitySchema = z.strictObject({

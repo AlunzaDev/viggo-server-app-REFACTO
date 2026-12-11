@@ -63,11 +63,10 @@ describe("Contrato OpenAPI de módulos", () => {
     expect(SubmoduleResponseSchema.safeParse(submodule).success).toBe(true);
     expect(SubmoduleResponseSchema.safeParse({ ...submodule, moduloId: "module" }).success).toBe(false);
   });
-  it("distingue la lista de la página con sus dos colecciones", () => {
+  it("publica la lista como { items, total } sin la colección anterior", () => {
     const module = moduleFixture();
-    const pagination = { page: 1, limit: 20, total: 1, totalPages: 1 };
-    expect(ModuleListResponseSchema.safeParse({ modulos: [module] }).success).toBe(true);
-    expect(ModuleListResponseSchema.safeParse({ modulos: [module], items: [module], ...pagination, pagination }).success).toBe(true);
-    expect(ModuleListResponseSchema.safeParse({ modulos: [module], ...pagination }).success).toBe(false);
+    expect(ModuleListResponseSchema.safeParse({ items: [module], total: 1 }).success).toBe(true);
+    expect(ModuleListResponseSchema.safeParse({ modulos: [module] }).success).toBe(false);
+    expect(ModuleListResponseSchema.safeParse({ items: [module], total: 1, modulos: [module] }).success).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { getAuthenticatedRequestUser } from "../../middlewares";
 import { ErrorService } from "../../helpers/error.service";
+import { listResponse } from "../../../application/services/shared/pagination-query";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { InstallationsService } from "../../../application/services/installations/installations.service";
 import type { InstallationsRepository } from "../../../domain/repositories/installations/installations.repository";
@@ -24,10 +25,10 @@ export class InstallationsController {
     private readonly installations: InstallationsRepository,
   ) {}
 
-  getRequests = async (_req: Request, res: Response) => {
+  getRequests = async (req: Request, res: Response) => {
     try {
       const requests = await this.service.getRequests();
-      return res.status(200).json({ requests });
+      return res.status(200).json(listResponse(requests, req.query));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

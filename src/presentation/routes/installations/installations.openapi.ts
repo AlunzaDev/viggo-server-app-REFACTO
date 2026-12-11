@@ -1,6 +1,7 @@
 import type { ApiDocs } from "../../openapi/document";
 import { ACCESS, defineRoute, idParams, jsonBody, jsonResponse as json } from "../../openapi/common";
 import { z } from "../../openapi/zod";
+import { ListPageQuerySchema } from "../../openapi/payment-schemas";
 import {
   InstallationConnectivitySchema,
   InstallationRequestResponseSchema,
@@ -22,6 +23,7 @@ export const installationsDocs: ApiDocs = (registry) => {
     tags,
     summary: "Listar solicitudes de vinculación",
     access,
+    request: { query: ListPageQuerySchema },
     responses: { 200: json(InstallationRequestsResponseSchema, "Solicitudes") },
   }));
   registry.registerPath(defineRoute({

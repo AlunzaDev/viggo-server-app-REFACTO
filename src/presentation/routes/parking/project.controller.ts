@@ -7,11 +7,7 @@ import { deleteManagedProjectImage } from "../../../config/plugins/project-image
 import { projectAccessFromRequest } from "../../middlewares";
 import type { ProjectService } from "../../../application/services/parking/project.service";
 import { toMobileParkingArea } from "../../../application/services/parking/mobile-parking-area.presenter";
-import {
-  buildPaginatedResponse,
-  paginateArray,
-  parsePaginationDateQuery,
-} from "../../../application/services/shared/pagination-query";
+import { listResponse } from "../../../application/services/shared/pagination-query";
 
 /** HTTP for the parkings; the rules and the user's scope live in ProjectService. */
 export class ProjectController {
@@ -40,10 +36,8 @@ export class ProjectController {
   getProjects = async (req: Request, res: Response) => {
     try {
       const query = req.query as unknown as ProjectListQueryDto;
-      const { page, limit } = parsePaginationDateQuery(query);
       const proyectos = await this.proyectos.listProjects({ estado: query.estado, ciudad: query.ciudad, search: query.search }, projectAccessFromRequest(req));
-      if (query.page === undefined && query.limit === undefined) return res.status(200).json({ proyectos });
-      return res.status(200).json(buildPaginatedResponse("proyectos", paginateArray(proyectos, page, limit), proyectos.length, page, limit));
+      return res.status(200).json(listResponse(proyectos, query));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

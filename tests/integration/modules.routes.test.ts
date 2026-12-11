@@ -70,23 +70,23 @@ describe("/api/modulos", () => {
 
     const mine = await call("GET", "/");
     expect(mine.status).toBe(200);
-    expect(mine.body.modulos.every((item: { proyecto: string }) => item.proyecto === projects.own)).toBe(true);
+    expect(mine.body.items.every((item: { proyecto: string }) => item.proyecto === projects.own)).toBe(true);
     expect((await call("GET", `/?proyecto=${projects.other}`)).status).toBe(403);
 
     const all = await call("GET", `/?search=${encodeURIComponent(tag)}`, undefined, tokens.super);
-    expect(all.body.modulos.length).toBeGreaterThanOrEqual(3);
+    expect(all.body.items.length).toBeGreaterThanOrEqual(3);
     // Search ignores accents and case.
-    expect((await call("GET", "/?search=nandu")).body.modulos.map((item: { nombre: string }) => item.nombre)).toEqual(["Salida Ñandú"]);
+    expect((await call("GET", "/?search=nandu")).body.items.map((item: { nombre: string }) => item.nombre)).toEqual(["Salida Ñandú"]);
     const exits = await call("GET", `/?proyecto=${projects.own}&tipos=SALIDA`);
-    expect(exits.body.modulos.map((item: { tipo: string }) => item.tipo)).toEqual(["SALIDA"]);
+    expect(exits.body.items.map((item: { tipo: string }) => item.tipo)).toEqual(["SALIDA"]);
     const both = await call("GET", `/?proyecto=${projects.own}&tipos=ENTRADA,SALIDA`);
-    expect(both.body.modulos).toHaveLength(2);
+    expect(both.body.items).toHaveLength(2);
     expect(await call("GET", "/?tipo=NAVE")).toMatchObject({ status: 400, body: { error: "'tipo' no es valido" } });
     expect(await call("GET", "/?estado=quizas")).toMatchObject({ status: 400, body: { error: "'estado' debe ser boolean" } });
 
     const paged = await call("GET", `/?proyecto=${projects.own}&page=1&limit=1`);
     expect(paged.status).toBe(200);
-    expect(paged.body.modulos).toHaveLength(1);
+    expect(paged.body.items).toHaveLength(1);
     expect(paged.body.total).toBe(2);
   });
 
@@ -95,7 +95,7 @@ describe("/api/modulos", () => {
     const foreign = (await call("POST", "/", modulo(projects.other), tokens.super)).body.modulo;
     expect((await call("GET", `/${created.id}`)).body.modulo.id).toBe(created.id);
     expect((await call("GET", `/identificador/${created.identificador}`)).body.modulo.id).toBe(created.id);
-    expect((await call("GET", `/proyecto/${projects.own}`)).body.modulos.length).toBeGreaterThan(0);
+    expect((await call("GET", `/proyecto/${projects.own}`)).body.items.length).toBeGreaterThan(0);
     for (const path of [`/${foreign.id}`, `/identificador/${foreign.identificador}`, `/proyecto/${projects.other}`]) {
       expect((await call("GET", path)).status).toBe(403);
     }
@@ -106,7 +106,7 @@ describe("/api/modulos", () => {
     expect((await call("PATCH", `/${foreign.id}`, { nombre: "x" })).status).toBe(403);
     expect((await call("PATCH", `/${created.id}/status`, { estado: false })).body.modulo.estado).toBe(false);
     expect(await call("PATCH", `/${created.id}/status`, { estado: "no" })).toMatchObject({ status: 400, body: { error: "'estado' debe ser boolean" } });
-    expect((await call("GET", `/?proyecto=${projects.own}&estado=false`)).body.modulos.map((item: { id: string }) => item.id)).toEqual([created.id]);
+    expect((await call("GET", `/?proyecto=${projects.own}&estado=false`)).body.items.map((item: { id: string }) => item.id)).toEqual([created.id]);
   });
 
   it("manages submodules and deletion", async () => {
@@ -115,7 +115,7 @@ describe("/api/modulos", () => {
     const sub = await call("POST", `/${created.id}/submodulos`, { nombre: "Lector", tipo: "QR_SCANNER" });
     expect(sub.status).toBe(201);
     const submoduloId = sub.body.submodulo.submoduloId;
-    expect((await call("GET", `/${created.id}/submodulos`)).body.submodulos).toHaveLength(1);
+    expect((await call("GET", `/${created.id}/submodulos`)).body.items).toHaveLength(1);
     expect((await call("PATCH", `/${created.id}/submodulos/${submoduloId}`, { nombre: "Lector 2", tipo: "QR_SCANNER" })).body.submodulo.nombre).toBe("Lector 2");
     expect((await call("POST", `/${created.id}/submodulos`, { tipo: "QR_SCANNER" })).status).toBe(400);
     expect((await call("GET", `/${foreign.id}/submodulos`)).status).toBe(403);

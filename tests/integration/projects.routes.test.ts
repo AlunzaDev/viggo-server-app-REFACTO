@@ -58,21 +58,22 @@ describe("/api/proyectos", () => {
   it("lists only the user's parkings, with filters, search and pagination", async () => {
     const mine = await call("GET", "/");
     expect(mine.status).toBe(200);
-    expect(mine.body.proyectos.map((item: { id: string }) => item.id)).toEqual([projects.own]);
+    expect(mine.body.items.map((item: { id: string }) => item.id)).toEqual([projects.own]);
 
     const search = encodeURIComponent(tag);
     const all = await call("GET", `/?search=${search}`, undefined, tokens.super);
-    expect(all.body.proyectos.map((item: { id: string }) => item.id).sort()).toEqual([projects.own, projects.other].sort());
+    expect(all.body.items.map((item: { id: string }) => item.id).sort()).toEqual([projects.own, projects.other].sort());
     // Search and city ignore accents and case.
-    expect((await call("GET", `/?search=nunoa`)).body.proyectos).toHaveLength(1);
-    expect((await call("GET", `/?ciudad=MONTERREY&search=${search}`, undefined, tokens.super)).body.proyectos.map((item: { id: string }) => item.id)).toEqual([projects.other]);
-    expect((await call("GET", `/?estado=false&search=${search}`, undefined, tokens.super)).body.proyectos.map((item: { id: string }) => item.id)).toEqual([projects.other]);
-    expect((await call("GET", `/?estado=0&search=${search}`, undefined, tokens.super)).body.proyectos).toHaveLength(1);
+    expect((await call("GET", `/?search=nunoa`)).body.items).toHaveLength(1);
+    expect((await call("GET", `/?ciudad=MONTERREY&search=${search}`, undefined, tokens.super)).body.items.map((item: { id: string }) => item.id)).toEqual([projects.other]);
+    expect((await call("GET", `/?estado=false&search=${search}`, undefined, tokens.super)).body.items.map((item: { id: string }) => item.id)).toEqual([projects.other]);
+    expect((await call("GET", `/?estado=0&search=${search}`, undefined, tokens.super)).body.items).toHaveLength(1);
     expect(await call("GET", "/?estado=quizas")).toMatchObject({ status: 400, body: { error: "'estado' debe ser boolean" } });
 
     const paged = await call("GET", `/?search=${search}&page=1&limit=1`, undefined, tokens.super);
-    expect(paged.body).toMatchObject({ total: 2, page: 1, limit: 1, totalPages: 2 });
-    expect(paged.body.proyectos).toHaveLength(1);
+    expect(Object.keys(paged.body).sort()).toEqual(["items", "total"]);
+    expect(paged.body.total).toBe(2);
+    expect(paged.body.items).toHaveLength(1);
   });
 
   it("reads, updates and changes the state only of the user's parkings", async () => {

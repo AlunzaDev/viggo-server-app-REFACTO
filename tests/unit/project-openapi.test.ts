@@ -61,11 +61,10 @@ describe("OpenAPI de proyectos", () => {
     expect(ProjectListQueryInputSchema.safeParse({ estado: "quizas" }).success).toBe(false);
   });
 
-  it("distingue las respuestas paginadas y sin paginar", () => {
-    const pagination = { total: 1, page: 1, limit: 20, totalPages: 1 };
-    expect(ProjectListResponseSchema.safeParse({ proyectos: [project] }).success).toBe(true);
-    expect(ProjectListResponseSchema.safeParse({ proyectos: [project], items: [project], ...pagination, pagination }).success).toBe(true);
-    expect(ProjectListResponseSchema.safeParse({ proyectos: [project], total: 1 }).success).toBe(false);
+  it("publica la lista como { items, total } sin la colección anterior", () => {
+    expect(ProjectListResponseSchema.safeParse({ items: [project], total: 1 }).success).toBe(true);
+    expect(ProjectListResponseSchema.safeParse({ proyectos: [project] }).success).toBe(false);
+    expect(ProjectListResponseSchema.safeParse({ items: [project], total: 1, proyectos: [project] }).success).toBe(false);
   });
 
   it("documenta el token visible sin añadir sus datos internos", () => {

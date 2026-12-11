@@ -1,6 +1,6 @@
 import type { ApiDocs } from "../../openapi/document";
 import { ACCESS, defineRoute, idParams, jsonBody, jsonResponse as json } from "../../openapi/common";
-import { paginatedResponse } from "../../openapi/payment-schemas";
+import { ListPageQuerySchema, listResponse } from "../../openapi/payment-schemas";
 import { z } from "../../openapi/zod";
 import { CreateModuleInputSchema } from "../../../domain/dtos/parking/create-module.dto";
 import { UpdateModuleInputSchema } from "../../../domain/dtos/parking/update-module.dto";
@@ -113,13 +113,9 @@ export const ModuleResponseSchema = z.strictObject({
   submodulos: z.array(SubmoduleResponseSchema),
 }).meta({ id: "ParkingModuleResponse" });
 const moduleResponse = z.strictObject({ modulo: ModuleResponseSchema });
-const modulesResponse = z.strictObject({ modulos: z.array(ModuleResponseSchema) });
-export const ModuleListResponseSchema = z.union([
-  modulesResponse,
-  paginatedResponse("modulos", ModuleResponseSchema),
-]).meta({ id: "ParkingModuleListResponse" });
+export const ModuleListResponseSchema = listResponse(ModuleResponseSchema).meta({ id: "ParkingModuleListResponse" });
 const submoduleResponse = z.strictObject({ submodulo: SubmoduleResponseSchema });
-const submodulesResponse = z.strictObject({ submodulos: z.array(SubmoduleResponseSchema) });
+const submodulesResponse = listResponse(SubmoduleResponseSchema);
 const statusInput = z.object({ estado: z.boolean() }).meta({ id: "ParkingModuleStatusInput" });
 
 export const moduleDocs: ApiDocs = (registry) => {
@@ -139,9 +135,9 @@ export const moduleDocs: ApiDocs = (registry) => {
     tags,
     summary: "Listar módulos del proyecto",
     access,
-    request: { params: idParams("proyectoId") },
+    request: { params: idParams("proyectoId"), query: ListPageQuerySchema },
     errors: [404],
-    responses: { 200: json(modulesResponse, "Módulos del proyecto") },
+    responses: { 200: json(ModuleListResponseSchema, "Módulos del proyecto") },
   }));
   registry.registerPath(defineRoute({
     method: "get",
@@ -159,7 +155,7 @@ export const moduleDocs: ApiDocs = (registry) => {
     tags,
     summary: "Listar submódulos",
     access,
-    request: { params },
+    request: { params, query: ListPageQuerySchema },
     errors: [404],
     responses: { 200: json(submodulesResponse, "Submódulos") },
   }));

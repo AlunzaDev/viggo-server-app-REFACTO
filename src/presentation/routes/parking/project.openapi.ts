@@ -1,6 +1,6 @@
 import type { ApiDocs } from "../../openapi/document";
 import { ACCESS, defineRoute, idParams, jsonBody, jsonResponse as json, multipartBody } from "../../openapi/common";
-import { ProjectResponseSchema, paginatedResponse } from "../../openapi/payment-schemas";
+import { ProjectResponseSchema, listResponse } from "../../openapi/payment-schemas";
 import { z } from "../../openapi/zod";
 import { CreateProjectInputSchema, CreateProjectMultipartSchema } from "../../../domain/dtos/parking/create-project.dto";
 import { UpdateProjectInputSchema, UpdateProjectMultipartSchema } from "../../../domain/dtos/parking/update-project.dto";
@@ -16,10 +16,7 @@ export const ProjectLinkTokenResponseSchema = z.strictObject({
   proyecto: ProjectResponseSchema,
   installationLinkToken: z.string(),
 }).meta({ id: "ProjectLinkTokenResponse" });
-export const ProjectListResponseSchema = z.union([
-  z.strictObject({ proyectos: z.array(ProjectResponseSchema) }),
-  paginatedResponse("proyectos", ProjectResponseSchema),
-]).meta({ id: "ProjectListResponse" });
+export const ProjectListResponseSchema = listResponse(ProjectResponseSchema).meta({ id: "ProjectListResponse" });
 const parkingRate = z.strictObject({
   version: z.number(),
   toleranceMinutes: z.number(),
@@ -54,7 +51,7 @@ export const projectDocs: ApiDocs = (registry) => {
     path: "/api/proyectos",
     tags,
     summary: "Listar proyectos accesibles",
-    description: "Sin page ni limit devuelve todos los proyectos; con cualquiera de los dos devuelve una página.",
+    description: "Sin page ni limit devuelve todos los proyectos; con cualquiera de los dos, una página. total cuenta todo lo que cumple el filtro.",
     access,
     request: { query: ProjectListQueryInputSchema },
     responses: { 200: json(ProjectListResponseSchema, "Proyectos") },

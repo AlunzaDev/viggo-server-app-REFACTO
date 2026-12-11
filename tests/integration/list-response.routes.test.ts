@@ -14,6 +14,11 @@ const db = () => PostgresDatabase.client;
 const tag = randomUUID().slice(0, 8);
 const userIds: string[] = [];
 let profileId = "";
+let actorId = "";
+let projectId = "";
+let emptyProjectId = "";
+let pensionId = "";
+let emptyPensionId = "";
 let server: Server;
 let api = "";
 let headers: Record<string, string> = {};
@@ -35,10 +40,18 @@ const list = async (path: string) => {
 
 beforeAll(async () => {
   await PostgresDatabase.connect({ databaseUrl: process.env.DATABASE_URL!, poolMax: 4 });
-  profileId = (await db().permissionProfile.create({ data: { app: "ADMIN_WEB", nombre: `lista-${tag}`, modules: ["users", "permissionProfiles"] } })).id;
-  const actorId = await user("actor");
+  profileId = (await db().permissionProfile.create({ data: { app: "ADMIN_WEB", nombre: `lista-${tag}`, modules: ["users", "permissionProfiles", "pensions", "pensionPasses"] } })).id;
+  actorId = await user("actor");
   await user("b");
   await user("c");
+  await user("d");
+  projectId = (await db().proyecto.create({ data: { nombre: `Lista ${tag}`, ciudad: "GDL", identificador: `list-${tag}`, coordinates: [0, 0] } })).id;
+  emptyProjectId = (await db().proyecto.create({ data: { nombre: `Lista vacia ${tag}`, ciudad: "GDL", identificador: `list-empty-${tag}`, coordinates: [0, 0] } })).id;
+  pensionId = (await db().pension.create({ data: { proyectoId: projectId, nombre: `Lista ${tag}`, precio: 10 } })).id;
+  emptyPensionId = (await db().pension.create({ data: { proyectoId: projectId, nombre: `Lista sin pases ${tag}`, precio: 20 } })).id;
+  for (const [index, usuarioId] of userIds.slice(0, 3).entries()) {
+    await db().pensionPass.create({ data: { pensionId, usuarioId, name: `${tag}-${index}`, idPass: `list-${tag}-${index}` } });
+  }
   headers = { Authorization: `Bearer ${String(await JwtPlugin.generateToken({ id: actorId, app: "ADMIN_WEB" }))}` };
   const app = express();
   app.use(express.json());
@@ -49,7 +62,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  // Super admins left behind would leak into the sync snapshot tests, so clean up even if beforeAll failed halfway.
+  if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
+  await db().pensionPass.deleteMany({ where: { pensionId: { in: [pensionId, emptyPensionId] } } });
+  await db().pension.deleteMany({ where: { proyectoId: projectId } });
+  await db().proyecto.deleteMany({ where: { id: { in: [projectId, emptyProjectId] } } });
   await db().usuario.deleteMany({ where: { id: { in: userIds } } });
   await db().permissionProfile.deleteMany({ where: { id: profileId } });
   await PostgresDatabase.disconnect();
@@ -76,7 +93,7 @@ describe("GET /api/usuarios", () => {
     const { status, body } = await list("/usuarios?page=500&limit=100");
     expect(status).toBe(200);
     expect(body.items).toEqual([]);
-    expect(body.total).toBeGreaterThanOrEqual(3);
+    expect(body.total).toBeGreaterThanOrEqual(4);
   });
 
   it("rejects an out-of-range limit like the other paginated lists", async () => {
@@ -91,5 +108,45 @@ describe("GET /api/permission-profiles", () => {
     expect(status).toBe(200);
     expect(body.total).toBe(body.items.length);
     expect(body.items.map((item) => item.id)).toContain(profileId);
+  });
+});
+
+describe("pension lists", () => {
+  it("GET /api/pensiones returns the whole list or one page as { items, total }", async () => {
+    const all = await list(`/pensiones?proyecto=${projectId}`);
+    expect(all.status).toBe(200);
+    expect(all.body.total).toBe(2);
+    expect(all.body.items).toHaveLength(2);
+    const page = await list(`/pensiones?proyecto=${projectId}&page=2&limit=1`);
+    expect(page.body.items).toHaveLength(1);
+    expect(page.body.total).toBe(2);
+  });
+
+  it("GET /api/pensiones/proyecto/:id lists, is empty for a project without pensions and 404s for a missing project", async () => {
+    expect((await list(`/pensiones/proyecto/${projectId}`)).body.total).toBe(2);
+    expect((await list(`/pensiones/proyecto/${emptyProjectId}`)).body).toEqual({ items: [], total: 0 });
+    expect((await fetchContract(`${api}/pensiones/proyecto/${randomUUID()}`, { headers })).status).toBe(404);
+  });
+
+  it("GET /api/pension-pass/pension/:id lists, is empty without passes and 404s for a missing pension", async () => {
+    const page = await list(`/pension-pass/pension/${pensionId}?page=1&limit=2`);
+    expect(page.body.items).toHaveLength(2);
+    expect(page.body.total).toBe(3);
+    expect((await list(`/pension-pass/pension/${emptyPensionId}`)).body).toEqual({ items: [], total: 0 });
+    expect((await fetchContract(`${api}/pension-pass/pension/${randomUUID()}`, { headers })).status).toBe(404);
+  });
+
+  it("GET /api/pension-pass/usuario/:id lists, is empty for a user without passes and 404s for a missing user", async () => {
+    expect((await list(`/pension-pass/usuario/${actorId}`)).body.total).toBe(1);
+    expect((await list(`/pension-pass/usuario/${userIds[3]}`)).body).toEqual({ items: [], total: 0 });
+    expect((await fetchContract(`${api}/pension-pass/usuario/${randomUUID()}`, { headers })).status).toBe(404);
+  });
+
+  it("GET /api/pension-pass and /api/pension-pass/me return { items, total }", async () => {
+    const all = await list("/pension-pass");
+    expect(all.body.total).toBe(all.body.items.length);
+    expect(all.body.items.length).toBeGreaterThanOrEqual(3);
+    const mine = await list("/pension-pass/me");
+    expect(mine.body.total).toBe(1);
   });
 });

@@ -2,6 +2,7 @@ import { PensionPassEntity } from "../../../domain/entities/pension/pension-pass
 import { CustomError } from "../../../domain/errors/custom.error";
 import { PensionPassRepository } from "../../../domain/repositories/pension/pension-pass.repository";
 import { PensionRepository } from "../../../domain/repositories/pension/pension.repository";
+import { UserRepository } from "../../../domain/repositories/auth/user.repository";
 import { UniqueConstraintError } from "../../../domain/errors/unique-constraint.error";
 import { ensureOwner, isSamePrecontract } from "../../../domain/policies/pension/pension-pass-policy";
 
@@ -11,6 +12,7 @@ export class PensionPassService {
   constructor(
     private readonly pensionPassRepository: PensionPassRepository,
     private readonly pensionRepository: PensionRepository,
+    private readonly userRepository: UserRepository,
   ) {}
 
   async createPensionPass(
@@ -70,6 +72,11 @@ export class PensionPassService {
   }
 
   getPensionPassesByUser(usuarioId: string): Promise<PensionPassEntity[]> {
+    return this.pensionPassRepository.getByUser(usuarioId);
+  }
+
+  async getPensionPassesOfExistingUser(usuarioId: string): Promise<PensionPassEntity[]> {
+    if (!(await this.userRepository.findById(usuarioId))) throw CustomError.notFound("Usuario no encontrado");
     return this.pensionPassRepository.getByUser(usuarioId);
   }
 

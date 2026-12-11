@@ -7,10 +7,11 @@ import {
   buildPensionPassRepository,
   buildPensionRepository,
   buildProjectRepository,
+  buildUserRepository,
 } from "./repositories.dependencies";
 
 export const buildPensionPassService = (): PensionPassService =>
-  new PensionPassService(buildPensionPassRepository(), buildPensionRepository());
+  new PensionPassService(buildPensionPassRepository(), buildPensionRepository(), buildUserRepository());
 
 export const buildPensionController = (): PensionController =>
   new PensionController(

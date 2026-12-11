@@ -7,7 +7,7 @@ import {
   isSuperAdminRequest,
 } from "../../middlewares";
 import { ErrorService } from "../../helpers/error.service";
-import { buildPaginatedResponse, parsePaginationDateQuery } from "../../../application/services/shared/pagination-query";
+import { buildPaginatedResponse, listResponse, parsePaginationDateQuery } from "../../../application/services/shared/pagination-query";
 import { PensionPassService } from "../../../application/services/pension/pension-pass.service";
 import { envs } from "../../../config";
 import { StripePlugin } from "../../../config/plugins/stripe.plugin";
@@ -55,7 +55,7 @@ export class PensionPassController {
         const ids = new Set(batches.flat().map((pass) => pass.id));
         pensionPasses = pensionPasses.filter((pass) => ids.has(pass.id));
       }
-      return res.status(200).json({ pensionPasses });
+      return res.status(200).json(listResponse(pensionPasses, req.query));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }
@@ -81,9 +81,9 @@ export class PensionPassController {
       if (!canAccessProjectFromRequest(req, projectId)) {
         throw CustomError.forbidden("Acceso denegado");
       }
-      return res.status(200).json({
-        pensionPasses: await this.service.getPensionPassesByPension(pensionId),
-      });
+      return res.status(200).json(
+        listResponse(await this.service.getPensionPassesByPension(pensionId), req.query),
+      );
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }
@@ -91,10 +91,10 @@ export class PensionPassController {
 
   getPensionPassesByUser = async (req: Request, res: Response) => {
     try {
-      const pensionPasses = await this.service.getPensionPassesByUser(
+      const pensionPasses = await this.service.getPensionPassesOfExistingUser(
         String(req.params.usuarioId),
       );
-      return res.status(200).json({ pensionPasses });
+      return res.status(200).json(listResponse(pensionPasses, req.query));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }
@@ -104,9 +104,9 @@ export class PensionPassController {
     try {
       const uid = (req as AuthenticatedRequest).uid;
       if (!uid) throw CustomError.unauthorized("No autorizado");
-      return res.status(200).json({
-        pensionPasses: await this.service.getPensionPassesByUser(uid),
-      });
+      return res.status(200).json(
+        listResponse(await this.service.getPensionPassesByUser(uid), req.query),
+      );
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

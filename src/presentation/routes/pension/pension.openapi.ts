@@ -10,10 +10,10 @@ import {
   PaginationQuerySchema,
   PensionResponseSchema,
   PensionResponse,
-  PensionListResponse,
   PensionPassResponse,
-  PensionPassListResponse,
-  paginatedResponse,
+  PensionPassResponseSchema,
+  ListPageQuerySchema,
+  listResponse,
 } from "../../openapi/payment-schemas";
 
 const tags = ["Pensiones y pases"];
@@ -53,10 +53,10 @@ export const pensionDocs: ApiDocs = (registry) => {
     tags: tags,
     summary: "Listar pensiones",
     access: pensionAccess,
-    description: "Sin page ni limit se devuelve solo pensiones; con paginación se incluyen items y pagination.",
+    description: "Sin page ni limit se devuelve la lista completa; con ellos, una página. total cuenta todo lo que cumple el filtro.",
     request: { query: pensionQuery },
     errors: [400],
-    responses: { 200: json(z.union([PensionListResponse, paginatedResponse("pensiones", PensionResponseSchema)]), "Respuesta correcta") },
+    responses: { 200: json(listResponse(PensionResponseSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "get",
@@ -64,9 +64,9 @@ export const pensionDocs: ApiDocs = (registry) => {
     tags: tags,
     summary: "Consultar pensiones por proyecto",
     access: pensionAccess,
-    request: { params: idParams("proyectoId") },
+    request: { params: idParams("proyectoId"), query: ListPageQuerySchema },
     errors: [404],
-    responses: { 200: json(PensionListResponse, "Respuesta correcta") },
+    responses: { 200: json(listResponse(PensionResponseSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "get",
@@ -115,8 +115,9 @@ export const pensionDocs: ApiDocs = (registry) => {
     tags: tags,
     summary: "Listar pases",
     access: passAccess,
+    request: { query: ListPageQuerySchema },
     errors: [400],
-    responses: { 200: json(PensionPassListResponse, "Respuesta correcta") },
+    responses: { 200: json(listResponse(PensionPassResponseSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "get",
@@ -124,7 +125,8 @@ export const pensionDocs: ApiDocs = (registry) => {
     tags: tags,
     summary: "Consultar mis pases",
     access: passAccess,
-    responses: { 200: json(PensionPassListResponse, "Respuesta correcta") },
+    request: { query: ListPageQuerySchema },
+    responses: { 200: json(listResponse(PensionPassResponseSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "get",
@@ -132,9 +134,9 @@ export const pensionDocs: ApiDocs = (registry) => {
     tags: tags,
     summary: "Consultar pases por pensión",
     access: passAccess,
-    request: { params: idParams("pensionId") },
+    request: { params: idParams("pensionId"), query: ListPageQuerySchema },
     errors: [404],
-    responses: { 200: json(PensionPassListResponse, "Respuesta correcta") },
+    responses: { 200: json(listResponse(PensionPassResponseSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "get",
@@ -142,8 +144,9 @@ export const pensionDocs: ApiDocs = (registry) => {
     tags: tags,
     summary: "Consultar pases por usuario",
     access: passAdmin,
-    request: { params: idParams("usuarioId") },
-    responses: { 200: json(PensionPassListResponse, "Respuesta correcta") },
+    request: { params: idParams("usuarioId"), query: ListPageQuerySchema },
+    errors: [404],
+    responses: { 200: json(listResponse(PensionPassResponseSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "post",

@@ -11,6 +11,7 @@ import { PensionPostgresDatasource } from "../../src/infrastructure/datasources/
 import { PensionPassRepositoryImpl } from "../../src/infrastructure/repositories/pension/pension-pass.repository.impl";
 import { PensionRepositoryImpl } from "../../src/infrastructure/repositories/pension/pension.repository.impl";
 import { PensionPassService } from "../../src/application/services/pension/pension-pass.service";
+import { buildUserRepository } from "../../src/presentation/dependencies/repositories.dependencies";
 
 let db: PrismaClient;
 const suffix = Date.now().toString(36);
@@ -20,7 +21,7 @@ const key = (value: string) => `${value}-${suffix}-key-000000`.slice(0, 64);
 const pensiones = new PensionPostgresDatasource();
 const passes = new PensionPassPostgresDatasource();
 const payments = new PaymentPostgresDatasource();
-const service = new PensionPassService(new PensionPassRepositoryImpl(passes), new PensionRepositoryImpl(pensiones));
+const service = new PensionPassService(new PensionPassRepositoryImpl(passes), new PensionRepositoryImpl(pensiones), buildUserRepository());
 
 let proyectoId = "";
 const users: string[] = [];

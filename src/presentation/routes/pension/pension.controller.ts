@@ -9,11 +9,7 @@ import {
   isSuperAdminRequest,
 } from "../../middlewares";
 import { PensionService } from "../../../application/services/pension/pension.service";
-import {
-  buildPaginatedResponse,
-  paginateArray,
-  parsePaginationDateQuery,
-} from "../../../application/services/shared/pagination-query";
+import { listResponse } from "../../../application/services/shared/pagination-query";
 
 type AuthenticatedRequest = Request & { uid?: string };
 
@@ -64,9 +60,6 @@ export class PensionController {
         typeof req.query.proyecto === "string" ? req.query.proyecto.trim() : "";
       const search =
         typeof req.query.search === "string" ? req.query.search.trim() : "";
-      const shouldPaginate =
-        req.query.page !== undefined || req.query.limit !== undefined;
-      const { page, limit } = parsePaginationDateQuery(req.query);
       const allowedProjectIds = getAllowedProjectIdsFromRequest(req);
       const pensiones =
         !isSuperAdminRequest(req) && allowedProjectIds.length === 1
@@ -93,19 +86,7 @@ export class PensionController {
         );
       }
 
-      if (!shouldPaginate) {
-        return res.status(200).json({ pensiones: visible });
-      }
-
-      return res.status(200).json(
-        buildPaginatedResponse(
-          "pensiones",
-          paginateArray(visible, page, limit),
-          visible.length,
-          page,
-          limit,
-        ),
-      );
+      return res.status(200).json(listResponse(visible, req.query));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }
@@ -132,7 +113,7 @@ export class PensionController {
       }
       const pensiones =
         await this.pensionService.getPensionsByProject(proyectoId);
-      return res.status(200).json({ pensiones });
+      return res.status(200).json(listResponse(pensiones, req.query));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

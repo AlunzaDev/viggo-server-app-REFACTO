@@ -167,13 +167,8 @@ const connectionSubjectFields = {
 const connectionStatus = z.enum(["online", "offline", "pending"]);
 
 export const ConnectionHistoryResponseSchema = z.strictObject({
-  desde: number,
-  hasta: number,
   total: number,
-  page: number,
-  limit: number,
-  totalPages: number,
-  events: z.array(z.strictObject({
+  items: z.array(z.strictObject({
     id: text,
     ...connectionSubjectFields,
     installationId: text,
@@ -184,8 +179,7 @@ export const ConnectionHistoryResponseSchema = z.strictObject({
 }).meta({ id: "ConnectionHistoryResponse" });
 
 export const ConnectionDowntimeResponseSchema = z.strictObject({
-  desde: number,
-  hasta: number,
+  total: number,
   items: z.array(z.strictObject({
     ...connectionSubjectFields,
     caidas: number,

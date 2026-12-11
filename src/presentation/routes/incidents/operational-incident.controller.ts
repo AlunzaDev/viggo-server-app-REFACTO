@@ -25,13 +25,7 @@ export class OperationalIncidentController {
         { status, severity, type, projectId, installationId },
         { page, limit },
       );
-      return res.status(200).json({
-        total,
-        page,
-        limit,
-        totalPages: Math.max(1, Math.ceil(total / limit)),
-        incidents,
-      });
+      return res.status(200).json({ items: incidents, total });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

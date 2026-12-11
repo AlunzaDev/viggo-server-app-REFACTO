@@ -94,7 +94,7 @@ describe("releases", () => {
     expect((await api("PUT", "/canales/operativo", { generalVersion: "2.0.0" })).status).toBe(200);
 
     const catalog = await api("GET", "");
-    const expendedora = (catalog.body.componentes as Array<Record<string, any>>).find((item) => item.component === "expendedora");
+    const expendedora = (catalog.body.items as Array<Record<string, any>>).find((item) => item.component === "expendedora");
     expect(expendedora?.canal).toMatchObject({ generalVersion: "1.1.0", pilotVersion: "1.2.0", pilotProjects: [projects.pilot] });
     expect(expendedora?.versionAnterior).toBe("1.0.0");
   });
@@ -127,13 +127,13 @@ describe("releases", () => {
     });
     const { status, body } = await api("GET", "/estado");
     expect(status).toBe(200);
-    const row = (body.instalaciones as Array<Record<string, any>>).find((item) => item.installationId === installations.pilot);
+    const row = (body.items as Array<Record<string, any>>).find((item) => item.installationId === installations.pilot);
     expect(row?.operativo).toMatchObject({ version: "1.9.0", plataforma: "linux/amd64", deseada: { version: "2.0.0", canal: "general" }, actualizar: true });
     expect(row?.expendedoras[0]).toMatchObject({ version: "1.2.0", deseada: { version: "1.2.0", canal: "pilot" }, actualizar: false });
 
     // Its own reported platform is used when it does not send one.
     expect((await desired(installations.pilot)).body.operativo).toMatchObject({ version: "2.0.0" });
-    const other = (body.instalaciones as Array<Record<string, any>>).find((item) => item.installationId === installations.other);
+    const other = (body.items as Array<Record<string, any>>).find((item) => item.installationId === installations.other);
     expect(other?.operativo).toMatchObject({ version: null, actualizar: false });
   });
 });

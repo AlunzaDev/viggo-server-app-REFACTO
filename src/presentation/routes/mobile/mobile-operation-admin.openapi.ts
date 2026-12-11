@@ -33,11 +33,8 @@ export const mobileOperationAdminDocs: ApiDocs = (registry) => {
       responses: {
         200: json(
           z.strictObject({
+            items: z.array(MobileOperationSchema),
             total: z.number(),
-            page: z.number(),
-            limit: z.number(),
-            totalPages: z.number(),
-            operations: z.array(MobileOperationSchema),
           }),
           "Operaciones paginadas",
         ),

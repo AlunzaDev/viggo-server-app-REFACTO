@@ -44,13 +44,7 @@ export class MobileOperationAdminController {
           }),
         ));
       }
-      return res.status(200).json({
-        total,
-        page,
-        limit,
-        totalPages: Math.max(1, Math.ceil(total / limit)),
-        operations,
-      });
+      return res.status(200).json({ items: operations, total });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

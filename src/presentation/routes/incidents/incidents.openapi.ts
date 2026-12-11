@@ -47,11 +47,8 @@ export const incidentDocs: ApiDocs = (registry) => {
       responses: {
         200: json(
           z.strictObject({
+            items: z.array(incident),
             total: z.number(),
-            page: z.number(),
-            limit: z.number(),
-            totalPages: z.number(),
-            incidents: z.array(incident),
           }),
           "Incidencias paginadas",
         ),

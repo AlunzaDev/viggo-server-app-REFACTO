@@ -10,7 +10,8 @@ export class ConnectionHistoryController {
   list = async (req: Request, res: Response) => {
     try {
       const query = req.query as unknown as ConnectionHistoryQueryDto;
-      return res.status(200).json(await this.service.list(query, projectAccessFromRequest(req)));
+      const { events, total } = await this.service.list(query, projectAccessFromRequest(req));
+      return res.status(200).json({ items: events, total });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }
@@ -19,7 +20,8 @@ export class ConnectionHistoryController {
   downtime = async (req: Request, res: Response) => {
     try {
       const query = req.query as unknown as ConnectionHistoryQueryDto;
-      return res.status(200).json(await this.service.downtime(query, projectAccessFromRequest(req)));
+      const { items } = await this.service.downtime(query, projectAccessFromRequest(req));
+      return res.status(200).json({ items, total: items.length });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

@@ -121,14 +121,12 @@ describe("OpenAPI de instalaciones y heartbeat", () => {
     expect(HeartbeatOverviewSchema.safeParse(body).success).toBe(true);
   });
 
-  it("distingue el evento de conexión y su resumen de tiempo", () => {
-    expect(ConnectionHistoryResponseSchema.safeParse({
-      desde: 100, hasta: 200, total: 1, page: 1, limit: 50, totalPages: 1,
-      events: [{ ...subject, id: "e", installationId: "i", fromStatus: "online", toStatus: "offline", occurredAt: 150 }],
-    }).success).toBe(true);
-    expect(ConnectionDowntimeResponseSchema.safeParse({
-      desde: 100, hasta: 200, items: [{ ...subject, caidas: 1, minutosSinConexion: 5 }],
-    }).success).toBe(true);
+  it("publica el historial de conexión y su resumen como { items, total }", () => {
+    const event = { ...subject, id: "e", installationId: "i", fromStatus: "online", toStatus: "offline", occurredAt: 150 };
+    expect(ConnectionHistoryResponseSchema.safeParse({ items: [event], total: 1 }).success).toBe(true);
+    expect(ConnectionHistoryResponseSchema.safeParse({ events: [event], total: 1 }).success).toBe(false);
+    expect(ConnectionDowntimeResponseSchema.safeParse({ items: [{ ...subject, caidas: 1, minutosSinConexion: 5 }], total: 1 }).success).toBe(true);
+    expect(ConnectionDowntimeResponseSchema.safeParse({ desde: 100, hasta: 200, items: [], total: 0 }).success).toBe(false);
   });
 
   it("valida estados remotos por rango sin sustituir un estado explícito", async () => {

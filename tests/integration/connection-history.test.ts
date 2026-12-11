@@ -121,20 +121,20 @@ describe("connection history", () => {
   });
 
   it("lists the events newest first, with filters, within the user's parkings", async () => {
-    const all = await get<{ total: number; events: Event[] }>(`?proyecto=${projects.a}`);
+    const all = await get<{ total: number; items: Event[] }>(`?proyecto=${projects.a}`);
     expect(all.status).toBe(200);
     expect(all.body.total).toBe(4);
-    const times = all.body.events.map((event) => event.occurredAt);
+    const times = all.body.items.map((event) => event.occurredAt);
     expect(times).toEqual(times.slice().sort((x, y) => y - x));
-    expect(all.body.events[0]).toMatchObject({ proyectoId: projects.a, moduloId: null, toStatus: "online" });
+    expect(all.body.items[0]).toMatchObject({ proyectoId: projects.a, moduloId: null, toStatus: "online" });
 
-    const onlyModules = await get<{ events: Event[] }>(`?proyecto=${projects.a}&sujeto=modulo`);
-    expect(onlyModules.body.events.every((event) => event.moduloId === modules.a1)).toBe(true);
-    expect(onlyModules.body.events[0]?.moduloNombre).toBe("Caseta a1");
+    const onlyModules = await get<{ items: Event[] }>(`?proyecto=${projects.a}&sujeto=modulo`);
+    expect(onlyModules.body.items.every((event) => event.moduloId === modules.a1)).toBe(true);
+    expect(onlyModules.body.items[0]?.moduloNombre).toBe("Caseta a1");
 
     const day = `desde=${DAY}&hasta=${DAY + 24 * HOUR}`;
-    const scoped = await get<{ events: Event[] }>(`?${day}`, tokens.scoped);
-    expect(scoped.body.events.map((event) => event.proyectoId)).toEqual([projects.a]);
+    const scoped = await get<{ items: Event[] }>(`?${day}`, tokens.scoped);
+    expect(scoped.body.items.map((event) => event.proyectoId)).toEqual([projects.a]);
     expect((await get(`?proyecto=${projects.b}`, tokens.scoped)).status).toBe(403);
   });
 

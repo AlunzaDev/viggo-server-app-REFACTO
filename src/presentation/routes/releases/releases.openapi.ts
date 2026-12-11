@@ -50,7 +50,8 @@ export const releasesDocs: ApiDocs = (registry) => {
       responses: {
         200: json(
           z.strictObject({
-            componentes: z.array(
+            total: z.number(),
+            items: z.array(
               z.strictObject({
                 component,
                 canal: channel,
@@ -74,7 +75,8 @@ export const releasesDocs: ApiDocs = (registry) => {
       responses: {
         200: json(
           z.strictObject({
-            instalaciones: z.array(
+            total: z.number(),
+            items: z.array(
               z.strictObject({
                 proyectoId: z.string(),
                 proyectoNombre: z.string(),

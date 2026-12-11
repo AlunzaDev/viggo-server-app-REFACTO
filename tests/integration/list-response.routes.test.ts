@@ -178,3 +178,17 @@ describe("module, project and installation lists", () => {
     expect(all.body.total).toBe(all.body.items.length);
   });
 });
+
+describe("monitoring lists", () => {
+  it("GET /api/operational-incidents returns { items, total }, empty for a project without incidents", async () => {
+    const { status, body } = await list(`/operational-incidents?projectId=${emptyProjectId}`);
+    expect(status).toBe(200);
+    expect(body).toEqual({ items: [], total: 0 });
+  });
+
+  it("GET /api/mobile-operations returns { items, total }, empty for a project without operations", async () => {
+    const { status, body } = await list(`/mobile-operations?proyectoId=${emptyProjectId}&status=pending`);
+    expect(status).toBe(200);
+    expect(body).toEqual({ items: [], total: 0 });
+  });
+});

@@ -14,7 +14,8 @@ export class ReleasesController {
 
   catalog = async (_req: Request, res: Response) => {
     try {
-      return res.status(200).json(await this.service.catalog());
+      const { componentes } = await this.service.catalog();
+      return res.status(200).json({ items: componentes, total: componentes.length });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }
@@ -39,7 +40,8 @@ export class ReleasesController {
 
   status = async (_req: Request, res: Response) => {
     try {
-      return res.status(200).json(await this.service.status());
+      const { instalaciones } = await this.service.status();
+      return res.status(200).json({ items: instalaciones, total: instalaciones.length });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

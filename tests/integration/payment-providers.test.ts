@@ -136,7 +136,9 @@ describe("payment provider HTTP contract", () => {
       const url = `${base}/${created.proveedor.id}`;
       const listed = await fetchContract(base, { headers });
       expect(listed.status).toBe(200);
-      expect(await listed.json()).toMatchObject({ proveedores: expect.arrayContaining([expect.objectContaining({ id: created.proveedor.id })]) });
+      const listedBody = await listed.json() as { items: unknown[]; total: number };
+    expect(listedBody).toMatchObject({ items: expect.arrayContaining([expect.objectContaining({ id: created.proveedor.id })]) });
+    expect(listedBody.total).toBe(listedBody.items.length);
       const rejected = await fetchContract(url, { method: "PATCH", headers: jsonHeaders, body: JSON.stringify({ active: true }) });
       expect(rejected.status).toBe(409);
       expect(await rejected.json()).toMatchObject({ code: "PROVIDER_NOT_VERIFIED" });

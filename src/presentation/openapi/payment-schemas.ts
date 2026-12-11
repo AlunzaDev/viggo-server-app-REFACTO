@@ -14,6 +14,11 @@ export const pageResponse = (key: string, schema: z.ZodType) => z.strictObject({
 export const paginatedResponse = (key: string, schema: z.ZodType) => z.strictObject({
   ...pageFields, [key]: z.array(schema), items: z.array(schema), pagination: z.strictObject(pageFields),
 });
+export const listResponse = (schema: z.ZodType) => z.strictObject({ items: z.array(schema), total: number });
+export const ListPageQuerySchema = z.object({
+  page: z.number().int().min(1).max(500).optional().meta({ description: "Sin page ni limit se devuelve la lista completa" }),
+  limit: z.number().int().min(1).max(100).optional(),
+});
 export const PaginationQuerySchema = z.object({
   page: z.number().int().min(1).max(500).optional(), limit: z.number().int().min(1).max(100).optional(),
   from: z.string().optional().meta({ description: "Epoch en milisegundos o fecha YYYY-MM-DD" }),

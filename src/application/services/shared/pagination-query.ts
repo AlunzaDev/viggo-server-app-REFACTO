@@ -65,6 +65,18 @@ export const buildPaginatedResponse = <TItemsKey extends string, TItem>(
   } as PaginatedResult<TItemsKey, TItem>;
 };
 
+export interface ListResponse<TItem> {
+  items: TItem[];
+  total: number;
+}
+
+/** Without `page`/`limit` the whole list; with them, one page. `total` always counts the whole list. */
+export const listResponse = <TItem>(items: TItem[], query: PaginationDateQuery = {}): ListResponse<TItem> => {
+  if (query.page === undefined && query.limit === undefined) return { items, total: items.length };
+  const { page, limit } = parsePaginationDateQuery({ page: query.page, limit: query.limit });
+  return { items: paginateArray(items, page, limit), total: items.length };
+};
+
 export const paginateArray = <TItem>(
   items: TItem[],
   page: number,

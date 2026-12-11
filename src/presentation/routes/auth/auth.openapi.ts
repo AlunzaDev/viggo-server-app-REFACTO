@@ -17,6 +17,7 @@ import {
   UserAppSchema,
 } from "../../openapi/schemas";
 import { z } from "../../openapi/zod";
+import { ListPageQuerySchema, listResponse } from "../../openapi/payment-schemas";
 import { RegisterUserInputSchema } from "../../../domain/dtos/auth/register-user.dto";
 import { LoginEmailInputSchema } from "../../../domain/dtos/auth/login-email.dto";
 import { LoginPhoneInputSchema } from "../../../domain/dtos/auth/login-phone.dto";
@@ -221,11 +222,9 @@ export const userDocs: ApiDocs = (registry) => {
       tags,
       summary: "Listar usuarios",
       access,
+      request: { query: ListPageQuerySchema },
       responses: {
-        200: json(
-          z.strictObject({ usuarios: z.array(PublicUserSchema) }),
-          "Usuarios",
-        ),
+        200: json(listResponse(PublicUserSchema), "Usuarios"),
       },
     }),
   );
@@ -316,7 +315,7 @@ export const permissionProfileDocs: ApiDocs = (registry) => {
       request: { query: z.object({ app: UserAppSchema.optional() }) },
       responses: {
         200: json(
-          z.strictObject({ profiles: z.array(PermissionProfileSchema) }),
+          listResponse(PermissionProfileSchema),
           "Perfiles",
         ),
       },

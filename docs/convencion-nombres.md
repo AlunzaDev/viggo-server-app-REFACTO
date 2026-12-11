@@ -58,3 +58,13 @@ application/services/parking/module-crud.service.ts
 ```
 
 Las reglas puras van en `domain/policies/<module>/`; la orquestación en `application/services/<module>/`; los adaptadores en `infrastructure/`; y HTTP en `presentation/`. Consulta [arquitectura.md](arquitectura.md) para las dependencias permitidas.
+
+## Listas
+
+Las listas responden `{ "items": [...], "total": n }`. `total` cuenta todo lo que cumple el filtro, no solo la página, y una lista vacía es `200` con `{ "items": [], "total": 0 }`.
+
+La paginación usa `page` (desde 1) y `limit` (de 1 a 100), no `desde`/`limite` como dice la guía general. Así ya paginaban las demás listas de esta API y la app Flutter. Sin `page` ni `limit` se devuelve la lista completa, porque los catálogos de la web la necesitan entera. Un `page` o `limit` fuera de rango responde 400, igual que en el resto de las listas paginadas.
+
+En el código: `listResponse` en `application/services/shared/pagination-query.ts` arma la respuesta y `listResponse` en `presentation/openapi/payment-schemas.ts` la documenta.
+
+Aún responden con el formato anterior las rutas que consume la app (`/api/mobile/*`), las de sincronización (`/api/sync/*`) y algunas listas pendientes del epic #102.

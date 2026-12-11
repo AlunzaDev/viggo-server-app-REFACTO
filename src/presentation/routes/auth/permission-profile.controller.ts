@@ -5,6 +5,7 @@ import type { CreatePermissionProfileDto } from "../../../domain/dtos/auth/creat
 import type { UpdatePermissionProfileDto } from "../../../domain/dtos/auth/update-permission-profile.dto";
 import { PermissionProfileService } from "../../../application/services/auth/permission-profile.service";
 import { ErrorService } from "../../helpers/error.service";
+import { listResponse } from "../../../application/services/shared/pagination-query";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { getAuthenticatedRequestUser } from "../../middlewares/auth.middleware";
 
@@ -35,9 +36,7 @@ export class PermissionProfileController {
 
       const profiles = await this.service.getProfiles(app);
 
-      return res.status(200).json({
-        profiles,
-      });
+      return res.status(200).json(listResponse(profiles));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

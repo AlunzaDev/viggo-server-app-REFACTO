@@ -2,11 +2,12 @@ import { Request, Response } from "express";
 import type { CreatePaymentProviderDto, UpdatePaymentProviderDto } from "../../../domain/dtos/parking/payment-provider.dto";
 import { PaymentProviderService } from "../../../application/services/parking/payment-provider.service";
 import { ErrorService } from "../../helpers/error.service";
+import { listResponse } from "../../../application/services/shared/pagination-query";
 
 export class PaymentProviderController {
   constructor(private readonly service: PaymentProviderService) {}
   getAll = async (_req: Request, res: Response) => {
-    try { return res.json({ proveedores: await this.service.getAll() }); }
+    try { return res.json(listResponse(await this.service.getAll())); }
     catch (error) { return ErrorService.handleApiError(error, res); }
   };
   create = async (req: Request, res: Response) => {

@@ -3,6 +3,7 @@ import type { CreateUserDto } from "../../../domain/dtos/auth/create-user.dto";
 import type { UpdateUserDto } from "../../../domain/dtos/auth/update-user.dto";
 import { UserService } from "../../../application/services/auth/user.service";
 import { ErrorService } from "../../helpers/error.service";
+import { listResponse } from "../../../application/services/shared/pagination-query";
 import { deleteManagedUserImage } from "../../../config/plugins/user-image.plugin";
 
 export class UserController {
@@ -26,13 +27,11 @@ export class UserController {
     }
   };
 
-  getUsers = async (_req: Request, res: Response) => {
+  getUsers = async (req: Request, res: Response) => {
     try {
       const usuarios = await this.userService.getUsers();
 
-      return res.status(200).json({
-        usuarios,
-      });
+      return res.status(200).json(listResponse(usuarios, req.query));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

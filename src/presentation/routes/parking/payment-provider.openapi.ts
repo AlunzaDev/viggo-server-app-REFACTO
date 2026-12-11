@@ -1,6 +1,7 @@
 import type { ApiDocs } from "../../openapi/document";
 import { ACCESS, ApiErrorSchema, defineRoute, idParams, jsonBody, jsonResponse as json, multipartBody } from "../../openapi/common";
 import { z } from "../../openapi/zod";
+import { listResponse } from "../../openapi/payment-schemas";
 import {
   CreatePaymentProviderInputSchema,
   CreatePaymentProviderMultipartSchema,
@@ -38,7 +39,7 @@ export const PaymentProviderResponseSchema = z.union([
   z.strictObject({ ...providerFields, integration: z.enum(["viggo", "standard"]), apiMapping: storedMapping }),
 ]).meta({ id: "PaymentProviderResponse" });
 const providerResponse = z.strictObject({ proveedor: PaymentProviderResponseSchema });
-const providersResponse = z.strictObject({ proveedores: z.array(PaymentProviderResponseSchema) });
+const providersResponse = listResponse(PaymentProviderResponseSchema);
 
 export const ProviderConnectionInputSchema = z.object({
   qr: z.string().trim().min(1).max(4096).optional()

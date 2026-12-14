@@ -189,10 +189,11 @@ describe("App tickets (/api/mobile/tickets)", () => {
       expect(confirmed).toMatchObject({ status: 200, body: { payment: { status: "succeeded" }, operation: { type: "APPLY_TICKET_PAYMENT" }, ticket: { pagado: true } } });
 
       const history = await call("GET", "/payments/history?page=1&limit=10", undefined, null);
-      expect(history.body).toMatchObject({ total: 1, page: 1, limit: 10, totalPages: 1 });
-      const detail = await call("GET", `/payments/history/${history.body.payments[0].id}`, undefined, null);
+      expect(history.body).toMatchObject({ total: 1 });
+      expect(history.body.items).toHaveLength(1);
+      const detail = await call("GET", `/payments/history/${history.body.items[0].id}`, undefined, null);
       expect(detail.status).toBe(200);
-      expect((await call("GET", `/payments/history/${history.body.payments[0].id}`, undefined, null, strangerId)).status).toBe(404);
+      expect((await call("GET", `/payments/history/${history.body.items[0].id}`, undefined, null, strangerId)).status).toBe(404);
     });
 
     it("refuses what cannot be charged", async () => {
@@ -234,10 +235,10 @@ describe("App tickets (/api/mobile/tickets)", () => {
   it("lists each ticket once in the history, paginated", async () => {
     const history = await call("GET", "/tickets/history?page=1&limit=2", undefined, null);
     expect(history.status).toBe(200);
-    expect(history.body).toMatchObject({ page: 1, limit: 2 });
-    const uids = history.body.tickets.map((item: { uid: string }) => item.uid);
+    expect(Object.keys(history.body).sort()).toEqual(["items", "total"]);
+    const uids = history.body.items.map((item: { uid: string }) => item.uid);
     expect(new Set(uids).size).toBe(uids.length);
-    expect(history.body.totalPages).toBe(Math.max(1, Math.ceil(history.body.total / 2)));
+    expect(uids.length).toBe(Math.min(2, history.body.total));
   });
 
   it("shows an operation only to its user", async () => {

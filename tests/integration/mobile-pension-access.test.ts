@@ -195,21 +195,22 @@ describe("POST /api/mobile/pension-pass/:id/access", () => {
       // The parking is offline (previous test): the history comes from the cloud copy.
       const page1 = await movements(passId, "?page=1&limit=2");
       expect(page1.status).toBe(200);
-      expect(page1.body).toMatchObject({ total: 5, page: 1, limit: 2, totalPages: 3 });
-      expect(page1.body.pensionMoves).toHaveLength(2);
-      expect(page1.body.pensionMoves[0]).toEqual({
+      expect(Object.keys(page1.body).sort()).toEqual(["items", "total"]);
+      expect(page1.body.total).toBe(5);
+      expect(page1.body.items).toHaveLength(2);
+      expect(page1.body.items[0]).toEqual({
         uid: expect.any(String), modulo: { _id: ids.entrada, nombre: "Entrada" }, proyecto: ids.project,
         pensionPass: passId, tipo: "ENTRADA", fecha: day(5),
       });
-      expect(page1.body.pensionMoves.map((move: { fecha: number }) => move.fecha)).toEqual([day(5), day(4)]);
+      expect(page1.body.items.map((move: { fecha: number }) => move.fecha)).toEqual([day(5), day(4)]);
       const page3 = await movements(passId, "?page=3&limit=2");
-      expect(page3.body.pensionMoves.map((move: { fecha: number; modulo: { nombre: string } }) => move.fecha)).toEqual([day(1)]);
+      expect(page3.body.items.map((move: { fecha: number; modulo: { nombre: string } }) => move.fecha)).toEqual([day(1)]);
     });
 
     it("filters by date range", async () => {
       const ranged = await movements(passId, `?from=${day(2)}&to=${day(4)}`);
       expect(ranged.body.total).toBe(3);
-      expect(ranged.body.pensionMoves.map((move: { tipo: string }) => move.tipo)).toEqual(["SALIDA", "ENTRADA", "SALIDA"]);
+      expect(ranged.body.items.map((move: { tipo: string }) => move.tipo)).toEqual(["SALIDA", "ENTRADA", "SALIDA"]);
       expect((await movements(passId, `?from=${day(4)}&to=${day(2)}`)).status).toBe(400);
     });
 

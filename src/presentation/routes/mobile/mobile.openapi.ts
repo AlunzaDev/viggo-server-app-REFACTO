@@ -15,9 +15,9 @@ import {
   ProjectResponseSchema,
   MobileParkingAreaSchema,
   PensionResponse,
-  PensionListResponse,
+  PensionResponseSchema,
   PensionPassResponse,
-  PensionPassListResponse,
+  PensionPassResponseSchema,
   PensionMovementSchema,
   MobilePaymentSchema,
   MobileTicketIntentSchema,
@@ -27,8 +27,7 @@ import {
   OperativePensionMoveSchema,
   StripePensionIntentSchema,
   StripePensionInputSchema,
-  pageResponse,
-  paginatedResponse,
+  listResponse,
 } from "../../openapi/payment-schemas";
 import { PrecontractInputSchema, RenewPassInputSchema, ContractPassInputSchema } from "../pension/pension.openapi";
 
@@ -50,7 +49,7 @@ export const mobileDocs: ApiDocs = (registry) => {
     tags: tags,
     summary: "Listar áreas de estacionamiento",
     access: access,
-    responses: { 200: json(z.strictObject({ proyectos: z.array(MobileParkingAreaSchema), total: z.number() }), "Respuesta correcta") },
+    responses: { 200: json(listResponse(MobileParkingAreaSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "get",
@@ -70,7 +69,7 @@ export const mobileDocs: ApiDocs = (registry) => {
     access: access,
     request: { params: idParams("proyectoId") },
     errors: [404],
-    responses: { 200: json(PensionListResponse, "Respuesta correcta") },
+    responses: { 200: json(listResponse(PensionResponseSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "get",
@@ -110,7 +109,7 @@ export const mobileDocs: ApiDocs = (registry) => {
     access: access,
     description: "page y limit se normalizan; from y to son epoch en milisegundos.",
     request: { query: MobileHistoryInputSchema },
-    responses: { 200: json(pageResponse("tickets", OperativeTicketSchema), "Respuesta correcta") },
+    responses: { 200: json(listResponse(OperativeTicketSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "post",
@@ -162,7 +161,7 @@ export const mobileDocs: ApiDocs = (registry) => {
     summary: "Consultar historial de pagos",
     access: access,
     request: { query: MobileHistoryInputSchema },
-    responses: { 200: json(pageResponse("payments", MobilePaymentSchema), "Respuesta correcta") },
+    responses: { 200: json(listResponse(MobilePaymentSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "get",
@@ -180,7 +179,7 @@ export const mobileDocs: ApiDocs = (registry) => {
     tags: tags,
     summary: "Consultar mis pases",
     access: access,
-    responses: { 200: json(PensionPassListResponse, "Respuesta correcta") },
+    responses: { 200: json(listResponse(PensionPassResponseSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "post",
@@ -241,7 +240,7 @@ export const mobileDocs: ApiDocs = (registry) => {
     access: access,
     request: { params: id, query: PaginationQuerySchema },
     errors: [404],
-    responses: { 200: json(paginatedResponse("pensionMoves", PensionMovementSchema), "Respuesta correcta") },
+    responses: { 200: json(listResponse(PensionMovementSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "post",

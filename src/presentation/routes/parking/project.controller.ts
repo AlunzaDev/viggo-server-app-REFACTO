@@ -47,7 +47,7 @@ export class ProjectController {
   getMobileParkingAreas = async (_req: Request, res: Response) => {
     try {
       const proyectos = (await this.proyectos.getProjects()).filter((proyecto) => proyecto.estado).map(toMobileParkingArea);
-      return res.status(200).json({ proyectos, total: proyectos.length });
+      return res.status(200).json(listResponse(proyectos));
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

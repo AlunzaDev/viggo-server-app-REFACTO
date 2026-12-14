@@ -14,23 +14,6 @@ export interface ParsedPaginationDateQuery {
   to?: number;
 }
 
-export type PaginatedResult<TItemsKey extends string, TItem> = Record<
-  TItemsKey,
-  TItem[]
-> & {
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-  items: TItem[];
-  pagination: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
-};
-
 export const parsePaginationDateQuery = (
   query: PaginationDateQuery,
 ): ParsedPaginationDateQuery => ({
@@ -39,31 +22,6 @@ export const parsePaginationDateQuery = (
   from: parseDateOrMillis(query.from, "from", false),
   to: parseDateOrMillis(query.to, "to", true),
 });
-
-export const buildPaginatedResponse = <TItemsKey extends string, TItem>(
-  itemsKey: TItemsKey,
-  items: TItem[],
-  total: number,
-  page: number,
-  limit: number,
-): PaginatedResult<TItemsKey, TItem> => {
-  const totalPages = Math.ceil(total / limit);
-
-  return {
-    [itemsKey]: items,
-    total,
-    page,
-    limit,
-    totalPages,
-    items,
-    pagination: {
-      total,
-      page,
-      limit,
-      totalPages,
-    },
-  } as PaginatedResult<TItemsKey, TItem>;
-};
 
 export interface ListResponse<TItem> {
   items: TItem[];

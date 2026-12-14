@@ -7,13 +7,6 @@ const text = z.string();
 const number = z.number();
 const optionalText = text.optional();
 const optionalNumber = number.optional();
-const pageFields = { total: number, page: number, limit: number, totalPages: number };
-export const pageResponse = (key: string, schema: z.ZodType) => z.strictObject({
-  ...pageFields, [key]: z.array(schema),
-});
-export const paginatedResponse = (key: string, schema: z.ZodType) => z.strictObject({
-  ...pageFields, [key]: z.array(schema), items: z.array(schema), pagination: z.strictObject(pageFields),
-});
 export const listResponse = (schema: z.ZodType) => z.strictObject({ items: z.array(schema), total: number });
 export const ListPageQuerySchema = z.object({
   page: z.number().int().min(1).max(500).optional().meta({ description: "Sin page ni limit se devuelve la lista completa" }),
@@ -53,9 +46,7 @@ export const PensionMovementSchema = z.strictObject({
   uid: text, modulo: z.strictObject({ _id: text, nombre: text }), proyecto: text, pensionPass: text, tipo: text, fecha: number,
 }).meta({ id: "PensionMovement" });
 export const PensionResponse = z.strictObject({ pension: PensionResponseSchema });
-export const PensionListResponse = z.strictObject({ pensiones: z.array(PensionResponseSchema) });
 export const PensionPassResponse = z.strictObject({ pensionPass: PensionPassResponseSchema });
-export const PensionPassListResponse = z.strictObject({ pensionPasses: z.array(PensionPassResponseSchema) });
 
 const paymentFields = {
   id: text, type: z.enum(PAYMENT_TYPES), concept: text, amount: number, currency: text,

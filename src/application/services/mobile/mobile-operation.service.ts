@@ -40,11 +40,6 @@ const decodeModuleId = (moduleToken: string) => {
   }
 };
 
-const page = <T>(items: T[] | { total: number; items: T[] }, query: MobileHistoryQueryDto) => {
-  const total = Array.isArray(items) ? items.length : items.total;
-  return { total, page: query.page, limit: query.limit, totalPages: Math.max(1, Math.ceil(total / query.limit)) };
-};
-
 const stripeMocked = () => envs.STRIPE_MOCK_ENABLED || !envs.STRIPE_ENABLED;
 
 /**
@@ -186,12 +181,12 @@ export class MobileOperationService {
       if (ticketId && !unique.has(ticketId)) unique.set(ticketId, ticket);
     }
     const tickets = [...unique.values()];
-    return { ...page(tickets, query), tickets: tickets.slice((query.page - 1) * query.limit, query.page * query.limit) };
+    return { items: tickets.slice((query.page - 1) * query.limit, query.page * query.limit), total: tickets.length };
   }
 
   async paymentHistory(userId: string, query: MobileHistoryQueryDto) {
     const { total, payments } = await this.payments.getSerializedByUser(userId, { page: query.page, limit: query.limit, from: query.from, to: query.to });
-    return { ...page({ total, items: payments }, query), payments };
+    return { items: payments, total };
   }
 
   async paymentDetail(userId: string, paymentId: string) {

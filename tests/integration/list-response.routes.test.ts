@@ -22,6 +22,7 @@ let emptyPensionId = "";
 let server: Server;
 let api = "";
 let headers: Record<string, string> = {};
+let mobileHeaders: Record<string, string> = {};
 
 const user = async (suffix: string) => {
   const created = await db().usuario.create({ data: {
@@ -53,6 +54,14 @@ beforeAll(async () => {
     await db().pensionPass.create({ data: { pensionId, usuarioId, name: `${tag}-${index}`, idPass: `list-${tag}-${index}` } });
   }
   headers = { Authorization: `Bearer ${String(await JwtPlugin.generateToken({ id: actorId, app: "ADMIN_WEB" }))}` };
+  const mobileUser = await db().usuario.create({ data: {
+    nombre: "Lista", apellido: "movil", correo: `list-mobile-${tag}@example.test`, telefono: `lsm${tag}`,
+    password: "unused", emailValidated: true, rol: "CLIENT_ROLE", allowedApps: ["OPERATIVE_MOBILE"],
+    parkings: { create: [{ proyectoId: projectId }, { proyectoId: emptyProjectId }] },
+  } });
+  userIds.push(mobileUser.id);
+  await db().pensionPass.create({ data: { pensionId, usuarioId: mobileUser.id, name: `${tag}-mobile`, idPass: `list-${tag}-mobile` } });
+  mobileHeaders = { Authorization: `Bearer ${String(await JwtPlugin.generateToken({ id: mobileUser.id, app: "OPERATIVE_MOBILE" }))}` };
   const app = express();
   app.use(express.json());
   app.use(AppRoutes.routes);
@@ -131,7 +140,7 @@ describe("pension lists", () => {
   it("GET /api/pension-pass/pension/:id lists, is empty without passes and 404s for a missing pension", async () => {
     const page = await list(`/pension-pass/pension/${pensionId}?page=1&limit=2`);
     expect(page.body.items).toHaveLength(2);
-    expect(page.body.total).toBe(3);
+    expect(page.body.total).toBe(4);
     expect((await list(`/pension-pass/pension/${emptyPensionId}`)).body).toEqual({ items: [], total: 0 });
     expect((await fetchContract(`${api}/pension-pass/pension/${randomUUID()}`, { headers })).status).toBe(404);
   });
@@ -190,5 +199,32 @@ describe("monitoring lists", () => {
     const { status, body } = await list(`/mobile-operations?proyectoId=${emptyProjectId}&status=pending`);
     expect(status).toBe(200);
     expect(body).toEqual({ items: [], total: 0 });
+  });
+});
+
+describe("mobile lists", () => {
+  const mobileList = async (path: string) => {
+    const res = await fetchContract(`${api}/mobile${path}`, { headers: mobileHeaders });
+    return { status: res.status, body: await res.json() as ListBody };
+  };
+
+  it("GET /api/mobile/proyectos returns the active projects as { items, total }", async () => {
+    const { status, body } = await mobileList("/proyectos");
+    expect(status).toBe(200);
+    expect(Object.keys(body).sort()).toEqual(["items", "total"]);
+    expect(body.total).toBe(body.items.length);
+    expect(body.items.map((item) => item.id)).toEqual(expect.arrayContaining([projectId]));
+  });
+
+  it("GET /api/mobile/pensiones/proyecto/:id returns { items, total }, empty for a project without pensions", async () => {
+    expect((await mobileList(`/pensiones/proyecto/${projectId}`)).body.total).toBe(2);
+    expect((await mobileList(`/pensiones/proyecto/${emptyProjectId}`)).body).toEqual({ items: [], total: 0 });
+  });
+
+  it("GET /api/mobile/pension-pass/me returns the user's passes as { items, total }", async () => {
+    const { status, body } = await mobileList("/pension-pass/me");
+    expect(status).toBe(200);
+    expect(body.total).toBe(1);
+    expect(body.items).toHaveLength(1);
   });
 });

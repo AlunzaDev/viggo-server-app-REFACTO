@@ -7,7 +7,7 @@ import {
   isSuperAdminRequest,
 } from "../../middlewares";
 import { ErrorService } from "../../helpers/error.service";
-import { buildPaginatedResponse, listResponse, parsePaginationDateQuery } from "../../../application/services/shared/pagination-query";
+import { listResponse, parsePaginationDateQuery } from "../../../application/services/shared/pagination-query";
 import { PensionPassService } from "../../../application/services/pension/pension-pass.service";
 import { envs } from "../../../config";
 import { StripePlugin } from "../../../config/plugins/stripe.plugin";
@@ -230,7 +230,7 @@ export class PensionPassController {
       const { page, limit, from, to } = parsePaginationDateQuery(req.query);
       if (from !== undefined && to !== undefined && from > to) throw CustomError.badRequest("Rango de fechas invalido");
       const result = await this.service.getMyPensionPassMovements(uid, String(req.params.id), { page, limit, from, to });
-      return res.status(200).json(buildPaginatedResponse("pensionMoves", result.movements, result.total, page, limit));
+      return res.status(200).json({ items: result.movements, total: result.total });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

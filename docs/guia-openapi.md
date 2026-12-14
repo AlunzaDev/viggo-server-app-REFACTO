@@ -51,7 +51,6 @@ Excepciones (respuestas con colecciones que no son una lista de registros):
 
 | Ruta | Por qué |
 |---|---|
-| `GET /api/mobile/*` (proyectos, pensiones, tickets, pagos, pases y movimientos) | Pendiente de la #111: se cambian junto con la app Flutter |
 | `GET /api/sync/configuration/{proyectoId}` | Snapshot de configuración con varias colecciones para OPERATIVA |
 | `GET /api/sync/access-snapshot/{proyectoId}` | Snapshot de usuarios y perfiles para OPERATIVA |
 | `GET /api/heartbeat` | Resumen de monitoreo agrupado por proyecto |

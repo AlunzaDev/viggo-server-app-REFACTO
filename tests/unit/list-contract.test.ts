@@ -8,14 +8,7 @@ type Doc = {
 };
 
 /** GET responses that carry collections without being a list of records. Each one says why. */
-const PENDING_111 = "Pendiente de la #111: se cambia junto con la app Flutter";
 const NOT_LISTS: Record<string, string> = {
-  "/api/mobile/proyectos": PENDING_111,
-  "/api/mobile/pensiones/proyecto/{proyectoId}": PENDING_111,
-  "/api/mobile/tickets/history": PENDING_111,
-  "/api/mobile/payments/history": PENDING_111,
-  "/api/mobile/pension-pass/me": PENDING_111,
-  "/api/mobile/pension-pass/{id}/movements": PENDING_111,
   "/api/sync/configuration/{proyectoId}": "Snapshot de configuración con varias colecciones para OPERATIVA",
   "/api/sync/access-snapshot/{proyectoId}": "Snapshot de usuarios y perfiles para OPERATIVA",
   "/api/heartbeat": "Resumen de monitoreo agrupado por proyecto",

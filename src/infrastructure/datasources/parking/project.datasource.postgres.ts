@@ -81,10 +81,14 @@ const toRemoteSupportData = (remoteSupport: NonNullable<ProjectInput["remoteSupp
   updatedAt: remoteSupport.updatedAt ?? new Date(),
 });
 
-/** The project code comes from a sequence capped at 9999. */
+/** next_free_project_code() raises this when 0001..9999 are all taken. */
 const translateCodeExhausted = (error: unknown) =>
-  error instanceof Error && /reached maximum value of sequence/i.test(error.message)
-    ? CustomError.badRequest("Se alcanzo el limite de 9999 codigos de proyecto")
+  error instanceof Error && /project_code_exhausted/.test(error.message)
+    ? CustomError.conflict(
+        "Ya no quedan códigos de proyecto libres (0001 a 9999). Elimina un proyecto que no se use para liberar uno.",
+        undefined,
+        "PROJECT_CODE_EXHAUSTED",
+      )
     : error;
 
 const proyectoInUse = CustomError.conflict(
@@ -107,7 +111,7 @@ export class ProjectPostgresDatasource extends ProjectDatasource {
             coordinates: proyecto.coordinates as Prisma.InputJsonValue,
             ciudad: proyecto.ciudad,
             identificador: proyecto.identificador,
-            // Explicit codes are kept (imports); otherwise the sequence assigns one.
+            // Explicit codes are kept (imports); otherwise the database assigns the first free one.
             ...(proyecto.codigoProyecto ? { codigoProyecto: proyecto.codigoProyecto } : {}),
             ...(input.remoteSupport ? { remoteSupport: { create: toRemoteSupportData(input.remoteSupport) } } : {}),
           },

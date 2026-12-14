@@ -40,7 +40,7 @@ export const projectDocs: ApiDocs = (registry) => {
     path: "/api/proyectos",
     tags,
     summary: "Crear proyecto",
-    description: "Devuelve el proyecto y su token de vinculación. Admite JSON y multipart; si se adjunta image prevalece sobre img.",
+    description: "Devuelve el proyecto y su token de vinculación. Admite JSON y multipart; si se adjunta image prevalece sobre img. El código del proyecto es el primero libre de 0001 a 9999 (se reutilizan los de proyectos eliminados); si no queda ninguno responde 409 PROJECT_CODE_EXHAUSTED.",
     access: writeAccess,
     request: multipartBody(CreateProjectInputSchema, CreateProjectMultipartSchema),
     errors: [409],

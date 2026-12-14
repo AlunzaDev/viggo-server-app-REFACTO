@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../../src/generated/prisma/client";
 import { PostgresDatabase } from "../../src/data/postgres";
 
-// Verifies the rules the database enforces on its own (sequence, partial indexes,
+// Verifies the rules the database enforces on its own (project code, partial indexes,
 // CHECK constraints, foreign keys), independently of the datasources.
 let db: PrismaClient;
 const suffix = Date.now().toString(36);
@@ -48,11 +48,16 @@ describe("schema constraints", () => {
     expect(roles.map((rol) => rol.code)).toEqual(["ADMIN_ROLE", "CLIENT_ROLE", "PENSION_ROLE", "SUPER_ROLE"]);
   });
 
-  it("assigns increasing 4-digit project codes", async () => {
+  it("assigns the first free 4-digit project code", async () => {
     const first = await createProject("a");
     const second = await createProject("b");
     expect(first.codigoProyecto).toMatch(/^\d{4}$/);
-    expect(Number(second.codigoProyecto)).toBeGreaterThan(Number(first.codigoProyecto));
+    expect(second.codigoProyecto).toMatch(/^\d{4}$/);
+    expect(second.codigoProyecto).not.toBe(first.codigoProyecto);
+
+    await db.proyecto.delete({ where: { id: first.id } });
+    const third = await createProject("c");
+    expect(Number(third.codigoProyecto)).toBeLessThanOrEqual(Number(first.codigoProyecto));
   });
 
   it("rejects users with an unknown role or uppercase email", async () => {

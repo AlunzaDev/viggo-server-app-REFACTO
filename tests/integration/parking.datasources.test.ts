@@ -57,14 +57,15 @@ describe("ProjectPostgresDatasource", () => {
   let proyectoId = "";
   let token = "";
 
-  it("creates a project with a sequential code and a link token bound to it", async () => {
+  it("creates a project with a 4-digit code and a link token bound to it", async () => {
     const first = await proyectos.create(newProject("uno", { serverMac: "aa:bb:cc" }));
     const second = await proyectos.create(newProject("dos"));
     proyectoId = first.proyecto.id;
     token = first.installationLinkToken;
 
     expect(first.proyecto.codigoProyecto).toMatch(/^\d{4}$/);
-    expect(Number(second.proyecto.codigoProyecto)).toBe(Number(first.proyecto.codigoProyecto) + 1);
+    expect(second.proyecto.codigoProyecto).toMatch(/^\d{4}$/);
+    expect(second.proyecto.codigoProyecto).not.toBe(first.proyecto.codigoProyecto);
     expect(token.startsWith(`viggo-${first.proyecto.codigoProyecto}-`)).toBe(true);
     expect(first.proyecto.serverMac).toBe("AA:BB:CC");
     expect(first.proyecto.remoteSupport).toBeNull();
@@ -81,6 +82,33 @@ describe("ProjectPostgresDatasource", () => {
     expect((await proyectos.getInstallationLinkToken(proyectoId))?.installationLinkToken).toBe(
       regenerated?.installationLinkToken,
     );
+  });
+
+  it("gives distinct codes to concurrent creates and reuses the code of a deleted project", async () => {
+    const [a, b] = await Promise.all([proyectos.create(newProject("par-a")), proyectos.create(newProject("par-b"))]);
+    expect(a.proyecto.codigoProyecto).not.toBe(b.proyecto.codigoProyecto);
+
+    const freed = Number(b.proyecto.codigoProyecto);
+    await db.proyecto.delete({ where: { id: b.proyecto.id } });
+    const reused = await proyectos.create(newProject("reuse"));
+    expect(Number(reused.proyecto.codigoProyecto)).toBeLessThanOrEqual(freed);
+  });
+
+  it("answers 409 when every project code is taken", async () => {
+    const filler = tag("full-");
+    await db.$executeRaw`
+      INSERT INTO "proyectos" ("id", "nombre", "coordinates", "ciudad", "identificador", "codigo_proyecto", "updated_at")
+      SELECT gen_random_uuid(), 'lleno', '[0,0]'::jsonb, 'GDL', ${filler} || n, lpad(n::text, 4, '0'), now()
+      FROM generate_series(1, 9999) AS n
+      WHERE NOT EXISTS (SELECT 1 FROM "proyectos" WHERE "codigo_proyecto" = lpad(n::text, 4, '0'))`;
+    try {
+      await expect(proyectos.create(newProject("sin-codigo"))).rejects.toMatchObject({
+        statusCode: 409,
+        code: "PROJECT_CODE_EXHAUSTED",
+      });
+    } finally {
+      await db.proyecto.deleteMany({ where: { identificador: { startsWith: filler } } });
+    }
   });
 
   it("keeps an explicit project code and rejects a duplicated identifier", async () => {

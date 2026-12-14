@@ -300,8 +300,8 @@ model Proyecto {
   ciudad                         String
   direccion                      String    @default("")
   identificador                  String    @unique
-  /// Short human code "0001".."9999", assigned from proyecto_codigo_seq.
-  codigoProyecto                 String    @unique @default(dbgenerated("lpad((nextval('proyecto_codigo_seq'::regclass))::text, 4, '0'::text)")) @map("codigo_proyecto") @db.VarChar(4)
+  /// Short human code "0001".."9999": the first free one, so codes of deleted projects come back.
+  codigoProyecto                 String    @unique @default(dbgenerated("next_free_project_code()")) @map("codigo_proyecto") @db.VarChar(4)
   serverIp                       String    @default("") @map("server_ip")
   serverMac                      String    @default("") @map("server_mac")
   localApiBaseUrl                String    @default("") @map("local_api_base_url")

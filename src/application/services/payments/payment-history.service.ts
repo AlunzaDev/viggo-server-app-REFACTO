@@ -1,9 +1,6 @@
 import { CustomError } from "../../../domain/errors/custom.error";
 import { PaymentRepository } from "../../../domain/repositories/payments/payment.repository";
-import {
-  buildPaginatedResponse,
-  parsePaginationDateQuery,
-} from "../shared/pagination-query";
+import { parsePaginationDateQuery } from "../shared/pagination-query";
 
 type PaymentType = "ticket" | "pension" | "renewal" | "external";
 type PaymentStatus = "succeeded" | "pending" | "failed" | "refunded";
@@ -55,7 +52,7 @@ export class PaymentHistoryService {
       }),
     ]);
 
-    return buildPaginatedResponse("payments", payments, total, page, limit);
+    return { items: payments, total };
   }
 
   async getPaymentDetail(userId: string, paymentId: string) {

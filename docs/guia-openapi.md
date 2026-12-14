@@ -42,3 +42,22 @@ npm test
 ```
 
 `tests/unit/openapi.test.ts` exige un documento válido, cobertura total y acceso coherente entre Express y OpenAPI, sin excepciones. Revisa también que no haya líneas de más de 200 caracteres en archivos OpenAPI y que ningún esquema publique contraseñas, credenciales de proveedor o tokens de recuperación.
+
+## 5. Listas
+
+Toda lista de registros responde `{ items, total }`, con `page` y `limit` opcionales; sin ellos se devuelve completa (`listResponse` en `application/services/shared/pagination-query.ts`). `tests/unit/list-contract.test.ts` recorre el OpenAPI y falla si un `GET` responde un arreglo suelto o un objeto con arreglos que no sea exactamente `{ items, total }`.
+
+Excepciones (respuestas con colecciones que no son una lista de registros):
+
+| Ruta | Por qué |
+|---|---|
+| `GET /api/mobile/*` (proyectos, pensiones, tickets, pagos, pases y movimientos) | Pendiente de la #111: se cambian junto con la app Flutter |
+| `GET /api/sync/configuration/{proyectoId}` | Snapshot de configuración con varias colecciones para OPERATIVA |
+| `GET /api/sync/access-snapshot/{proyectoId}` | Snapshot de usuarios y perfiles para OPERATIVA |
+| `GET /api/heartbeat` | Resumen de monitoreo agrupado por proyecto |
+| `GET /api/proyectos/{id}/tarifa` | Tarifa vigente con su historial de versiones |
+| `GET /api/push/preferencias` | Preferencias de avisos del usuario por proyecto |
+| `GET /api/dashboard` y `GET /api/estadisticas` | Reportes compuestos |
+| `GET /api/ocupacion` y `GET /api/ocupacion/{proyectoId}/hoy` | Resúmenes de ocupación por proyecto y por hora |
+
+Para agregar una excepción hay que anotarla aquí y en `NOT_LISTS` de la prueba, con su razón.

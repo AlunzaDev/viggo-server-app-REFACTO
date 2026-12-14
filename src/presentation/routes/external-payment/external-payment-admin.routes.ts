@@ -6,7 +6,7 @@ import type { ExternalPaymentService } from "../../../application/services/exter
 import { CustomError } from "../../../domain/errors/custom.error";
 import { AuthMiddleware } from "../../middlewares";
 import { ErrorService } from "../../helpers/error.service";
-import { buildPaginatedResponse, parsePaginationDateQuery } from "../../../application/services/shared/pagination-query";
+import { parsePaginationDateQuery } from "../../../application/services/shared/pagination-query";
 import { buildExternalOrderRepository, buildExternalPaymentService } from "../../dependencies/external-payment.dependencies";
 
 const statuses = new Set(["quoted", "payment_pending", "paid", "confirmed", "confirmation_failed", "expired", "refunded"]);
@@ -37,14 +37,14 @@ export const externalPaymentAdminRoutes = (
     if (provider !== undefined && (typeof provider !== "string" || !/^[a-z0-9_-]{1,64}$/.test(provider))) throw CustomError.badRequest("provider invalido");
     if (userId !== undefined && (typeof userId !== "string" || !uuid(userId))) throw CustomError.badRequest("userId invalido");
     const result = await orders.listAdmin({ id: id as string | undefined, status: status as ExternalOrderStatus | undefined, provider: provider as string | undefined, userId: userId as string | undefined, from, to }, page, limit);
-    return buildPaginatedResponse("orders", result.orders, result.total, page, limit);
+    return { items: result.orders, total: result.total };
   }));
   router.get("/orders/:id/events", handle(async req => {
     const id = orderId(req);
     const { page, limit } = parsePaginationDateQuery(req.query);
     if (!await orders.find(id)) throw CustomError.notFound("Orden externa no encontrada");
     const result = await orders.events(id, page, limit);
-    return buildPaginatedResponse("events", result.events, result.total, page, limit);
+    return { items: result.events, total: result.total };
   }));
   router.post("/orders/:id/retry-confirmation", handle(async req => {
     await service.retryConfirmation(orderId(req), (req as Request & { uid: string }).uid, req.body?.reason);

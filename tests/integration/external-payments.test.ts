@@ -194,12 +194,12 @@ describe("external payments: PostgreSQL, HTTP provider, authenticated API and St
   it("filters and paginates admin orders and events with no client secrets", async () => {
     await resolveOrder(); quote.reference = randomUUID(); await resolveOrder();
     const result = await request("GET", `/admin-api/orders?userId=${user}&status=quoted&provider=seguripass&limit=1`, undefined, superToken);
-    expect(result.status).toBe(200); expect(result.body.orders).toHaveLength(1); expect(result.body.total).toBeGreaterThanOrEqual(2);
-    expect(result.body.orders[0]).not.toHaveProperty("clientSecret"); expect(result.body.orders[0]).not.toHaveProperty("leaseOwner");
-    const events = await request("GET", `/admin-api/orders/${result.body.orders[0].id}/events?limit=1`, undefined, superToken);
-    expect(events.body.events[0].kind).toBe("quoted");
-    const byId = await request("GET", `/admin-api/orders?id=${result.body.orders[0].id}`, undefined, superToken);
-    expect(byId.body.orders.map((item: { id: string }) => item.id)).toEqual([result.body.orders[0].id]);
+    expect(result.status).toBe(200); expect(result.body.items).toHaveLength(1); expect(result.body.total).toBeGreaterThanOrEqual(2);
+    expect(result.body.items[0]).not.toHaveProperty("clientSecret"); expect(result.body.items[0]).not.toHaveProperty("leaseOwner");
+    const events = await request("GET", `/admin-api/orders/${result.body.items[0].id}/events?limit=1`, undefined, superToken);
+    expect(events.body.items[0].kind).toBe("quoted");
+    const byId = await request("GET", `/admin-api/orders?id=${result.body.items[0].id}`, undefined, superToken);
+    expect(byId.body.items.map((item: { id: string }) => item.id)).toEqual([result.body.items[0].id]);
     for (const query of ["id=bad", "status=bad", "page=1.5", "limit=101", "userId=bad", "provider=a%2Fb", "from=999999999999999999", "from=100&to=1", "status=paid&status=quoted"]) {
       expect((await request("GET", `/admin-api/orders?${query}`, undefined, superToken)).status).toBe(400);
     }

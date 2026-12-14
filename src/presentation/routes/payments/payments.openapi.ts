@@ -2,7 +2,7 @@ import type { ApiDocs } from "../../openapi/document";
 import { ACCESS, defineRoute, idParams, jsonBody, jsonResponse as json } from "../../openapi/common";
 import { z } from "../../openapi/zod";
 import { PAYMENT_STATUSES, PAYMENT_TYPES } from "../../../domain/entities/payments/payment.entity";
-import { IdempotencyHeadersSchema, PaginationQuerySchema, PaymentResponseSchema, StripePensionIntentSchema, StripePensionInputSchema, paginatedResponse } from "../../openapi/payment-schemas";
+import { IdempotencyHeadersSchema, PaginationQuerySchema, PaymentResponseSchema, StripePensionIntentSchema, StripePensionInputSchema, listResponse } from "../../openapi/payment-schemas";
 
 const tags = ["Pagos"];
 const access = { ...ACCESS.admin, modules: [["payments"]] };
@@ -21,7 +21,7 @@ export const paymentDocs: ApiDocs = (registry) => {
     summary: "Consultar historial de pagos",
     access: access,
     request: { query: paymentQuery },
-    responses: { 200: json(paginatedResponse("payments", PaymentResponseSchema), "Respuesta correcta") },
+    responses: { 200: json(listResponse(PaymentResponseSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "get",

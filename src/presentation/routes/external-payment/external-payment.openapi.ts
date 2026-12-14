@@ -1,7 +1,7 @@
 import type { ApiDocs } from "../../openapi/document";
 import { ACCESS, ApiErrorSchema, defineRoute, idParams, jsonBody, jsonResponse as json } from "../../openapi/common";
 import { z } from "../../openapi/zod";
-import { PaginationQuerySchema, paginatedResponse } from "../../openapi/payment-schemas";
+import { PaginationQuerySchema, listResponse } from "../../openapi/payment-schemas";
 import {
   ExternalOrderSchema,
   ExternalOrderAdminSchema,
@@ -66,7 +66,7 @@ export const externalPaymentDocs: ApiDocs = (registry) => {
     summary: "Listar órdenes externas",
     access: adminAccess,
     request: { query: orderQuery },
-    responses: { 200: json(paginatedResponse("orders", ExternalOrderAdminSchema), "Respuesta correcta") },
+    responses: { 200: json(listResponse(ExternalOrderAdminSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "get",
@@ -76,7 +76,7 @@ export const externalPaymentDocs: ApiDocs = (registry) => {
     access: adminAccess,
     request: { params: id, query: PaginationQuerySchema },
     errors: [404],
-    responses: { 200: json(paginatedResponse("events", ExternalOrderEventSchema), "Respuesta correcta") },
+    responses: { 200: json(listResponse(ExternalOrderEventSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "post",

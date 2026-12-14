@@ -5,7 +5,7 @@ import { Router } from "express";
 import {
   buildMobileOperationController,
   buildProjectController,
-  buildPensionController,
+  buildMobilePensionController,
   buildPensionPassController,
   buildStripePaymentController,
 } from "../../dependencies";
@@ -17,10 +17,11 @@ export class MobileOperationRoutes {
     const pensionController = buildPensionPassController();
     const stripeController = buildStripePaymentController();
     const projects = buildProjectController();
-    const pensions = buildPensionController();
+    const pensions = buildMobilePensionController();
     // All authenticated mobile users need active polygons to determine their current parking.
     router.get("/proyectos", projects.getMobileParkingAreas);
     router.get("/proyectos/:id", projects.getProjectById);
+    // Clients have no assigned projects: the app offers the active pensions of any active project.
     router.get("/pensiones/proyecto/:proyectoId", pensions.getPensionsByProject);
     router.get("/pensiones/:id", pensions.getPensionById);
     router.post("/tickets", requireIdempotencyKey({ code: "VALIDATION_ERROR" }), validate({ body: CreateMobileTicketSchema }), controller.createTicket);

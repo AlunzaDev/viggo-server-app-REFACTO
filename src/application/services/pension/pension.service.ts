@@ -35,6 +35,24 @@ export class PensionService {
     return pension;
   }
 
+  /** What the app may offer: active pensions of an active project, whoever asks. */
+  async getOfferedPensionsByProject(proyectoId: string): Promise<PensionEntity[]> {
+    const proyecto = await this.projectRepository.findById(proyectoId);
+    if (!proyecto?.estado) {
+      throw CustomError.notFound("Proyecto no encontrado");
+    }
+    return (await this.pensionRepository.getByProject(proyectoId)).filter((pension) => pension.estado);
+  }
+
+  async getOfferedPensionById(id: string): Promise<PensionEntity> {
+    const pension = await this.pensionRepository.findById(id);
+    const proyecto = pension?.estado ? await this.projectRepository.findById(pension.proyecto) : null;
+    if (!pension || !proyecto?.estado) {
+      throw CustomError.notFound("Pension no encontrada");
+    }
+    return pension;
+  }
+
   async getPensionsByProject(proyectoId: string): Promise<PensionEntity[]> {
     const proyecto = await this.projectRepository.findById(proyectoId);
 

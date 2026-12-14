@@ -57,7 +57,6 @@ beforeAll(async () => {
   const mobileUser = await db().usuario.create({ data: {
     nombre: "Lista", apellido: "movil", correo: `list-mobile-${tag}@example.test`, telefono: `lsm${tag}`,
     password: "unused", emailValidated: true, rol: "CLIENT_ROLE", allowedApps: ["OPERATIVE_MOBILE"],
-    parkings: { create: [{ proyectoId: projectId }, { proyectoId: emptyProjectId }] },
   } });
   userIds.push(mobileUser.id);
   await db().pensionPass.create({ data: { pensionId, usuarioId: mobileUser.id, name: `${tag}-mobile`, idPass: `list-${tag}-mobile` } });

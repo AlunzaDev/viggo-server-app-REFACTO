@@ -21,6 +21,7 @@ let activePensionId = "";
 let inactivePensionId = "";
 let pensionOfInactiveProjectId = "";
 let clientHeaders: Record<string, string> = {};
+let clientId = "";
 let adminHeaders: Record<string, string> = {};
 let server: Server;
 let api = "";
@@ -47,6 +48,8 @@ beforeAll(async () => {
     password: "unused", emailValidated: true, rol: "CLIENT_ROLE", allowedApps: ["OPERATIVE_MOBILE"],
   } });
   userIds.push(client.id);
+  clientId = client.id;
+  await db().pensionPass.create({ data: { pensionId: activePensionId, name: "Libre", idPass: `app-free-${tag}`, estado: true } });
   clientHeaders = { Authorization: `Bearer ${String(await JwtPlugin.generateToken({ id: client.id, app: "OPERATIVE_MOBILE" }))}` };
 
   profileId = (await db().permissionProfile.create({ data: { app: "ADMIN_WEB", nombre: `app-admin-${tag}`, modules: ["pensions"] } })).id;
@@ -68,6 +71,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
+  await db().pensionPass.deleteMany({ where: { pension: { proyectoId: { in: projectIds } } } });
   await db().pension.deleteMany({ where: { proyectoId: { in: projectIds } } });
   await db().usuario.deleteMany({ where: { id: { in: userIds } } });
   await db().proyecto.deleteMany({ where: { id: { in: projectIds } } });
@@ -101,5 +105,31 @@ describe("pensions offered by the app to a client without assigned projects", ()
   it("keeps the ADMIN routes limited to the admin's own projects", async () => {
     expect((await get(`/pensiones/proyecto/${activeProjectId}`, adminHeaders)).status).toBe(403);
     expect((await get(`/pensiones/${activePensionId}`, adminHeaders)).status).toBe(403);
+  });
+});
+
+describe("the client's passes carry the names the app shows", () => {
+  type MobilePass = { id: string; pension: string; pensionNombre: string; proyecto: string; proyectoNombre: string; usuario?: string };
+  const names = { pensionNombre: `App activa ${tag}`, proyectoNombre: `App activo ${tag}` };
+  let passId = "";
+
+  it("precontracts a free pass and returns it with its pension and parking names", async () => {
+    const res = await fetchContract(`${api}/mobile/pension-pass/precontract`, {
+      method: "POST",
+      headers: { ...clientHeaders, "Content-Type": "application/json", "Idempotency-Key": `app-pre-${tag}-000000000000` },
+      body: JSON.stringify({ pensionId: activePensionId, contractMonths: 1 }),
+    });
+    expect(res.status).toBe(200);
+    const { pensionPass } = await res.json() as { pensionPass: MobilePass };
+    passId = pensionPass.id;
+    expect(pensionPass).toMatchObject({ usuario: clientId, pension: activePensionId, pensionNombre: names.pensionNombre, proyecto: activeProjectId, proyectoNombre: names.proyectoNombre });
+  });
+
+  it("lists and shows the client's pass with the same names", async () => {
+    const list = await (await get("/mobile/pension-pass/me", clientHeaders)).json() as { items: MobilePass[]; total: number };
+    expect(list.total).toBe(1);
+    expect(list.items[0]).toMatchObject({ id: passId, pensionNombre: names.pensionNombre, proyecto: activeProjectId, proyectoNombre: names.proyectoNombre });
+    const detail = await (await get(`/mobile/pension-pass/${passId}`, clientHeaders)).json() as { pensionPass: MobilePass };
+    expect(detail.pensionPass).toMatchObject({ id: passId, pensionNombre: names.pensionNombre, proyectoNombre: names.proyectoNombre });
   });
 });

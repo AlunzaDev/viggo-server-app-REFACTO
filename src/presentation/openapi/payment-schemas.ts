@@ -47,6 +47,10 @@ export const PensionMovementSchema = z.strictObject({
 }).meta({ id: "PensionMovement" });
 export const PensionResponse = z.strictObject({ pension: PensionResponseSchema });
 export const PensionPassResponse = z.strictObject({ pensionPass: PensionPassResponseSchema });
+export const MobilePensionPassSchema = PensionPassResponseSchema.extend({
+  pensionNombre: text, proyecto: text, proyectoNombre: text,
+}).meta({ id: "MobilePensionPass" });
+export const MobilePensionPassResponse = z.strictObject({ pensionPass: MobilePensionPassSchema });
 
 const paymentFields = {
   id: text, type: z.enum(PAYMENT_TYPES), concept: text, amount: number, currency: text,

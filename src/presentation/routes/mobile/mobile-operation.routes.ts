@@ -6,7 +6,7 @@ import {
   buildMobileOperationController,
   buildProjectController,
   buildMobilePensionController,
-  buildPensionPassController,
+  buildMobilePensionPassController,
   buildStripePaymentController,
 } from "../../dependencies";
 
@@ -14,7 +14,7 @@ export class MobileOperationRoutes {
   static get routes() {
     const router = Router();
     const controller = buildMobileOperationController();
-    const pensionController = buildPensionPassController();
+    const pensionController = buildMobilePensionPassController();
     const stripeController = buildStripePaymentController();
     const projects = buildProjectController();
     const pensions = buildMobilePensionController();

@@ -9,6 +9,8 @@ import {
 import { ErrorService } from "../../helpers/error.service";
 import { listResponse, parsePaginationDateQuery } from "../../../application/services/shared/pagination-query";
 import { PensionPassService } from "../../../application/services/pension/pension-pass.service";
+import type { PensionPassPresenter } from "../../../application/services/pension/mobile-pension-pass.view";
+import type { PensionPassEntity } from "../../../domain/entities/pension/pension-pass.entity";
 import { envs } from "../../../config";
 import { StripePlugin } from "../../../config/plugins/stripe.plugin";
 import { CustomError } from "../../../domain/errors/custom.error";
@@ -24,7 +26,11 @@ export class PensionPassController {
     private readonly payments: PaymentRepository,
     private readonly pensionPasses: PensionPassRepository,
     private readonly pensions: PensionRepository,
+    /** How the user's own passes go out: ADMIN as stored, the app with pension and parking names. */
+    private readonly presentPasses: PensionPassPresenter = async (passes) => passes,
   ) {}
+
+  private presentPass = async (pass: PensionPassEntity) => (await this.presentPasses([pass]))[0];
 
   createPensionPass = async (req: Request, res: Response) => {
     try {
@@ -105,7 +111,7 @@ export class PensionPassController {
       const uid = (req as AuthenticatedRequest).uid;
       if (!uid) throw CustomError.unauthorized("No autorizado");
       return res.status(200).json(
-        listResponse(await this.service.getPensionPassesByUser(uid), req.query),
+        listResponse(await this.presentPasses(await this.service.getPensionPassesByUser(uid)), req.query),
       );
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -120,7 +126,7 @@ export class PensionPassController {
       const contractMonths = Number((req.body as { contractMonths?: unknown }).contractMonths ?? 1);
       if (!pensionId) throw CustomError.badRequest("'pensionId' es requerido");
       return res.status(200).json({
-        pensionPass: await this.service.precontractPensionPass(uid, pensionId, contractMonths, String(res.locals.idempotencyKey)),
+        pensionPass: await this.presentPass(await this.service.precontractPensionPass(uid, pensionId, contractMonths, String(res.locals.idempotencyKey))),
       });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -136,7 +142,7 @@ export class PensionPassController {
       const operationKey = String(res.locals.idempotencyKey);
       await this.requireSucceededPayment(uid, String(req.params.id), "renewal", paymentIntentId, contractMonths, operationKey);
       return res.status(200).json({
-        pensionPass: await this.service.renewPensionPass(uid, String(req.params.id), contractMonths, operationKey),
+        pensionPass: await this.presentPass(await this.service.renewPensionPass(uid, String(req.params.id), contractMonths, operationKey)),
       });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -151,7 +157,7 @@ export class PensionPassController {
       const operationKey = String(res.locals.idempotencyKey);
       await this.requireSucceededPayment(uid, String(req.params.id), "pension", paymentIntentId, 1, operationKey);
       return res.status(200).json({
-        pensionPass: await this.service.contractPensionPass(uid, String(req.params.id), operationKey),
+        pensionPass: await this.presentPass(await this.service.contractPensionPass(uid, String(req.params.id), operationKey)),
       });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -242,7 +248,7 @@ export class PensionPassController {
       if (!uid) throw CustomError.unauthorized("No autorizado");
       const pensionPass = await this.service.getPensionPassById(String(req.params.id));
       if (pensionPass.usuario !== uid) throw CustomError.notFound("PensionPass no encontrado");
-      return res.status(200).json({ pensionPass });
+      return res.status(200).json({ pensionPass: await this.presentPass(pensionPass) });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
     }

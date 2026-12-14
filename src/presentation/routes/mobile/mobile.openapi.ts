@@ -16,8 +16,8 @@ import {
   MobileParkingAreaSchema,
   PensionResponse,
   PensionResponseSchema,
-  PensionPassResponse,
-  PensionPassResponseSchema,
+  MobilePensionPassResponse,
+  MobilePensionPassSchema,
   PensionMovementSchema,
   MobilePaymentSchema,
   MobileTicketIntentSchema,
@@ -181,7 +181,7 @@ export const mobileDocs: ApiDocs = (registry) => {
     tags: tags,
     summary: "Consultar mis pases",
     access: access,
-    responses: { 200: json(listResponse(PensionPassResponseSchema), "Respuesta correcta") },
+    responses: { 200: json(listResponse(MobilePensionPassSchema), "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "post",
@@ -191,7 +191,7 @@ export const mobileDocs: ApiDocs = (registry) => {
     access: access,
     request: { headers: IdempotencyHeadersSchema, ...jsonBody(PrecontractInputSchema) },
     errors: [404, 409],
-    responses: { 200: json(PensionPassResponse, "Respuesta correcta") },
+    responses: { 200: json(MobilePensionPassResponse, "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "patch",
@@ -201,7 +201,7 @@ export const mobileDocs: ApiDocs = (registry) => {
     access: access,
     request: { params: id, headers: IdempotencyHeadersSchema, ...jsonBody(RenewPassInputSchema) },
     errors: [404, 409],
-    responses: { 200: json(PensionPassResponse, "Respuesta correcta") },
+    responses: { 200: json(MobilePensionPassResponse, "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "patch",
@@ -211,7 +211,7 @@ export const mobileDocs: ApiDocs = (registry) => {
     access: access,
     request: { params: id, headers: IdempotencyHeadersSchema, ...jsonBody(ContractPassInputSchema) },
     errors: [404, 409],
-    responses: { 200: json(PensionPassResponse, "Respuesta correcta") },
+    responses: { 200: json(MobilePensionPassResponse, "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "get",
@@ -221,7 +221,7 @@ export const mobileDocs: ApiDocs = (registry) => {
     access: access,
     request: { params: id },
     errors: [404],
-    responses: { 200: json(PensionPassResponse, "Respuesta correcta") },
+    responses: { 200: json(MobilePensionPassResponse, "Respuesta correcta") },
   }));
   registry.registerPath(defineRoute({
     method: "post",

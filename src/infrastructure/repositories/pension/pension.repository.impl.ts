@@ -24,8 +24,9 @@ export class PensionRepositoryImpl implements PensionRepository {
     update(
         id: string,
         pension: Partial<Omit<PensionEntity, "id">>,
+        expectedUpdatedAt?: number,
     ): Promise<PensionEntity | null> {
-        return this.pensionDatasource.update(id, pension);
+        return this.pensionDatasource.update(id, pension, expectedUpdatedAt);
     }
 
     delete(id: string): Promise<PensionEntity | null> {

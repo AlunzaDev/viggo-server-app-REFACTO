@@ -28,8 +28,9 @@ export class UserRepositoryImpl implements UserRepository {
   update(
     id: string,
     usuario: Partial<Omit<UserEntity, "id">>,
+    expectedUpdatedAt?: number,
   ): Promise<UserEntity | null> {
-    return this.userDatasource.update(id, usuario);
+    return this.userDatasource.update(id, usuario, expectedUpdatedAt);
   }
 
   delete(id: string): Promise<UserEntity | null> {

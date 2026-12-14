@@ -94,8 +94,9 @@ export class PensionPassRepositoryImpl implements PensionPassRepository {
     update(
         id: string,
         pensionPass: Partial<Omit<PensionPassEntity, "id">>,
+        expectedUpdatedAt?: number,
     ): Promise<PensionPassEntity | null> {
-        return this.pensionPassDatasource.update(id, pensionPass);
+        return this.pensionPassDatasource.update(id, pensionPass, expectedUpdatedAt);
     }
 
     delete(id: string): Promise<PensionPassEntity | null> {

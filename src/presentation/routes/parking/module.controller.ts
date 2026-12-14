@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import type { CreateModuleDto } from "../../../domain/dtos/parking/create-module.dto";
 import type { ModuleListQueryDto } from "../../../domain/dtos/parking/module-list-query.dto";
-import type { ModuleSubmoduleDto } from "../../../domain/dtos/parking/module-submodule.dto";
+import type { ModuleSubmoduleDto, UpdateModuleSubmoduleDto } from "../../../domain/dtos/parking/module-submodule.dto";
 import type { UpdateModuleDto } from "../../../domain/dtos/parking/update-module.dto";
 import type { ModuleEntity, ModuleSubmodule } from "../../../domain/entities/parking/module.entity";
 import { projectAccessFromRequest } from "../../middlewares";
@@ -28,6 +28,7 @@ const serializeModule = (modulo: ModuleEntity) => ({
   deviceRuntimeSnapshot: modulo.deviceRuntimeSnapshot,
   remoteSupport: modulo.remoteSupport,
   submodulos: modulo.submodulos,
+  updatedAt: modulo.updatedAt,
 });
 
 const serializeSubmodule = (submodulo: ModuleSubmodule) => ({
@@ -41,6 +42,7 @@ const serializeSubmodule = (submodulo: ModuleSubmodule) => ({
   coordinates: submodulo.coordinates,
   descripcion: submodulo.descripcion,
   estado: submodulo.estado,
+  updatedAt: submodulo.updatedAt,
 });
 
 /** HTTP for the device catalog; the rules and the user's scope live in ModuleCrudService. */
@@ -97,8 +99,8 @@ export class ModuleController {
 
   updateModule = async (req: Request, res: Response) => {
     try {
-      const dto = req.body as UpdateModuleDto;
-      const modulo = await this.modulos.updateModule(String(req.params.id), dto, projectAccessFromRequest(req));
+      const { expectedUpdatedAt, ...dto } = req.body as UpdateModuleDto;
+      const modulo = await this.modulos.updateModule(String(req.params.id), dto, projectAccessFromRequest(req), expectedUpdatedAt);
       return res.status(200).json({ modulo: serializeModule(modulo) });
     } catch (error) {
       return ErrorService.handleApiError(error, res);
@@ -137,8 +139,8 @@ export class ModuleController {
 
   updateSubmodule = async (req: Request, res: Response) => {
     try {
-      const dto = req.body as ModuleSubmoduleDto;
-      const submodulo = await this.modulos.updateSubmodule(String(req.params.id), String(req.params.submoduloId), dto, projectAccessFromRequest(req));
+      const { expectedUpdatedAt, ...dto } = req.body as UpdateModuleSubmoduleDto;
+      const submodulo = await this.modulos.updateSubmodule(String(req.params.id), String(req.params.submoduloId), dto, projectAccessFromRequest(req), expectedUpdatedAt);
       return res.status(200).json({ submodulo: serializeSubmodule(submodulo) });
     } catch (error) {
       return ErrorService.handleApiError(error, res);

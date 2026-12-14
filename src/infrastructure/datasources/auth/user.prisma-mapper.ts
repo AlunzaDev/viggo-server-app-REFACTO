@@ -30,6 +30,7 @@ export const toUserEntity = (row: UserRow): UserEntity =>
     allowedApps: row.allowedApps,
     appPermissions: row.appPermissions,
     sessionVersion: row.sessionVersion,
+    updatedAt: row.updatedAt,
   });
 
 type UserInput = Partial<Omit<UserEntity, "id">>;

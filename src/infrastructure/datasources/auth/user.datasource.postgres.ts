@@ -4,7 +4,7 @@ import { UserDatasource } from "../../../domain/datasources/auth/user.datasource
 import { UserEntity } from "../../../domain/entities/auth/user.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { deleteManagedUserImage } from "../../../config/plugins/user-image.plugin";
-import { isUuid, withPrismaErrors } from "../postgres/prisma-errors";
+import { isUuid, versionedErrors, versionedWhere, withPrismaErrors } from "../postgres/prisma-errors";
 import {
   toAppPermissionRows,
   toParkingRows,
@@ -25,6 +25,7 @@ export const writeUser = async (
   tx: Prisma.TransactionClient,
   id: string,
   usuario: Partial<Omit<UserEntity, "id">>,
+  expectedUpdatedAt?: number,
 ) => {
   if (usuario.parkings !== undefined) {
     await tx.usuarioParking.deleteMany({ where: { usuarioId: id } });
@@ -40,7 +41,7 @@ export const writeUser = async (
   }
   // A new password revokes every token issued before it.
   const sessionVersion = usuario.password !== undefined ? { increment: 1 } : undefined;
-  return tx.usuario.update({ where: { id }, data: { ...toUserScalars(usuario), sessionVersion }, include: usuarioInclude });
+  return tx.usuario.update({ where: versionedWhere(id, expectedUpdatedAt), data: { ...toUserScalars(usuario), sessionVersion }, include: usuarioInclude });
 };
 
 export const createUser = (usuario: Omit<UserEntity, "id">) =>
@@ -97,7 +98,7 @@ export class UserPostgresDatasource extends UserDatasource {
     return rows.map(toUserEntity);
   }
 
-  async update(id: string, usuario: Partial<Omit<UserEntity, "id">>): Promise<UserEntity | null> {
+  async update(id: string, usuario: Partial<Omit<UserEntity, "id">>, expectedUpdatedAt?: number): Promise<UserEntity | null> {
     const existing = isUuid(id)
       ? await PostgresDatabase.client.usuario.findUnique({ where: { id }, select: { img: true } })
       : null;
@@ -112,8 +113,8 @@ export class UserPostgresDatasource extends UserDatasource {
 
     try {
       const row = await withPrismaErrors(
-        () => PostgresDatabase.client.$transaction((tx) => writeUser(tx, id, usuario)),
-        { foreignKey: invalidReference },
+        () => PostgresDatabase.client.$transaction((tx) => writeUser(tx, id, usuario, expectedUpdatedAt)),
+        { foreignKey: invalidReference, ...versionedErrors(expectedUpdatedAt) },
       );
 
       if (nextImage !== undefined && nextImage !== previousImage) {

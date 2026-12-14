@@ -28,6 +28,7 @@ const providerFields = {
   timeoutMs: z.number(),
   authHeader: z.string(),
   verifiedAt: z.string().nullable(),
+  updatedAt: z.number().int().optional(),
 };
 const storedMapping = z.union([
   z.record(z.string(), z.unknown()),
@@ -68,7 +69,7 @@ export const ProviderConnectionResponseSchema = z.union([
 ]).meta({ id: "ProviderConnectionResponse" });
 const providerUpdateConflict = z.strictObject({
   ...ApiErrorSchema.shape,
-  code: z.enum(["CONFLICT", "PROVIDER_NOT_VERIFIED"]),
+  code: z.enum(["CONFLICT", "PROVIDER_NOT_VERIFIED", "CONCURRENT_UPDATE"]),
   statusCode: z.literal(409),
 });
 const providerTestUnavailable = z.strictObject({
@@ -112,7 +113,7 @@ export const paymentProviderDocs: ApiDocs = (registry) => {
     errors: [404],
     responses: {
       200: json(providerResponse, "Proveedor actualizado"),
-      409: json(providerUpdateConflict, "Conflicto o proveedor sin verificar"),
+      409: json(providerUpdateConflict, "Conflicto, proveedor sin verificar o editado por alguien más"),
     },
   }));
   registry.registerPath(defineRoute({

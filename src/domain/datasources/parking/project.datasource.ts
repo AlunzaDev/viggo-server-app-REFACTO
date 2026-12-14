@@ -20,6 +20,7 @@ export abstract class ProjectDatasource {
     abstract update(
         id: string,
         proyecto: Partial<Omit<ProjectEntity, "id">>,
+        expectedUpdatedAt?: number,
     ): Promise<ProjectEntity | null>;
     abstract delete(id: string): Promise<ProjectEntity | null>;
 }

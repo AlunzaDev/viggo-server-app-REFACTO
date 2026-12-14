@@ -1,3 +1,4 @@
+import { toEpochMs } from "../../helpers/epoch-ms";
 import { SUBMODULE_TYPES } from "@alunzadev/viggo-contracts";
 import { CustomError } from "../../errors/custom.error";
 import {
@@ -25,6 +26,8 @@ export interface ModuleSubmodule {
   coordinates?: [number, number];
   descripcion?: string;
   estado: boolean;
+  /** Last save (epoch ms); edits send it back as `expectedUpdatedAt`. */
+  updatedAt?: number;
 }
 
 export interface ModuleDeviceBinding {
@@ -104,6 +107,8 @@ export interface ModuleEntityOptions {
   deviceRuntimeSnapshot?: ModuleDeviceRuntimeSnapshot | null;
   remoteSupport?: ModuleRemoteSupport | null;
   submodulos?: ModuleSubmodule[];
+  /** Last save (epoch ms); edits send it back as `expectedUpdatedAt`. */
+  updatedAt?: number;
 }
 
 export type ModuleCreateValues = Omit<ModuleEntityOptions, "id">;
@@ -127,6 +132,7 @@ export class ModuleEntity {
   public deviceRuntimeSnapshot?: ModuleDeviceRuntimeSnapshot | null;
   public remoteSupport?: ModuleRemoteSupport | null;
   public submodulos: ModuleSubmodule[];
+  public updatedAt?: number;
 
   constructor(options: ModuleEntityOptions) {
     this.id = options.id;
@@ -145,6 +151,7 @@ export class ModuleEntity {
     this.deviceRuntimeSnapshot = options.deviceRuntimeSnapshot ?? null;
     this.remoteSupport = options.remoteSupport ?? null;
     this.submodulos = options.submodulos ?? [];
+    this.updatedAt = options.updatedAt;
   }
 
   get capabilities(): ModuleTypeCapabilities {
@@ -191,6 +198,7 @@ export class ModuleEntity {
       ),
       remoteSupport: parseRemoteSupport(object.remoteSupport),
       submodulos: parseSubmodules(object.submodulos),
+      updatedAt: toEpochMs(object.updatedAt),
     });
   }
 }
@@ -354,6 +362,7 @@ function parseSubmodule(value: unknown): ModuleSubmodule | null {
     coordinates: parseCoordinates(source.coordinates),
     descripcion: String(source.descripcion ?? "").trim() || undefined,
     estado: source.estado === undefined ? true : Boolean(source.estado),
+    updatedAt: toEpochMs(source.updatedAt),
   };
 }
 

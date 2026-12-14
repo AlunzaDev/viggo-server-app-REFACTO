@@ -1,5 +1,5 @@
 import { projectHttpFields, projectMultipartFields } from "./project-http-fields";
-import { z } from "../shared/zod";
+import { expectedUpdatedAt, expectedUpdatedAtInput, z } from "../shared/zod";
 import { trimmedText, nonEmptyText, optionalBoolean } from "./parking-fields";
 import { normalizeProjectCoordinates, normalizeProjectRemoteSupport, validTimeZone, capacity } from "./project-fields";
 
@@ -21,6 +21,7 @@ export const UpdateProjectSchema = z.object({
   img: trimmedText,
   descripcion: trimmedText,
   estado: optionalBoolean,
+  expectedUpdatedAt,
 }, { error: "Datos inválidos" }).transform((body) => ({
   nombre: body.nombre,
   coordinates: body.coordinates,
@@ -39,6 +40,7 @@ export const UpdateProjectSchema = z.object({
   estado: body.estado,
   zonaHoraria: body.zonaHoraria,
   capacidad: body.capacidad,
+  expectedUpdatedAt: body.expectedUpdatedAt,
 }));
 
 export type UpdateProjectDto = z.infer<typeof UpdateProjectSchema>;
@@ -46,6 +48,7 @@ export type UpdateProjectDto = z.infer<typeof UpdateProjectSchema>;
 export const UpdateProjectInputSchema = z.object({
   ...projectHttpFields,
   clearImage: z.union([z.boolean(), z.string()]).optional(),
+  expectedUpdatedAt: expectedUpdatedAtInput,
 }).refine((body) => UpdateProjectSchema.safeParse(body).success).meta({ id: "UpdateProjectInput" });
 
 export const UpdateProjectMultipartSchema = z.object({

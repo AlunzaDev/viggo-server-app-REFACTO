@@ -1,4 +1,4 @@
-import { z } from "../shared/zod";
+import { expectedUpdatedAt, expectedUpdatedAtInput, z } from "../shared/zod";
 
 export const UpdatePensionPassSchema = z.object({
   name: z.unknown().optional(),
@@ -12,6 +12,7 @@ export const UpdatePensionPassSchema = z.object({
   to: z.unknown().optional(),
   estado: z.unknown().optional(),
   usuario: z.unknown().optional(),
+  expectedUpdatedAt,
 }).transform((body) => {
   return {
     name: typeof body.name === "string" ? body.name.trim() : undefined,
@@ -25,6 +26,7 @@ export const UpdatePensionPassSchema = z.object({
     to: body.to !== undefined ? Number(body.to) : undefined,
     estado: typeof body.estado === "boolean" ? body.estado : undefined,
     usuario: typeof body.usuario === "string" ? body.usuario.trim() : undefined,
+    expectedUpdatedAt: body.expectedUpdatedAt,
   };
 });
 
@@ -34,4 +36,5 @@ export const UpdatePensionPassInputSchema = z.object({
   name: z.string().optional(), pension: z.string().optional(), idPass: z.string().optional(),
   vigent: z.boolean().optional(), antiPassback: z.boolean().optional(), inParking: z.boolean().optional(),
   created: z.number().optional(), from: z.number().optional(), to: z.number().optional(), estado: z.boolean().optional(), usuario: z.string().optional(),
+  expectedUpdatedAt: expectedUpdatedAtInput,
 }).refine((body) => UpdatePensionPassSchema.safeParse(body).success).meta({ id: "UpdatePensionPassInput" });

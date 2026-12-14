@@ -1,6 +1,6 @@
 import { moduleHttpFields, submoduleTypeInput } from "./module-http-fields";
 import { MODULE_SUBMODULE_TYPES, type ModuleSubmoduleType } from "../../entities/parking/module.entity";
-import { z, requiredText } from "../shared/zod";
+import { expectedUpdatedAt, expectedUpdatedAtInput, z, requiredText } from "../shared/zod";
 import { trimmedText, optionalBoolean, moduleCoordinates } from "./parking-fields";
 
 const submoduleFields = z.object({
@@ -45,3 +45,17 @@ export const ModuleSubmoduleInputSchema = z.object({
   submoduloId: z.string().optional(),
 }).refine((body) => ModuleSubmoduleSchema.safeParse(body).success)
   .meta({ id: "ModuleSubmoduleInput" });
+
+export const UpdateModuleSubmoduleSchema = submoduleFields.extend({ expectedUpdatedAt })
+  .transform(({ expectedUpdatedAt: expected, ...body }) => ({ ...ModuleSubmoduleSchema.parse(body), expectedUpdatedAt: expected }));
+
+export type UpdateModuleSubmoduleDto = z.infer<typeof UpdateModuleSubmoduleSchema>;
+
+export const UpdateModuleSubmoduleInputSchema = z.object({
+  ...moduleHttpFields,
+  nombre: z.string().trim().min(1),
+  tipo: submoduleTypeInput,
+  submoduloId: z.string().optional(),
+  expectedUpdatedAt: expectedUpdatedAtInput,
+}).refine((body) => UpdateModuleSubmoduleSchema.safeParse(body).success)
+  .meta({ id: "UpdateModuleSubmoduleInput" });

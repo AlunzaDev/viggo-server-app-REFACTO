@@ -29,6 +29,7 @@ export const PublicUserSchema = z
     appPermissions: z.array(
       z.strictObject({ app: UserAppSchema, permissionProfileId: z.string() }),
     ),
+    updatedAt: z.number().int().optional(),
   })
   .meta({ id: "PublicUser" });
 export const SessionUserSchema = z
@@ -52,5 +53,6 @@ export const PermissionProfileSchema = z
     descripcion: z.string().optional(),
     modules: z.array(UserModuleSchema),
     estado: z.boolean(),
+    updatedAt: z.number().int().optional(),
   })
   .meta({ id: "PermissionProfile" });

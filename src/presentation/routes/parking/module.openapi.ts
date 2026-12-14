@@ -4,7 +4,7 @@ import { ListPageQuerySchema, listResponse } from "../../openapi/payment-schemas
 import { z } from "../../openapi/zod";
 import { CreateModuleInputSchema } from "../../../domain/dtos/parking/create-module.dto";
 import { UpdateModuleInputSchema } from "../../../domain/dtos/parking/update-module.dto";
-import { ModuleSubmoduleInputSchema } from "../../../domain/dtos/parking/module-submodule.dto";
+import { ModuleSubmoduleInputSchema, UpdateModuleSubmoduleInputSchema } from "../../../domain/dtos/parking/module-submodule.dto";
 import { ModuleListQueryInputSchema } from "../../../domain/dtos/parking/module-list-query.dto";
 import { MODULE_TYPES } from "../../../domain/entities/parking/module-type.entity";
 import { MODULE_SUBMODULE_TYPES } from "../../../domain/entities/parking/module.entity";
@@ -33,6 +33,7 @@ export const SubmoduleResponseSchema = z.strictObject({
   nombre: z.string(),
   tipo: z.enum(MODULE_SUBMODULE_TYPES),
   estado: z.boolean(),
+  updatedAt: z.number().int().optional(),
 }).meta({ id: "ParkingSubmoduleResponse" });
 
 const fingerprintFields = { cpuSerial: text, machineId: text, primaryMac: text };
@@ -111,6 +112,7 @@ export const ModuleResponseSchema = z.strictObject({
   deviceRuntimeSnapshot: runtimeSnapshot.nullable(),
   remoteSupport: remoteSupport.nullable(),
   submodulos: z.array(SubmoduleResponseSchema),
+  updatedAt: z.number().int().optional(),
 }).meta({ id: "ParkingModuleResponse" });
 const moduleResponse = z.strictObject({ modulo: ModuleResponseSchema });
 export const ModuleListResponseSchema = listResponse(ModuleResponseSchema).meta({ id: "ParkingModuleListResponse" });
@@ -205,8 +207,8 @@ export const moduleDocs: ApiDocs = (registry) => {
     tags,
     summary: "Actualizar submódulo",
     access: writeAccess,
-    request: { params: submoduleParams, ...jsonBody(ModuleSubmoduleInputSchema) },
-    errors: [404],
+    request: { params: submoduleParams, ...jsonBody(UpdateModuleSubmoduleInputSchema) },
+    errors: [404, 409],
     responses: { 200: json(submoduleResponse, "Submódulo actualizado") },
   }));
   registry.registerPath(defineRoute({

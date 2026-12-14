@@ -86,9 +86,9 @@ export class ProjectService {
     return result;
   }
 
-  async updateProject(id: string, proyecto: Partial<Omit<ProjectEntity, "id">>, access: ProjectAccess): Promise<ProjectEntity> {
+  async updateProject(id: string, proyecto: Partial<Omit<ProjectEntity, "id">>, access: ProjectAccess, expectedUpdatedAt?: number): Promise<ProjectEntity> {
     this.ensureAccess(access, id);
-    const projectUpdated = await this.projectRepository.update(id, proyecto);
+    const projectUpdated = await this.projectRepository.update(id, proyecto, expectedUpdatedAt);
     if (!projectUpdated) throw CustomError.notFound("Proyecto no encontrado");
     return projectUpdated;
   }

@@ -49,7 +49,7 @@ export class PaymentProviderService {
     return this.repository.create({ ...data, active: data.integration === "viggo" ? data.active : false });
   }
 
-  async update(id: string, data: Partial<PaymentProviderInput>) {
+  async update(id: string, data: Partial<PaymentProviderInput>, expectedUpdatedAt?: number) {
     const current = await this.repository.findById(id);
     if (!current) throw CustomError.notFound("Proveedor no encontrado");
     const merged = { ...this.toInput(current), ...data };
@@ -66,7 +66,7 @@ export class PaymentProviderService {
       }
       data = { ...data, active: false };
     }
-    const result = await this.repository.update(id, data);
+    const result = await this.repository.update(id, data, expectedUpdatedAt);
     if (!result) throw CustomError.notFound("Proveedor no encontrado");
     return connectionChanged && current.verifiedAt ? (await this.repository.setVerifiedAt(id, null)) ?? result : result;
   }

@@ -2,7 +2,7 @@ import {
   PAYMENT_PROVIDER_INTEGRATIONS, PROVIDER_TIMEOUT_RANGE_MS, type PaymentProviderInput, type PaymentProviderIntegration,
 } from "../../entities/parking/payment-provider.entity";
 import { AMOUNT_UNITS, EXPIRES_FORMATS, QUOTE_STATUSES } from "../../entities/parking/provider-api-mapping";
-import { z, requiredText } from "../shared/zod";
+import { expectedUpdatedAt, expectedUpdatedAtInput, z, requiredText } from "../shared/zod";
 import { trimmedText } from "./parking-fields";
 
 const active = z.unknown().optional().transform((value) =>
@@ -54,9 +54,11 @@ export const CreatePaymentProviderSchema = z.object({
 export const UpdatePaymentProviderSchema = z.object({
   nombre: trimmedText.refine((value) => value === undefined || value.length > 0, "'nombre' no puede estar vacío"),
   ...fields,
-}, { error: "Datos inválidos" }).transform((body) => Object.fromEntries(
-  Object.entries(body).filter(([, value]) => value !== undefined),
-) as Partial<PaymentProviderInput>);
+  expectedUpdatedAt,
+}, { error: "Datos inválidos" }).transform(({ expectedUpdatedAt: expected, ...body }) => ({
+  ...Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined)) as Partial<PaymentProviderInput>,
+  expectedUpdatedAt: expected,
+}));
 
 export type CreatePaymentProviderDto = z.infer<typeof CreatePaymentProviderSchema>;
 export type UpdatePaymentProviderDto = z.infer<typeof UpdatePaymentProviderSchema>;
@@ -121,12 +123,12 @@ const providerMultipartFields = {
 export const CreatePaymentProviderInputSchema = z.object({ nombre: providerName, ...providerInputFields })
   .refine((body) => CreatePaymentProviderSchema.safeParse(body).success)
   .meta({ id: "CreatePaymentProviderInput" });
-export const UpdatePaymentProviderInputSchema = z.object({ nombre: providerName.optional(), ...providerInputFields })
+export const UpdatePaymentProviderInputSchema = z.object({ nombre: providerName.optional(), ...providerInputFields, expectedUpdatedAt: expectedUpdatedAtInput })
   .refine((body) => UpdatePaymentProviderSchema.safeParse(body).success)
   .meta({ id: "UpdatePaymentProviderInput" });
 export const CreatePaymentProviderMultipartSchema = z.object({ nombre: providerName, ...providerMultipartFields })
   .refine((body) => CreatePaymentProviderSchema.safeParse(body).success)
   .meta({ id: "CreatePaymentProviderMultipart" });
-export const UpdatePaymentProviderMultipartSchema = z.object({ nombre: providerName.optional(), ...providerMultipartFields })
+export const UpdatePaymentProviderMultipartSchema = z.object({ nombre: providerName.optional(), ...providerMultipartFields, expectedUpdatedAt: expectedUpdatedAtInput })
   .refine((body) => UpdatePaymentProviderSchema.safeParse(body).success)
   .meta({ id: "UpdatePaymentProviderMultipart" });

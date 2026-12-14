@@ -71,6 +71,7 @@ export class UserService {
   async updateUser(
     id: string,
     usuario: Partial<Omit<UserEntity, "id">>,
+    expectedUpdatedAt?: number,
   ): Promise<SafeUser> {
     const currentUser = await this.userRepository.findById(id);
 
@@ -110,6 +111,7 @@ export class UserService {
     const userUpdated = await this.userRepository.update(
       id,
       userToUpdate,
+      expectedUpdatedAt,
     );
 
     if (!userUpdated) {

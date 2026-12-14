@@ -56,12 +56,13 @@ export class PermissionProfileController {
 
   updateProfile = async (req: Request, res: Response) => {
     try {
-      const dto = req.body as UpdatePermissionProfileDto;
+      const { expectedUpdatedAt, ...dto } = req.body as UpdatePermissionProfileDto;
 
       const profile = await this.service.updateProfile(
         String(req.params.id),
         dto,
         getAuthenticatedRequestUser(req)?.id,
+        expectedUpdatedAt,
       );
 
       return res.status(200).json({

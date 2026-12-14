@@ -18,6 +18,7 @@ export abstract class PermissionProfileDatasource {
   abstract update(
     id: string,
     profile: Partial<Omit<PermissionProfileEntity, "id" | "app">>,
+    expectedUpdatedAt?: number,
   ): Promise<PermissionProfileEntity | null>;
 
   abstract delete(id: string): Promise<PermissionProfileEntity | null>;

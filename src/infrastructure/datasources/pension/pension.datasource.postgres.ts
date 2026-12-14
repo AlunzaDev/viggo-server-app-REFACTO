@@ -3,7 +3,7 @@ import type { Prisma } from "../../../generated/prisma/client";
 import { PensionDatasource } from "../../../domain/datasources/pension/pension.datasource";
 import { PensionEntity, type PensionValidezItemEntity } from "../../../domain/entities/pension/pension.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
-import { isUuid, withPrismaErrors } from "../postgres/prisma-errors";
+import { isUuid, versionedErrors, versionedWhere, withPrismaErrors } from "../postgres/prisma-errors";
 
 const pensionInclude = { horarios: { orderBy: { weekDay: "asc" } } } satisfies Prisma.PensionInclude;
 type PensionRow = Prisma.PensionGetPayload<{ include: typeof pensionInclude }>;
@@ -24,6 +24,7 @@ const toPensionEntity = (row: PensionRow) =>
     precio: row.precio.toNumber(),
     descripcion: row.descripcion,
     estado: row.estado,
+    updatedAt: row.updatedAt,
   });
 
 const invalidValidez = (message: string) => CustomError.badRequest(message, undefined, "VALIDATION_ERROR");
@@ -112,7 +113,7 @@ export class PensionPostgresDatasource extends PensionDatasource {
     return rows.map(toPensionEntity);
   }
 
-  async update(id: string, pension: PensionInput): Promise<PensionEntity | null> {
+  async update(id: string, pension: PensionInput, expectedUpdatedAt?: number): Promise<PensionEntity | null> {
     if (!isUuid(id)) return null;
     if (pension.proyecto !== undefined && !isUuid(pension.proyecto)) throw invalidProject;
     const horarios = pension.validez !== undefined ? toHorarioRows(pension.validez) : undefined;
@@ -125,9 +126,9 @@ export class PensionPostgresDatasource extends PensionDatasource {
             await tx.pensionHorario.deleteMany({ where: { pensionId: id } });
             await tx.pensionHorario.createMany({ data: horarios.map((horario) => ({ ...horario, pensionId: id })) });
           }
-          return tx.pension.update({ where: { id }, data: toPensionScalars(pension), include: pensionInclude });
+          return tx.pension.update({ where: versionedWhere(id, expectedUpdatedAt), data: toPensionScalars(pension), include: pensionInclude });
         }),
-      { foreignKey: invalidProject },
+      { foreignKey: invalidProject, ...versionedErrors(expectedUpdatedAt) },
     );
     return toPensionEntity(row);
   }

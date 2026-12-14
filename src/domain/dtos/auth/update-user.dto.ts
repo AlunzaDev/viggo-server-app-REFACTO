@@ -2,7 +2,7 @@ import { PASSWORD_POLICY_MESSAGE, PASSWORD_POLICY_REGEX } from "@alunzadev/viggo
 import { userHttpFields } from "./user-http-fields";
 import { isUserAppAccess, normalizeUserParkings, type UserAppAccess } from "../../constants";
 import type { UserAppPermission } from "../../entities/auth/user.entity";
-import { z } from "../shared/zod";
+import { expectedUpdatedAt, expectedUpdatedAtInput, z } from "../shared/zod";
 import { allowedApps, birthNumber, coordinates, optionalBoolean, optionalText, role } from "./user-fields";
 
 const permissions = z.custom<unknown[]>(Array.isArray, "'appPermissions' debe ser un arreglo")
@@ -44,20 +44,21 @@ export const UpdateUserSchema = z.object({
   img: z.string({ error: "'img' debe ser texto" }).trim().optional(),
   parkings: z.unknown().optional().transform((value) => value === undefined ? undefined : normalizeUserParkings(value)),
   google: optionalBoolean,
+  expectedUpdatedAt,
 }, { error: "Debes enviar al menos un campo para actualizar" }).refine((body) => !body.allowedApps || !body.appPermissions || body.appPermissions.every(
   (permission) => body.allowedApps?.includes(permission.app),
 ), {
   path: ["appPermissions"],
   message: "Cada asignación de permisos debe corresponder a una aplicación incluida en 'allowedApps'",
-}).refine((body) => Object.values(body).some((value) => value !== undefined), {
+}).refine(({ expectedUpdatedAt: _expected, ...body }) => Object.values(body).some((value) => value !== undefined), {
   message: "Debes enviar al menos un campo para actualizar",
 }).transform((body) => ({
   nombre: body.nombre, apellido: body.apellido, correo: body.correo, telefono: body.telefono,
   password: body.password, rol: body.rol, parkings: body.parkings, allowedApps: body.allowedApps,
   appPermissions: body.appPermissions, coordinates: body.coordinates, nacimiento: body.nacimiento,
-  img: body.img, google: body.google,
+  img: body.img, google: body.google, expectedUpdatedAt: body.expectedUpdatedAt,
 }));
 
 export type UpdateUserDto = z.infer<typeof UpdateUserSchema>;
 
-export const UpdateUserInputSchema = z.object({ ...userHttpFields, clearImage: z.union([z.boolean(), z.string()]).optional() }).partial().refine((body) => UpdateUserSchema.safeParse({ ...body, ...((body.clearImage === true || (typeof body.clearImage === "string" && ["true", "1", "yes", "on"].includes(body.clearImage.trim().toLowerCase()))) ? { img: "" } : {}) }).success, { message: "Datos inválidos" }).meta({ id: "UpdateUserInput", minProperties: 1 });
+export const UpdateUserInputSchema = z.object({ ...userHttpFields, clearImage: z.union([z.boolean(), z.string()]).optional(), expectedUpdatedAt: expectedUpdatedAtInput }).partial().refine((body) => UpdateUserSchema.safeParse({ ...body, ...((body.clearImage === true || (typeof body.clearImage === "string" && ["true", "1", "yes", "on"].includes(body.clearImage.trim().toLowerCase()))) ? { img: "" } : {}) }).success, { message: "Datos inválidos" }).meta({ id: "UpdateUserInput", minProperties: 1 });

@@ -126,7 +126,7 @@ export class PensionController {
       if (!canAccessProjectFromRequest(req, currentPension.proyecto)) {
         throw CustomError.forbidden("Acceso denegado");
       }
-      const updatePensionDto = req.body as UpdatePensionDto;
+      const { expectedUpdatedAt, ...updatePensionDto } = req.body as UpdatePensionDto;
       if (
         updatePensionDto?.proyecto &&
         !canAccessProjectFromRequest(req, updatePensionDto.proyecto)
@@ -134,7 +134,7 @@ export class PensionController {
         throw CustomError.forbidden("Acceso denegado");
       }
 
-      const pension = await this.pensionService.updatePension(id, updatePensionDto);
+      const pension = await this.pensionService.updatePension(id, updatePensionDto, expectedUpdatedAt);
       return res.status(200).json({ pension });
     } catch (error) {
       return ErrorService.handleApiError(error, res);

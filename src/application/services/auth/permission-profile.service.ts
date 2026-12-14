@@ -39,6 +39,7 @@ export class PermissionProfileService {
     id: string,
     profile: Partial<Omit<PermissionProfileEntity, "id" | "app">>,
     actorId?: string,
+    expectedUpdatedAt?: number,
   ): Promise<PermissionProfileEntity> {
     const currentProfile = await this.repository.findById(id);
 
@@ -62,7 +63,7 @@ export class PermissionProfileService {
       }
     }
 
-    const updated = await this.repository.update(id, profile);
+    const updated = await this.repository.update(id, profile, expectedUpdatedAt);
 
     if (!updated) {
       throw CustomError.notFound("Perfil de permisos no encontrado");

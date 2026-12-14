@@ -1,3 +1,4 @@
+import { toEpochMs } from "../../helpers/epoch-ms";
 import {
   isUserAppAccess,
   isUserRole,
@@ -31,6 +32,8 @@ export interface UserEntityOptions {
   allowedApps: UserAppAccess[];
   appPermissions: UserAppPermission[];
   sessionVersion?: number;
+  /** Last save (epoch ms); edits send it back as `expectedUpdatedAt`. */
+  updatedAt?: number;
 }
 
 const normalizeUserAppPermissions = (
@@ -89,6 +92,7 @@ export class UserEntity {
   public allowedApps: UserAppAccess[];
   public appPermissions: UserAppPermission[];
   public sessionVersion?: number;
+  public updatedAt?: number;
 
   constructor(options: UserEntityOptions) {
     const {
@@ -109,6 +113,7 @@ export class UserEntity {
       allowedApps,
       appPermissions,
       sessionVersion,
+      updatedAt,
     } = options;
 
     this.id = id;
@@ -128,6 +133,7 @@ export class UserEntity {
     this.allowedApps = allowedApps;
     this.appPermissions = appPermissions;
     this.sessionVersion = sessionVersion ?? 0;
+    this.updatedAt = updatedAt;
   }
 
   static fromObject(object: Record<string, unknown>): UserEntity {
@@ -150,6 +156,7 @@ export class UserEntity {
       allowedApps,
       appPermissions,
       sessionVersion,
+      updatedAt,
     } = object;
 
     const usuarioId = id || (_id ? String(_id) : undefined);
@@ -224,6 +231,7 @@ export class UserEntity {
         normalizedAllowedApps,
       ),
       sessionVersion: Number.isInteger(sessionVersion) ? Number(sessionVersion) : 0,
+      updatedAt: toEpochMs(updatedAt),
     });
   }
 }

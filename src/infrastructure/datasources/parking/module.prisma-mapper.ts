@@ -34,6 +34,7 @@ export const toModuleEntity = (row: ModuleRow): ModuleEntity => {
     proyecto: row.proyectoId,
     tipo: row.tipo,
     estado: row.estado,
+    updatedAt: row.updatedAt,
     identificador: row.identificador,
     ip: row.ip,
     mac: row.mac,

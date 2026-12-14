@@ -1,4 +1,5 @@
 import { CustomError } from "../../errors/custom.error";
+import { toEpochMs } from "../../helpers/epoch-ms";
 import { DEFAULT_TIME_ZONE, isValidTimeZone } from "./time-zone";
 import {
     parseRemoteSupportProvider,
@@ -36,6 +37,8 @@ export interface ProjectEntityOptions {
     /** Parking spaces; null while not captured. */
     capacidad?: number | null;
     estado: boolean;
+    /** Last save (epoch ms); edits send it back as `expectedUpdatedAt`. */
+    updatedAt?: number;
 }
 
 export class ProjectEntity {
@@ -58,9 +61,10 @@ export class ProjectEntity {
     public zonaHoraria?: string;
     public capacidad?: number | null;
     public estado: boolean;
+    public updatedAt?: number;
 
     constructor(options: ProjectEntityOptions) {
-        const { id, nombre, coordinates, ciudad, direccion, identificador, codigoProyecto, serverIp, serverMac, localApiBaseUrl, paymentProvider, externalParkingId, paymentProviderId, remoteSupport, img, descripcion, zonaHoraria, capacidad, estado } =
+        const { id, nombre, coordinates, ciudad, direccion, identificador, codigoProyecto, serverIp, serverMac, localApiBaseUrl, paymentProvider, externalParkingId, paymentProviderId, remoteSupport, img, descripcion, zonaHoraria, capacidad, estado, updatedAt } =
             options;
 
         this.id = id;
@@ -82,10 +86,11 @@ export class ProjectEntity {
         this.zonaHoraria = zonaHoraria ?? DEFAULT_TIME_ZONE;
         this.capacidad = capacidad ?? null;
         this.estado = estado;
+        this.updatedAt = updatedAt;
     }
 
     static fromObject(object: { [key: string]: unknown }): ProjectEntity {
-        const { _id, id, nombre, coordinates, ciudad, direccion, identificador, codigoProyecto, serverIp, serverMac, localApiBaseUrl, paymentProvider, externalParkingId, paymentProviderId, remoteSupport, img, descripcion, zonaHoraria, capacidad, estado } =
+        const { _id, id, nombre, coordinates, ciudad, direccion, identificador, codigoProyecto, serverIp, serverMac, localApiBaseUrl, paymentProvider, externalParkingId, paymentProviderId, remoteSupport, img, descripcion, zonaHoraria, capacidad, estado, updatedAt } =
             object;
 
         const proyectoId = id || (_id ? String(_id) : undefined);
@@ -134,6 +139,7 @@ export class ProjectEntity {
             zonaHoraria: isValidTimeZone(zonaHoraria) ? zonaHoraria : DEFAULT_TIME_ZONE,
             capacidad: typeof capacidad === "number" && Number.isInteger(capacidad) && capacidad > 0 ? capacidad : null,
             estado: Boolean(estado),
+            updatedAt: toEpochMs(updatedAt),
         });
     }
 

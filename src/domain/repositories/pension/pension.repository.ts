@@ -8,6 +8,7 @@ export abstract class PensionRepository {
     abstract update(
         id: string,
         pension: Partial<Omit<PensionEntity, "id">>,
+        expectedUpdatedAt?: number,
     ): Promise<PensionEntity | null>;
     abstract delete(id: string): Promise<PensionEntity | null>;
     abstract cancel(input: {

@@ -182,7 +182,7 @@ export class PensionPassController {
         to: dto.to,
         estado: dto.estado,
         usuario: dto.usuario,
-      });
+      }, dto.expectedUpdatedAt);
       return res.status(200).json({ pensionPass });
     } catch (error) {
       return ErrorService.handleApiError(error, res);

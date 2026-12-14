@@ -2,7 +2,7 @@ import { Router } from "express";
 import { validate } from "../../middlewares/validate.middleware";
 import { CreateModuleSchema } from "../../../domain/dtos/parking/create-module.dto";
 import { UpdateModuleSchema } from "../../../domain/dtos/parking/update-module.dto";
-import { ModuleSubmoduleSchema } from "../../../domain/dtos/parking/module-submodule.dto";
+import { ModuleSubmoduleSchema, UpdateModuleSubmoduleSchema } from "../../../domain/dtos/parking/module-submodule.dto";
 import { ModuleListQuerySchema } from "../../../domain/dtos/parking/module-list-query.dto";
 import { AUTH_ROLES } from "../../../domain/constants";
 import { buildModuleController } from "../../dependencies";
@@ -23,7 +23,7 @@ export class ModuleRoutes {
     router.post("/", AuthMiddleware.requireAuth, adminRoles, moduleAccess, validate({ body: CreateModuleSchema }), controller.createModule);
     router.post("/:id/submodulos", AuthMiddleware.requireAuth, adminRoles, moduleAccess, validate({ body: ModuleSubmoduleSchema }), controller.createSubmodule);
     router.patch("/:id/status", AuthMiddleware.requireAuth, adminRoles, moduleAccess, controller.updateModuleStatus);
-    router.patch("/:id/submodulos/:submoduloId", AuthMiddleware.requireAuth, adminRoles, moduleAccess, validate({ body: ModuleSubmoduleSchema }), controller.updateSubmodule);
+    router.patch("/:id/submodulos/:submoduloId", AuthMiddleware.requireAuth, adminRoles, moduleAccess, validate({ body: UpdateModuleSubmoduleSchema }), controller.updateSubmodule);
     router.patch("/:id", AuthMiddleware.requireAuth, adminRoles, moduleAccess, validate({ body: UpdateModuleSchema }), controller.updateModule);
     router.delete("/:id/submodulos/:submoduloId", AuthMiddleware.requireAuth, AuthMiddleware.requireRoles(AUTH_ROLES.SUPER), moduleAccess, controller.deleteSubmodule);
     router.delete("/:id", AuthMiddleware.requireAuth, AuthMiddleware.requireRoles(AUTH_ROLES.SUPER), moduleAccess, controller.deleteModule);

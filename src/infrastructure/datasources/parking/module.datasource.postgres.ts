@@ -4,7 +4,7 @@ import type { ModuleSubmoduleDto } from "../../../domain/dtos/parking/module-sub
 import type { ModuleEntity, ModuleSubmodule } from "../../../domain/entities/parking/module.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { UniqueConstraintError } from "../../../domain/errors/unique-constraint.error";
-import { isUuid, translatePrismaError, withPrismaErrors } from "../postgres/prisma-errors";
+import { isUuid, translatePrismaError, versionedErrors, versionedWhere, withPrismaErrors } from "../postgres/prisma-errors";
 import {
   fromCoordinates,
   moduloInclude,
@@ -116,7 +116,7 @@ export class ModulePostgresDatasource extends ModuleDatasource {
     return isUuid(proyectoId) ? this.getFiltered({ proyecto: proyectoId }) : Promise.resolve([]);
   }
 
-  async update(id: string, modulo: ModuleInput): Promise<ModuleEntity | null> {
+  async update(id: string, modulo: ModuleInput, expectedUpdatedAt?: number): Promise<ModuleEntity | null> {
     if (!isUuid(id)) return null;
     ensureProjectId(modulo.proyecto);
     if ((await this.modulos.count({ where: { id } })) === 0) return null;
@@ -136,9 +136,9 @@ export class ModulePostgresDatasource extends ModuleDatasource {
               data: modulo.submodulos.map((submodulo, position) => ({ ...toSubmoduleData(submodulo), moduloId: id, position })),
             });
           }
-          await tx.modulo.update({ where: { id }, data: toModuleScalars(modulo) });
+          await tx.modulo.update({ where: versionedWhere(id, expectedUpdatedAt), data: toModuleScalars(modulo) });
         }),
-      { foreignKey: invalidProject },
+      { foreignKey: invalidProject, ...versionedErrors(expectedUpdatedAt) },
     );
     // Read outside the transaction (see create).
     return this.findEntity(id);
@@ -170,6 +170,7 @@ export class ModulePostgresDatasource extends ModuleDatasource {
     id: string,
     submoduloId: string,
     submodulo: ModuleSubmoduleDto,
+    expectedUpdatedAt?: number,
   ): Promise<ModuleSubmodule | null> {
     await this.requireModule(id);
     const current = await PostgresDatabase.client.submodulo.findUnique({
@@ -181,11 +182,11 @@ export class ModulePostgresDatasource extends ModuleDatasource {
     const nextSubmoduleId = submodulo.submoduloId || submoduloId;
     try {
       await PostgresDatabase.client.submodulo.update({
-        where: { id: current.id },
+        where: versionedWhere(current.id, expectedUpdatedAt),
         data: toSubmoduleData({ ...submodulo, submoduloId: nextSubmoduleId }),
       });
     } catch (error) {
-      const translated = translatePrismaError(error);
+      const translated = translatePrismaError(error, versionedErrors(expectedUpdatedAt));
       throw translated instanceof UniqueConstraintError ? duplicatedSubmodule() : translated;
     }
 

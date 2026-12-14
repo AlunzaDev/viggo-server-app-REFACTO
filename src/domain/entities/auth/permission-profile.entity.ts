@@ -1,3 +1,4 @@
+import { toEpochMs } from "../../helpers/epoch-ms";
 import {
   isUserAppAccess,
   getInvalidUserModulesForApp,
@@ -14,6 +15,8 @@ export interface PermissionProfileEntityOptions {
   descripcion?: string;
   modules: UserModuleAccess[];
   estado: boolean;
+  /** Last save (epoch ms); edits send it back as `expectedUpdatedAt`. */
+  updatedAt?: number;
 }
 
 export class PermissionProfileEntity {
@@ -23,6 +26,7 @@ export class PermissionProfileEntity {
   public descripcion?: string;
   public modules: UserModuleAccess[];
   public estado: boolean;
+  public updatedAt?: number;
 
   constructor(options: PermissionProfileEntityOptions) {
     this.id = options.id;
@@ -31,6 +35,7 @@ export class PermissionProfileEntity {
     this.descripcion = options.descripcion;
     this.modules = options.modules;
     this.estado = options.estado;
+    this.updatedAt = options.updatedAt;
   }
 
   static fromObject(object: Record<string, unknown>): PermissionProfileEntity {
@@ -77,6 +82,7 @@ export class PermissionProfileEntity {
           : undefined,
       modules: normalizeUserModulesForApp(object.modules, object.app),
       estado: object.estado === undefined ? true : Boolean(object.estado),
+      updatedAt: toEpochMs(object.updatedAt),
     });
   }
 }

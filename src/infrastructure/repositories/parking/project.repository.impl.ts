@@ -36,8 +36,9 @@ export class ProjectRepositoryImpl implements ProjectRepository {
     update(
         id: string,
         proyecto: Partial<Omit<ProjectEntity, "id">>,
+        expectedUpdatedAt?: number,
     ): Promise<ProjectEntity | null> {
-        return this.projectDatasource.update(id, proyecto);
+        return this.projectDatasource.update(id, proyecto, expectedUpdatedAt);
     }
 
     delete(id: string): Promise<ProjectEntity | null> {

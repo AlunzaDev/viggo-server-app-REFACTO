@@ -55,11 +55,12 @@ export class UserController {
     try {
       const id = String(req.params.id);
 
-      const updateUserDto = req.body as UpdateUserDto;
+      const { expectedUpdatedAt, ...updateUserDto } = req.body as UpdateUserDto;
 
       const usuario = await this.userService.updateUser(
         id,
         updateUserDto,
+        expectedUpdatedAt,
       );
 
       return res.status(200).json({

@@ -453,6 +453,7 @@ model Submodulo {
   latitude      Float?
   descripcion   String        @default("")
   estado        Boolean       @default(true)
+  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   modulo Modulo @relation(fields: [moduloId], references: [id], onDelete: Cascade)
 

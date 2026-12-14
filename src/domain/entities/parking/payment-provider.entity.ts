@@ -1,3 +1,4 @@
+import { toEpochMs } from "../../helpers/epoch-ms";
 import { CustomError } from "../../errors/custom.error";
 import { validateProviderApiMapping, type ProviderApiMapping } from "./provider-api-mapping";
 
@@ -39,6 +40,8 @@ export class PaymentProviderEntity {
     public readonly apiMapping: ProviderApiMapping | null = null,
     /** Last successful connection test; cleared when the connection changes. External providers need it to be active. */
     public readonly verifiedAt: string | null = null,
+    /** Last save (epoch ms); edits send it back as `expectedUpdatedAt`. */
+    public readonly updatedAt?: number,
   ) {}
 
   static fromObject(value: Record<string, unknown>) {
@@ -62,6 +65,7 @@ export class PaymentProviderEntity {
       String(value.authHeader ?? "").trim(),
       value.apiMapping && typeof value.apiMapping === "object" ? (value.apiMapping as ProviderApiMapping) : null,
       value.verifiedAt instanceof Date ? value.verifiedAt.toISOString() : typeof value.verifiedAt === "string" ? value.verifiedAt : null,
+      toEpochMs(value.updatedAt),
     );
   }
 }

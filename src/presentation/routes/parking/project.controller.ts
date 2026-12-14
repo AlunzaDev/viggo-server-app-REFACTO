@@ -79,8 +79,8 @@ export class ProjectController {
 
   updateProject = async (req: Request, res: Response) => {
     try {
-      const dto = req.body as UpdateProjectDto;
-      return res.status(200).json({ proyecto: await this.proyectos.updateProject(String(req.params.id), dto, projectAccessFromRequest(req)) });
+      const { expectedUpdatedAt, ...dto } = req.body as UpdateProjectDto;
+      return res.status(200).json({ proyecto: await this.proyectos.updateProject(String(req.params.id), dto, projectAccessFromRequest(req), expectedUpdatedAt) });
     } catch (error) {
       if (req.file?.filename) deleteManagedProjectImage(`/uploads/projects/${req.file.filename}`);
       return ErrorService.handleApiError(error, res);

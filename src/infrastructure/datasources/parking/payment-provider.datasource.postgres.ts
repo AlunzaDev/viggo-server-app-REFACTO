@@ -3,7 +3,7 @@ import { Prisma, type PaymentProvider as Row } from "../../../generated/prisma/c
 import { PaymentProviderDatasource } from "../../../domain/datasources/parking/payment-provider.datasource";
 import { PaymentProviderEntity, type PaymentProviderInput } from "../../../domain/entities/parking/payment-provider.entity";
 import { encryptInstallationLinkToken } from "../../../config/plugins/installation-link-token-crypto.plugin";
-import { isUuid, translatePrismaError } from "../postgres/prisma-errors";
+import { isUuid, translatePrismaError, versionedErrors, versionedWhere } from "../postgres/prisma-errors";
 
 const entity = (row: Row) =>
   PaymentProviderEntity.fromObject({ ...row, hasCredential: Boolean(row.credentialEncrypted) });
@@ -31,10 +31,10 @@ export class PaymentProviderPostgresDatasource extends PaymentProviderDatasource
     catch (error) { throw translatePrismaError(error); }
   }
 
-  async update(id: string, data: Partial<PaymentProviderInput>) {
+  async update(id: string, data: Partial<PaymentProviderInput>, expectedUpdatedAt?: number) {
     if (!isUuid(id) || !(await this.findById(id))) return null;
-    try { return entity(await this.providers.update({ where: { id }, data: columns(data) })); }
-    catch (error) { throw translatePrismaError(error); }
+    try { return entity(await this.providers.update({ where: versionedWhere(id, expectedUpdatedAt), data: columns(data) })); }
+    catch (error) { throw translatePrismaError(error, versionedErrors(expectedUpdatedAt)); }
   }
 
   async setVerifiedAt(id: string, at: Date | null) {

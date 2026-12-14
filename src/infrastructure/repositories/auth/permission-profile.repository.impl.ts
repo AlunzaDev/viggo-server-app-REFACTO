@@ -30,8 +30,9 @@ export class PermissionProfileRepositoryImpl implements PermissionProfileReposit
   update(
     id: string,
     profile: Partial<Omit<PermissionProfileEntity, "id" | "app">>,
+    expectedUpdatedAt?: number,
   ): Promise<PermissionProfileEntity | null> {
-    return this.datasource.update(id, profile);
+    return this.datasource.update(id, profile, expectedUpdatedAt);
   }
 
   delete(id: string): Promise<PermissionProfileEntity | null> {

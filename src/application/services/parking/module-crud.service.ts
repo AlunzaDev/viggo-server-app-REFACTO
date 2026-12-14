@@ -79,7 +79,7 @@ export class ModuleCrudService {
     return this.moduleRepository.getByProject(proyectoId);
   }
 
-  async updateModule(id: string, modulo: ModuleUpdateValues, access: ProjectAccess): Promise<ModuleEntity> {
+  async updateModule(id: string, modulo: ModuleUpdateValues, access: ProjectAccess, expectedUpdatedAt?: number): Promise<ModuleEntity> {
     const current = await this.getModuleById(id, access);
     // Moving it is allowed only to a parking the user also sees.
     if (modulo.proyecto) this.ensureAccess(access, modulo.proyecto);
@@ -94,7 +94,7 @@ export class ModuleCrudService {
       if (duplicate && duplicate.id !== id) throw CustomError.badRequest(`El modulo con identificador '${modulo.identificador}' ya existe`);
     }
 
-    const updated = await this.moduleRepository.update(id, modulo);
+    const updated = await this.moduleRepository.update(id, modulo, expectedUpdatedAt);
     if (!updated) throw CustomError.notFound("Modulo no encontrado");
     return updated;
   }
@@ -120,9 +120,9 @@ export class ModuleCrudService {
     return created;
   }
 
-  async updateSubmodule(id: string, submoduloId: string, submodulo: ModuleSubmoduleDto, access: ProjectAccess): Promise<ModuleSubmodule> {
+  async updateSubmodule(id: string, submoduloId: string, submodulo: ModuleSubmoduleDto, access: ProjectAccess, expectedUpdatedAt?: number): Promise<ModuleSubmodule> {
     await this.getModuleById(id, access);
-    const updated = await this.moduleRepository.updateSubmodule(id, submoduloId, submodulo);
+    const updated = await this.moduleRepository.updateSubmodule(id, submoduloId, submodulo, expectedUpdatedAt);
     if (!updated) throw CustomError.notFound("Submodulo no encontrado");
     return updated;
   }

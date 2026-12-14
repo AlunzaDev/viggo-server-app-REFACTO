@@ -15,7 +15,10 @@ export class PaymentProviderController {
     catch (error) { return ErrorService.handleApiError(error, res); }
   };
   update = async (req: Request, res: Response) => {
-    try { const dto = req.body as UpdatePaymentProviderDto; return res.json({ proveedor: await this.service.update(String(req.params.id), dto) }); }
+    try {
+      const { expectedUpdatedAt, ...dto } = req.body as UpdatePaymentProviderDto;
+      return res.json({ proveedor: await this.service.update(String(req.params.id), dto, expectedUpdatedAt) });
+    }
     catch (error) { return ErrorService.handleApiError(error, res); }
   };
   testConnection = async (req: Request, res: Response) => {

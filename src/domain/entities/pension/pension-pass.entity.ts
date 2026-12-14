@@ -1,3 +1,4 @@
+import { toEpochMs } from "../../helpers/epoch-ms";
 import { CustomError } from "../../errors/custom.error";
 
 export interface PensionPassEntityOptions {
@@ -13,6 +14,8 @@ export interface PensionPassEntityOptions {
     from: number;
     to: number;
     estado: boolean;
+    /** Last save (epoch ms); edits send it back as `expectedUpdatedAt`. */
+    updatedAt?: number;
 }
 
 export class PensionPassEntity {
@@ -28,6 +31,7 @@ export class PensionPassEntity {
     public from: number;
     public to: number;
     public estado: boolean;
+    public updatedAt?: number;
 
     constructor(options: PensionPassEntityOptions) {
         const {
@@ -43,6 +47,7 @@ export class PensionPassEntity {
             from,
             to,
             estado,
+            updatedAt,
         } = options;
 
         this.id = id;
@@ -57,6 +62,7 @@ export class PensionPassEntity {
         this.from = from;
         this.to = to;
         this.estado = estado;
+        this.updatedAt = updatedAt;
     }
 
     static fromObject(object: { [key: string]: unknown }): PensionPassEntity {
@@ -74,6 +80,7 @@ export class PensionPassEntity {
             from,
             to,
             estado,
+            updatedAt,
         } = object;
 
         const pensionPassId = id || (_id ? String(_id) : undefined);
@@ -117,6 +124,7 @@ export class PensionPassEntity {
             from: Number(from),
             to: Number(to),
             estado: Boolean(estado),
+            updatedAt: toEpochMs(updatedAt),
         });
     }
 }

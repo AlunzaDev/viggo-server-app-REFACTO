@@ -31,6 +31,11 @@ export class CustomError extends Error {
         return new CustomError(409, message, code, details);
     }
 
+    /** The record changed after the client read it (`expectedUpdatedAt` no longer matches). */
+    static concurrentUpdate() {
+        return new CustomError(409, "Alguien más modificó este registro; recarga para ver los cambios", "CONCURRENT_UPDATE");
+    }
+
     /** A dependency (a parking's OPERATIVO, a provider) cannot answer now; retrying later may work. */
     static serviceUnavailable(message: string, details?: unknown, code = "SERVICE_UNAVAILABLE") {
         return new CustomError(503, message, code, details);

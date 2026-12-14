@@ -8,6 +8,7 @@ export abstract class PensionDatasource {
     abstract update(
         id: string,
         pension: Partial<Omit<PensionEntity, "id">>,
+        expectedUpdatedAt?: number,
     ): Promise<PensionEntity | null>;
     abstract delete(id: string): Promise<PensionEntity | null>;
     /** Soft-cancels an active pension. Returns null if it does not exist or is already cancelled. */

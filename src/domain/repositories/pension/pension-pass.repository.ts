@@ -51,6 +51,7 @@ export abstract class PensionPassRepository {
     abstract update(
         id: string,
         pensionPass: Partial<Omit<PensionPassEntity, "id">>,
+        expectedUpdatedAt?: number,
     ): Promise<PensionPassEntity | null>;
     abstract delete(id: string): Promise<PensionPassEntity | null>;
 }

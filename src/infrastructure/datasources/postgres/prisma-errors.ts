@@ -33,6 +33,8 @@ const uniqueFields = (error: Prisma.PrismaClientKnownRequestError): string[] => 
 export interface PrismaErrorContext {
   /** Error to raise when a foreign key is violated (invalid reference or record still in use). */
   foreignKey?: CustomError;
+  /** Error to raise when the record to update or delete is not found (P2025). */
+  notFound?: CustomError;
 }
 
 /**
@@ -46,6 +48,7 @@ export const translatePrismaError = (error: unknown, context: PrismaErrorContext
   if (error.code === "P2003") {
     return context.foreignKey ?? CustomError.conflict("El registro está relacionado con otros datos");
   }
+  if (error.code === "P2025" && context.notFound) return context.notFound;
   return error;
 };
 
@@ -63,3 +66,14 @@ export const toEpochMs = (value: Date | null | undefined): number | undefined =>
 
 export const fromEpochMs = (value: number | null | undefined): Date | null | undefined =>
   value === undefined ? undefined : value === null ? null : new Date(value);
+
+/**
+ * `where` of an update that only applies while the row still has the `updatedAt` the client read,
+ * so the check and the write are one statement. Pair it with `versionedErrors`.
+ */
+export const versionedWhere = (id: string, expectedUpdatedAt?: number) =>
+  expectedUpdatedAt === undefined ? { id } : { id, updatedAt: new Date(expectedUpdatedAt) };
+
+/** A versioned update that matches no row means someone else saved first. */
+export const versionedErrors = (expectedUpdatedAt?: number): PrismaErrorContext =>
+  expectedUpdatedAt === undefined ? {} : { notFound: CustomError.concurrentUpdate() };

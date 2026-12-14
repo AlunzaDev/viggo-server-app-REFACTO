@@ -19,6 +19,7 @@ export abstract class ModuleRepository {
   abstract update(
     id: string,
     modulo: ModuleUpdateValues,
+    expectedUpdatedAt?: number,
   ): Promise<ModuleEntity | null>;
   abstract getSubmodules(id: string): Promise<ModuleSubmodule[] | null>;
   abstract addSubmodule(
@@ -29,6 +30,7 @@ export abstract class ModuleRepository {
     id: string,
     submoduloId: string,
     submodulo: ModuleSubmoduleDto,
+    expectedUpdatedAt?: number,
   ): Promise<ModuleSubmodule | null>;
   abstract deleteSubmodule(
     id: string,

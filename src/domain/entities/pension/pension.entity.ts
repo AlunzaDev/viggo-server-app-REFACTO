@@ -1,3 +1,4 @@
+import { toEpochMs } from "../../helpers/epoch-ms";
 import { CustomError } from "../../errors/custom.error";
 
 export interface PensionValidezItemEntity {
@@ -14,6 +15,8 @@ export interface PensionEntityOptions {
     precio: number;
     descripcion?: string;
     estado: boolean;
+    /** Last save (epoch ms); edits send it back as `expectedUpdatedAt`. */
+    updatedAt?: number;
 }
 
 export class PensionEntity {
@@ -24,9 +27,10 @@ export class PensionEntity {
     public precio: number;
     public descripcion?: string;
     public estado: boolean;
+    public updatedAt?: number;
 
     constructor(options: PensionEntityOptions) {
-        const { id, proyecto, nombre, validez, precio, descripcion, estado } = options;
+        const { id, proyecto, nombre, validez, precio, descripcion, estado, updatedAt } = options;
 
         this.id = id;
         this.proyecto = proyecto;
@@ -35,10 +39,11 @@ export class PensionEntity {
         this.precio = precio;
         this.descripcion = descripcion;
         this.estado = estado;
+        this.updatedAt = updatedAt;
     }
 
     static fromObject(object: { [key: string]: unknown }): PensionEntity {
-        const { _id, id, proyecto, nombre, validez, precio, descripcion, estado } = object;
+        const { _id, id, proyecto, nombre, validez, precio, descripcion, estado, updatedAt } = object;
 
         const pensionId = id || (_id ? String(_id) : undefined);
 
@@ -72,6 +77,7 @@ export class PensionEntity {
             precio: Number(precio),
             descripcion: typeof descripcion === "string" ? descripcion : undefined,
             estado: Boolean(estado),
+            updatedAt: toEpochMs(updatedAt),
         });
     }
 }

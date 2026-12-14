@@ -13,7 +13,7 @@ import {
   decryptInstallationLinkToken,
   encryptInstallationLinkToken,
 } from "../../../config/plugins/installation-link-token-crypto.plugin";
-import { isUuid, translatePrismaError, withPrismaErrors } from "../postgres/prisma-errors";
+import { isUuid, translatePrismaError, versionedErrors, versionedWhere, withPrismaErrors } from "../postgres/prisma-errors";
 
 const proyectoInclude = { remoteSupport: true } satisfies Prisma.ProyectoInclude;
 type ProjectRow = Prisma.ProyectoGetPayload<{ include: typeof proyectoInclude }>;
@@ -51,6 +51,7 @@ const toProjectEntity = (row: ProjectRow) =>
     zonaHoraria: row.zonaHoraria,
     capacidad: row.capacidad,
     estado: row.estado,
+    updatedAt: row.updatedAt,
   });
 
 const toProjectScalars = (proyecto: ProjectInput) => ({
@@ -179,7 +180,7 @@ export class ProjectPostgresDatasource extends ProjectDatasource {
     return rows.map(toProjectEntity);
   }
 
-  async update(id: string, proyecto: Partial<Omit<ProjectEntity, "id">>): Promise<ProjectEntity | null> {
+  async update(id: string, proyecto: Partial<Omit<ProjectEntity, "id">>, expectedUpdatedAt?: number): Promise<ProjectEntity | null> {
     const input = proyecto as ProjectInput;
     const existing = isUuid(id)
       ? await this.proyectos.findUnique({ where: { id }, select: { img: true } })
@@ -205,8 +206,9 @@ export class ProjectPostgresDatasource extends ProjectDatasource {
               update: data,
             });
           }
-          return tx.proyecto.update({ where: { id }, data: toProjectScalars(input), include: proyectoInclude });
+          return tx.proyecto.update({ where: versionedWhere(id, expectedUpdatedAt), data: toProjectScalars(input), include: proyectoInclude });
         }),
+        versionedErrors(expectedUpdatedAt),
       );
 
       if (nextImage !== undefined && nextImage !== previousImage) {

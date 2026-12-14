@@ -4,7 +4,7 @@ import type { UserAppAccess } from "../../../domain/constants";
 import { PermissionProfileDatasource } from "../../../domain/datasources/auth/permission-profile.datasource";
 import { PermissionProfileEntity } from "../../../domain/entities/auth/permission-profile.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
-import { isUuid, withPrismaErrors } from "../postgres/prisma-errors";
+import { isUuid, versionedErrors, versionedWhere, withPrismaErrors } from "../postgres/prisma-errors";
 
 const toEntity = (row: PermissionProfile) =>
   PermissionProfileEntity.fromObject({
@@ -14,6 +14,7 @@ const toEntity = (row: PermissionProfile) =>
     descripcion: row.descripcion,
     modules: row.modules,
     estado: row.estado,
+    updatedAt: row.updatedAt,
   });
 
 // Same order as before: app, then nombre, compared as plain strings
@@ -64,6 +65,7 @@ export class PermissionProfilePostgresDatasource extends PermissionProfileDataso
   async update(
     id: string,
     profile: Partial<Omit<PermissionProfileEntity, "id" | "app">>,
+    expectedUpdatedAt?: number,
   ): Promise<PermissionProfileEntity | null> {
     if (!isUuid(id)) return null;
     const exists = await this.profiles.findUnique({ where: { id }, select: { id: true } });
@@ -71,7 +73,7 @@ export class PermissionProfilePostgresDatasource extends PermissionProfileDataso
 
     const row = await withPrismaErrors(() =>
       this.profiles.update({
-        where: { id },
+        where: versionedWhere(id, expectedUpdatedAt),
         data: {
           nombre: profile.nombre,
           descripcion: profile.descripcion,
@@ -79,6 +81,7 @@ export class PermissionProfilePostgresDatasource extends PermissionProfileDataso
           estado: profile.estado,
         },
       }),
+      versionedErrors(expectedUpdatedAt),
     );
     return toEntity(row);
   }

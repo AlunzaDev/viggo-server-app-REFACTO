@@ -9,6 +9,7 @@ export abstract class UserDatasource {
   abstract update(
     id: string,
     usuario: Partial<Omit<UserEntity, "id">>,
+    expectedUpdatedAt?: number,
   ): Promise<UserEntity | null>;
   abstract delete(id: string): Promise<UserEntity | null>;
 }

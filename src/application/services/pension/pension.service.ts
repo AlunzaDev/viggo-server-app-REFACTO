@@ -48,8 +48,9 @@ export class PensionService {
   async updatePension(
     id: string,
     pension: Partial<Omit<PensionEntity, "id">>,
+    expectedUpdatedAt?: number,
   ): Promise<PensionEntity> {
-    const pensionUpdated = await this.pensionRepository.update(id, pension);
+    const pensionUpdated = await this.pensionRepository.update(id, pension, expectedUpdatedAt);
 
     if (!pensionUpdated) {
       throw CustomError.notFound("Pension no encontrada");

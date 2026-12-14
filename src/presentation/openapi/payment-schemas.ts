@@ -34,7 +34,7 @@ export const ProjectResponseSchema = z.strictObject({
   codigoProyecto: optionalText, serverIp: optionalText, serverMac: optionalText, localApiBaseUrl: optionalText,
   paymentProvider: optionalText, externalParkingId: optionalText, paymentProviderId: optionalText,
   remoteSupport: z.strictObject({ provider: z.enum(REMOTE_SUPPORT_PROVIDERS), enabled: z.boolean(), baseUrl: optionalText, groupId: optionalText }).nullable(),
-  img: optionalText, descripcion: optionalText, zonaHoraria: text, capacidad: number.nullable(), estado: z.boolean(),
+  img: optionalText, descripcion: optionalText, zonaHoraria: text, capacidad: number.nullable(), estado: z.boolean(), updatedAt: optionalNumber,
 }).meta({ id: "ProjectResponse" });
 export const MobileParkingAreaSchema = z.strictObject({
   id: text, uid: text, nombre: text, coordinates, ciudad: text, identificador: text, descripcion: text, img: text, estado: z.boolean(),
@@ -42,12 +42,12 @@ export const MobileParkingAreaSchema = z.strictObject({
 export const PensionResponseSchema = z.strictObject({
   id: text, proyecto: text, nombre: text,
   validez: z.array(z.strictObject({ weekDay: number, from: z.array(number), to: z.array(number) })),
-  precio: number, descripcion: optionalText, estado: z.boolean(),
+  precio: number, descripcion: optionalText, estado: z.boolean(), updatedAt: optionalNumber,
 }).meta({ id: "PensionResponse" });
 export const PensionPassResponseSchema = z.strictObject({
   id: text, usuario: text.optional(), name: text, pension: text, idPass: text,
   vigent: z.boolean(), antiPassback: z.boolean(), inParking: z.boolean(),
-  created: number, from: number, to: number, estado: z.boolean(),
+  created: number, from: number, to: number, estado: z.boolean(), updatedAt: optionalNumber,
 }).meta({ id: "PensionPassResponse" });
 export const PensionMovementSchema = z.strictObject({
   uid: text, modulo: z.strictObject({ _id: text, nombre: text }), proyecto: text, pensionPass: text, tipo: text, fecha: number,

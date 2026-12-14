@@ -8,7 +8,7 @@ import {
 import { PensionPassEntity } from "../../../domain/entities/pension/pension-pass.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { UniqueConstraintError } from "../../../domain/errors/unique-constraint.error";
-import { isUuid, translatePrismaError, withPrismaErrors } from "../postgres/prisma-errors";
+import { isUuid, translatePrismaError, versionedErrors, versionedWhere, withPrismaErrors } from "../postgres/prisma-errors";
 
 type PensionPassInput = Partial<Omit<PensionPassEntity, "id">>;
 
@@ -31,6 +31,7 @@ const toEntity = (row: PensionPass) =>
     from: fromValidity(row.validFrom),
     to: fromValidity(row.validTo),
     estado: row.estado,
+    updatedAt: row.updatedAt,
   });
 
 const toOperation = (row: PensionPassOperation): PensionPassFinancialOperation => ({
@@ -169,12 +170,13 @@ export class PensionPassPostgresDatasource extends PensionPassDatasource {
     return isUuid(usuarioId) ? this.findMany({ usuarioId }) : Promise.resolve([]);
   }
 
-  async update(id: string, pensionPass: PensionPassInput): Promise<PensionPassEntity | null> {
+  async update(id: string, pensionPass: PensionPassInput, expectedUpdatedAt?: number): Promise<PensionPassEntity | null> {
     if (!isUuid(id)) return null;
     assertReferences(pensionPass);
     if ((await this.passes.count({ where: { id } })) === 0) return null;
-    const row = await withPrismaErrors(() => this.passes.update({ where: { id }, data: toScalars(pensionPass) }), {
+    const row = await withPrismaErrors(() => this.passes.update({ where: versionedWhere(id, expectedUpdatedAt), data: toScalars(pensionPass) }), {
       foreignKey: invalidReference,
+      ...versionedErrors(expectedUpdatedAt),
     });
     return toEntity(row);
   }

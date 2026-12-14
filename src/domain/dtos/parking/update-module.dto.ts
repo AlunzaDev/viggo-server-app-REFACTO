@@ -1,6 +1,6 @@
 import { moduleHttpFields, moduleRemoteSupportInput, moduleTypeInput } from "./module-http-fields";
 import { MODULE_TYPES, parseModuleType } from "../../entities/parking/module-type.entity";
-import { z } from "../shared/zod";
+import { expectedUpdatedAt, expectedUpdatedAtInput, z } from "../shared/zod";
 import { trimmedText, optionalBoolean, moduleCoordinates, moduleRemoteSupport } from "./parking-fields";
 
 export const UpdateModuleSchema = z.object({
@@ -23,6 +23,7 @@ export const UpdateModuleSchema = z.object({
   coordinates: moduleCoordinates,
   descripcion: trimmedText,
   remoteSupport: moduleRemoteSupport,
+  expectedUpdatedAt,
 }, { error: "Datos inválidos" }).transform((body) => ({
   nombre: body.nombre,
   proyecto: body.proyecto,
@@ -35,6 +36,7 @@ export const UpdateModuleSchema = z.object({
   coordinates: body.coordinates,
   descripcion: body.descripcion,
   remoteSupport: body.remoteSupport,
+  expectedUpdatedAt: body.expectedUpdatedAt,
 }));
 
 export type UpdateModuleDto = z.infer<typeof UpdateModuleSchema>;
@@ -45,5 +47,6 @@ export const UpdateModuleInputSchema = z.object({
   proyecto: z.string().optional(),
   tipo: moduleTypeInput.optional(),
   remoteSupport: moduleRemoteSupportInput,
+  expectedUpdatedAt: expectedUpdatedAtInput,
 }).refine((body) => UpdateModuleSchema.safeParse(body).success)
   .meta({ id: "UpdateModuleInput" });

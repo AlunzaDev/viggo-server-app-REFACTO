@@ -20,6 +20,7 @@ export abstract class ModuleDatasource {
   abstract update(
     id: string,
     modulo: Partial<Omit<ModuleEntity, "id">>,
+    expectedUpdatedAt?: number,
   ): Promise<ModuleEntity | null>;
   abstract getSubmodules(id: string): Promise<ModuleSubmodule[] | null>;
   abstract addSubmodule(
@@ -30,6 +31,7 @@ export abstract class ModuleDatasource {
     id: string,
     submoduloId: string,
     submodulo: ModuleSubmoduleDto,
+    expectedUpdatedAt?: number,
   ): Promise<ModuleSubmodule | null>;
   abstract deleteSubmodule(id: string, submoduloId: string): Promise<ModuleEntity | null>;
   abstract delete(id: string): Promise<ModuleEntity | null>;

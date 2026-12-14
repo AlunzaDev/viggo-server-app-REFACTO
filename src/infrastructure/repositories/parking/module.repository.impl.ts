@@ -15,8 +15,8 @@ export class ModuleRepositoryImpl implements ModuleRepository {
   getAll() { return this.datasource.getAll(); }
   getFiltered(filters: ModuleFilters) { return this.datasource.getFiltered(filters); }
   getByProject(proyectoId: string) { return this.datasource.getByProject(proyectoId); }
-  update(id: string, modulo: Partial<Omit<ModuleEntity, "id">>) {
-    return this.datasource.update(id, modulo);
+  update(id: string, modulo: Partial<Omit<ModuleEntity, "id">>, expectedUpdatedAt?: number) {
+    return this.datasource.update(id, modulo, expectedUpdatedAt);
   }
   getSubmodules(id: string) { return this.datasource.getSubmodules(id); }
   addSubmodule(id: string, submodulo: ModuleSubmoduleDto) {
@@ -26,8 +26,9 @@ export class ModuleRepositoryImpl implements ModuleRepository {
     id: string,
     submoduloId: string,
     submodulo: ModuleSubmoduleDto,
+    expectedUpdatedAt?: number,
   ) {
-    return this.datasource.updateSubmodule(id, submoduloId, submodulo);
+    return this.datasource.updateSubmodule(id, submoduloId, submodulo, expectedUpdatedAt);
   }
   deleteSubmodule(id: string, submoduloId: string) {
     return this.datasource.deleteSubmodule(id, submoduloId);

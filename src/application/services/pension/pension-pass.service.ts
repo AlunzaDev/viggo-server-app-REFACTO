@@ -208,13 +208,14 @@ export class PensionPassService {
   async updatePensionPass(
     id: string,
     pensionPass: Partial<Omit<PensionPassEntity, "id">>,
+    expectedUpdatedAt?: number,
   ): Promise<PensionPassEntity> {
     if (pensionPass.pension) {
       const pension = await this.pensionRepository.findById(pensionPass.pension);
       if (!pension) throw CustomError.badRequest("La pension asociada no existe");
     }
 
-    const updated = await this.pensionPassRepository.update(id, pensionPass);
+    const updated = await this.pensionPassRepository.update(id, pensionPass, expectedUpdatedAt);
     if (!updated) throw CustomError.notFound("PensionPass no encontrado");
     return updated;
   }

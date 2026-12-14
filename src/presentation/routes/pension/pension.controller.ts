@@ -60,12 +60,11 @@ export class PensionController {
         typeof req.query.proyecto === "string" ? req.query.proyecto.trim() : "";
       const search =
         typeof req.query.search === "string" ? req.query.search.trim() : "";
-      const allowedProjectIds = getAllowedProjectIdsFromRequest(req);
-      const pensiones =
-        !isSuperAdminRequest(req) && allowedProjectIds.length === 1
-          ? await this.pensionService.getPensionsByProject(allowedProjectIds[0])
-          : await this.pensionService.getPensiones();
-      let visible = pensiones;
+      let visible = await this.pensionService.getPensiones();
+      if (!isSuperAdminRequest(req)) {
+        const allowedProjectIds = new Set(getAllowedProjectIdsFromRequest(req));
+        visible = visible.filter((pension) => allowedProjectIds.has(pension.proyecto));
+      }
 
       if (proyecto) {
         visible = visible.filter((pension) => pension.proyecto === proyecto);

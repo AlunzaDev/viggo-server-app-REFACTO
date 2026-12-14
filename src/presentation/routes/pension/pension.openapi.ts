@@ -53,7 +53,7 @@ export const pensionDocs: ApiDocs = (registry) => {
     tags: tags,
     summary: "Listar pensiones",
     access: pensionAccess,
-    description: "Sin page ni limit se devuelve la lista completa; con ellos, una página. total cuenta todo lo que cumple el filtro.",
+    description: "Sin page ni limit se devuelve la lista completa; con ellos, una página. total cuenta todo lo que cumple el filtro. Quien no es SUPER_ROLE solo ve las pensiones de sus proyectos asignados.",
     request: { query: pensionQuery },
     errors: [400],
     responses: { 200: json(listResponse(PensionResponseSchema), "Respuesta correcta") },

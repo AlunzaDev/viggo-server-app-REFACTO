@@ -37,6 +37,7 @@ import { StripeWebhookRoutes } from "./payments/stripe-webhook.routes";
 import { HealthRoutes } from "./health/health.routes";
 import { OperationalIncidentRoutes } from "./incidents/operational-incident.routes";
 import { TicketLabRoutes } from "./dev/ticket-lab.routes";
+import { mailPreviewRoutes } from "./dev/mail-preview.routes";
 import { envs } from "../../config";
 
 export class AppRoutes {
@@ -59,6 +60,7 @@ export class AppRoutes {
     router.use("/api/health", HealthRoutes.routes);
     if (!envs.PROD) {
       router.use("/api/dev/ticket-lab", TicketLabRoutes.routes);
+      router.use("/api/dev/mail-preview", mailPreviewRoutes());
     }
     router.use("/api/auth", AuthRoutes.routes);
     router.use("/api/stripe/webhook", StripeWebhookRoutes.routes);

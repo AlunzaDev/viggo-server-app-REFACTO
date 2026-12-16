@@ -2,7 +2,7 @@ import { config as loadDotenv } from "dotenv";
 import * as env from "env-var";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseMailerRedirect } from "./mailer-redirect";
+import { parseMailConfig } from "./mail-config";
 
 const appEnv = (process.env.APP_ENV ?? "dev").trim().toLowerCase();
 const envFilePath = resolve(process.cwd(), `.env.${appEnv}`);
@@ -65,10 +65,7 @@ const installationLinkTokenSecret = env
   .default("")
   .asString()
   .trim();
-const mailerEmail = env.get("MAILER_EMAIL").default("").asString().trim();
-const mailerSecretKey = env.get("MAILER_SECRET_KEY").default("").asString().trim();
-const mailerHost = env.get("MAILER_HOST").default("").asString().trim();
-const mailerRedirectTo = parseMailerRedirect(env.get("MAILER_REDIRECT_TO").default("").asString(), isProd);
+const mail = parseMailConfig(process.env, isProd);
 const stripeEnabled = env.get("STRIPE_ENABLED").default(isProd ? "true" : "false").asBool();
 const stripeSecretKey = env.get("SECRET_STRIPE_KEY").default("").asString().trim();
 const stripeWebhookSecret = env.get("STRIPE_WEBHOOK_SECRET").default("").asString().trim();
@@ -104,10 +101,6 @@ if (isProd) {
   }
   requireProductionSecret("JWT_SEED", jwtSeed);
   requireProductionSecret("INSTALLATION_LINK_TOKEN_SECRET", installationLinkTokenSecret);
-
-  if (!mailerEmail || !mailerSecretKey || !mailerHost) {
-    throw new Error("MAILER_EMAIL, MAILER_SECRET_KEY and MAILER_HOST are required in production.");
-  }
   if (stripeEnabled && (!stripeSecretKey || !stripeWebhookSecret)) {
     throw new Error("SECRET_STRIPE_KEY and STRIPE_WEBHOOK_SECRET are required when Stripe is enabled.");
   }
@@ -146,14 +139,16 @@ export const envs = {
     1,
     100,
   ),
-  MAILER_EMAIL: mailerEmail,
-  MAILER_SECRET_KEY: mailerSecretKey,
-  MAILER_SERVICE: env.get("MAILER_SERVICE").default("").asString(),
-  MAILER_HOST: mailerHost,
-  MAILER_PORT: env.get("MAILER_PORT").default("465").asPortNumber(),
-  MAILER_SECURE: env.get("MAILER_SECURE").default("true").asBool(),
-  MAILER_FROM_NAME: env.get("MAILER_FROM_NAME").default("Viggo").asString(),
-  MAILER_REDIRECT_TO: mailerRedirectTo,
+  // Email (docs/correo.md): "console" only prints it; production requires "smtp".
+  MAIL_DRIVER: mail.driver,
+  MAIL_FROM: mail.from,
+  SMTP_HOST: mail.smtpHost,
+  SMTP_PORT: mail.smtpPort,
+  SMTP_SECURE: mail.smtpSecure,
+  SMTP_USER: mail.smtpUser,
+  SMTP_PASS: mail.smtpPass,
+  MAIL_RATE_LIMIT: mail.rateLimit,
+  MAILER_REDIRECT_TO: mail.redirectTo,
   HOST: env.get("HOST").default("0.0.0.0").asString(),
   PORT: env.get("PORT").default("8080").asPortNumber(),
   PUBLIC_PATH: env.get("PUBLIC_PATH").default("public").asString(),
@@ -192,7 +187,7 @@ export const envs = {
   WEB_PUSH_PUBLIC_KEY: env.get("WEB_PUSH_PUBLIC_KEY").default("").asString().trim(),
   WEB_PUSH_PRIVATE_KEY: env.get("WEB_PUSH_PRIVATE_KEY").default("").asString().trim(),
   /** Who sends them, for the push services: "mailto:..." or an https URL. */
-  WEB_PUSH_SUBJECT: env.get("WEB_PUSH_SUBJECT").default(mailerEmail ? `mailto:${mailerEmail}` : "").asString().trim(),
+  WEB_PUSH_SUBJECT: env.get("WEB_PUSH_SUBJECT").default(mail.smtpUser ? `mailto:${mail.smtpUser}` : "").asString().trim(),
   /** Least time between two notices of the same kind about the same parking. */
   WEB_PUSH_COOLDOWN_MS: parseBoundedInteger(env.get("WEB_PUSH_COOLDOWN_MS").asString(), 5 * 60 * 1000, 0, 24 * 60 * 60 * 1000),
   // Data retention (docs/retencion.md, REFACTO#70): days each kind of data is kept; 0 never purges it.
@@ -203,4 +198,5 @@ export const envs = {
   RETENTION_INCIDENTS_DAYS: parseBoundedInteger(env.get("RETENTION_INCIDENTS_DAYS").asString(), 365, 0, 36500),
   RETENTION_CONNECTION_EVENTS_DAYS: parseBoundedInteger(env.get("RETENTION_CONNECTION_EVENTS_DAYS").asString(), 365, 0, 36500),
   RETENTION_PUSH_SUBSCRIPTIONS_DAYS: parseBoundedInteger(env.get("RETENTION_PUSH_SUBSCRIPTIONS_DAYS").asString(), 180, 0, 36500),
+  RETENTION_MAIL_LOGS_DAYS: parseBoundedInteger(env.get("RETENTION_MAIL_LOGS_DAYS").asString(), 180, 0, 36500),
 };

@@ -51,7 +51,7 @@ Si un cambio modifica una respuesta a propósito, se actualiza el assert y se ex
 
 ## Reglas
 
-- Ninguna prueba toca producción ni manda correos reales. En desarrollo, `MAILER_REDIRECT_TO` siempre puesto.
+- Ninguna prueba toca producción ni manda correos reales: las del correo usan el transporte en memoria (`MemoryTransport`). En desarrollo, `MAILER_REDIRECT_TO` siempre puesto.
 - Una prueba que falla al azar se arregla en la causa, no con reintentos ni esperas.
 - Al arreglar un bug, primero la prueba que lo reproduce.
 - En el reporte de cada cambio se pegan los números reales de la corrida.

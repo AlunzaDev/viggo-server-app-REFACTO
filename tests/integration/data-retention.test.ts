@@ -17,7 +17,7 @@ let usuarioId = "";
 const installationId = `${tag}-inst`;
 const ids: Record<string, string> = {};
 
-const plan = retentionPlan({ financial: 1825, operational: 1825, inbox: 30, mobileOperations: 90, incidents: 365, connectionEvents: 365, pushSubscriptions: 180 });
+const plan = retentionPlan({ financial: 1825, operational: 1825, inbox: 30, mobileOperations: 90, incidents: 365, connectionEvents: 365, pushSubscriptions: 180, mailLogs: 180 });
 const job = (batchSize = 2) => new DataRetentionJob(buildDataRetentionRepository(), buildJobLockRepository(), plan, { batchSize });
 /** Sets a timestamp column directly: Prisma would overwrite @updatedAt. */
 const backdate = (table: string, column: string, where: string, at: Date) =>
@@ -59,6 +59,9 @@ describe("DataRetentionJob", () => {
     await db().connectionEvent.create({ data: { proyectoId, installationId, fromStatus: "offline", toStatus: "online", occurredAt: recent } });
     await db().pushSubscription.create({ data: { usuarioId, endpoint: `https://push.example/${tag}/old`, p256dh: "k", auth: "a", createdAt: old } });
     await db().pushSubscription.create({ data: { usuarioId, endpoint: `https://push.example/${tag}/used`, p256dh: "k", auth: "a", createdAt: old, lastSuccessAt: recent } });
+    for (const [key, createdAt] of [["mailOld", old], ["mailRecent", recent]] as const) {
+      await db().mailLog.create({ data: { kind: "password_reset", recipients: [`${tag}@example.test`], subject: `${tag}-${key}`, status: "sent", attempts: 1, durationMs: 5, createdAt } });
+    }
 
     // A 6-year-old payment goes; a 6-year-old external order goes with its event.
     ids.payment = (await db().payment.create({ data: { usuarioId, type: "ticket", concept: tag, amount: 10, currency: "MXN", status: "succeeded", proyectoId, createdAt: old, paidAt: old, referenceType: "ticket", referenceId: randomUUID() } })).id;
@@ -80,6 +83,7 @@ describe("DataRetentionJob", () => {
     await db().externalPaymentEvent.deleteMany({ where: { order: { provider: tag } } });
     await db().externalPaymentOrder.deleteMany({ where: { provider: tag } });
     await db().payment.deleteMany({ where: { concept: tag } });
+    await db().mailLog.deleteMany({ where: { subject: { startsWith: tag } } });
     await db().inboxEvent.deleteMany({ where: { installationId } });
     await db().operationalTicket.deleteMany({ where: { installationId: tag } });
     await db().operationalCashCut.deleteMany({ where: { installationId: tag } });
@@ -106,6 +110,7 @@ describe("DataRetentionJob", () => {
     expect(await db().operationalIncident.findMany({ where: { incidentKey: { startsWith: tag } }, select: { incidentKey: true } })).toEqual([{ incidentKey: ids.incOpen }]);
     expect(await db().connectionEvent.count({ where: { proyectoId } })).toBe(1);
     expect(await db().pushSubscription.findMany({ where: { usuarioId }, select: { endpoint: true } })).toEqual([{ endpoint: `https://push.example/${tag}/used` }]);
+    expect(await db().mailLog.findMany({ where: { subject: { startsWith: tag } }, select: { subject: true } })).toEqual([{ subject: `${tag}-mailRecent` }]);
     expect(await db().payment.count({ where: { concept: tag } })).toBe(0);
     expect(await db().externalPaymentOrder.count({ where: { provider: tag } })).toBe(0);
   });

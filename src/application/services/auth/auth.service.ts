@@ -1,8 +1,6 @@
 import crypto from "crypto";
 
 import {
-  emailValidationHTML,
-  resetPasswordEmailHtml,
   resetPasswordExpiredHtml,
   resetPasswordPageHtml,
 } from "../../../config";
@@ -25,13 +23,13 @@ import type { PermissionProfileEntity } from "../../../domain/entities/auth/perm
 import { CustomError } from "../../../domain/errors/custom.error";
 import type { PasswordHasher } from "../../../domain/ports/auth/password-hasher";
 import type { TokenSigner } from "../../../domain/ports/auth/token-signer";
-import type { EmailSender } from "../../../domain/ports/email/email-sender";
+import type { AccountMailer } from "../../../domain/ports/email/account-mailer";
 import { AuthRepository } from "../../../domain/repositories/auth/auth.repository";
 import { PermissionProfileRepository } from "../../../domain/repositories/auth/permission-profile.repository";
 import { validateApplicationAccess, validateUserStatus } from "../../../domain/policies/auth/auth-access-policy";
 
-const PASSWORD_RESET_WINDOW_MS = 30 * 60 * 1000;
-const EMAIL_VALIDATION_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+export const PASSWORD_RESET_WINDOW_MS = 30 * 60 * 1000;
+export const EMAIL_VALIDATION_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 const PASSWORD_RESET_RESPONSE_MESSAGE =
   "Si el correo existe y está habilitado, enviaremos un enlace para restablecer la contraseña.";
@@ -59,7 +57,7 @@ type SessionUser = SafeUser & ResolvedApplicationAccess;
 export class AuthService {
   constructor(
     private readonly authRepository: AuthRepository,
-    private readonly emailService: EmailSender,
+    private readonly accountMailer: AccountMailer,
     private readonly webServiceUrl: string,
     private readonly permissionProfileRepository: PermissionProfileRepository,
     private readonly passwordHasher: PasswordHasher,
@@ -247,17 +245,14 @@ export class AuthService {
 
     const link = `${baseUrl}/reset-password/${rawToken}`;
 
-    const html = resetPasswordEmailHtml(link, usuario.correo, usuario.nombre);
-
-    const isSent = await this.emailService.sendEmail({
-      to: usuario.correo,
-      subject: "Recuperación de contraseña",
-      htmlBody: html,
-    });
-
-    if (!isSent) {
-      throw CustomError.internalServer("No se pudo enviar el correo");
-    }
+    await this.deliver(() =>
+      this.accountMailer.sendPasswordReset({
+        to: usuario.correo,
+        name: usuario.nombre,
+        url: link,
+        ttlMs: PASSWORD_RESET_WINDOW_MS,
+      }),
+    );
 
     return {
       message: PASSWORD_RESET_RESPONSE_MESSAGE,
@@ -339,17 +334,13 @@ export class AuthService {
 
     const link = `${baseUrl}/api/auth/validate-email/${rawToken}`;
 
-    const html = emailValidationHTML(link, correo);
-
-    const isSent = await this.emailService.sendEmail({
-      to: correo,
-      subject: "Valida tu correo",
-      htmlBody: html,
-    });
-
-    if (!isSent) {
-      throw CustomError.internalServer("No se pudo enviar el correo");
-    }
+    await this.deliver(() =>
+      this.accountMailer.sendEmailValidation({
+        to: correo,
+        url: link,
+        ttlMs: EMAIL_VALIDATION_WINDOW_MS,
+      }),
+    );
 
     return true;
   }
@@ -467,6 +458,15 @@ export class AuthService {
     const { password: _password, sessionVersion: _sessionVersion, ...safeUser } = usuario;
 
     return safeUser;
+  }
+
+  /** The mailer already logged the failure; the client only learns that it was not sent. */
+  private async deliver(send: () => Promise<void>): Promise<void> {
+    try {
+      await send();
+    } catch {
+      throw CustomError.internalServer("No se pudo enviar el correo");
+    }
   }
 
   private hashResetToken(token: string): string {

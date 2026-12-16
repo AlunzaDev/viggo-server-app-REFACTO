@@ -17,6 +17,7 @@ import { buildFinancialReconciliationService } from "./dependencies";
 import { buildJobLockRepository, buildMobileOperationRepository } from "./dependencies/repositories.dependencies";
 import { INSTANCE_ID } from "../application/services/system/instance-id";
 import { logger } from "../config/plugins/logger.plugin";
+import { mailer } from "../infrastructure/mailer";
 
 interface ServerOptions {
   host?: string;
@@ -126,6 +127,7 @@ export class Server {
     this.statistics.start();
     this.installationPresence.start();
     this.dataRetention.start();
+    void this.verifyMailer();
 
     process.once("SIGTERM", () => void this.shutdown("SIGTERM"));
     process.once("SIGINT", () => void this.shutdown("SIGINT"));
@@ -154,11 +156,24 @@ export class Server {
       await this.installationPresence.stop();
       await this.dataRetention.stop();
       await this.externalPayments.stop();
+      await mailer.flush(5_000);
+      mailer.close();
       await PostgresDatabase.disconnect();
       process.exit(0);
     } catch (error) {
       logger.error("[ADMINISTRATIVO] Error during shutdown", error);
       process.exit(1);
+    }
+  }
+
+  /** The SMTP server can come back later: a failure is only logged, the API keeps running. */
+  private async verifyMailer(): Promise<void> {
+    if (envs.MAIL_DRIVER !== "smtp") return;
+    try {
+      await mailer.verify();
+      logger.info("[mailer] SMTP ready");
+    } catch (error) {
+      logger.error("[mailer] SMTP not reachable", error);
     }
   }
 

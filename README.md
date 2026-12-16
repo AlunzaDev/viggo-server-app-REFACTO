@@ -29,7 +29,7 @@ npm run dev
 
 La API usa `APP_ENV=dev` de forma predeterminada y carga `.env.dev` cuando existe. La base de datos es PostgreSQL (`DATABASE_URL`).
 
-La API manda correos reales (registro, validación de correo, recuperación de contraseña). En desarrollo pon siempre `MAILER_REDIRECT_TO` con tu correo: todos los correos llegan ahí y el asunto empieza con `[para: <destinatario original>]`. Con `PROD=true` la API no arranca si la variable está puesta.
+La API manda correos reales (registro, validación de correo, recuperación de contraseña); variables, bitácora y vista previa en [docs/correo.md](docs/correo.md). Sin `MAIL_DRIVER=smtp` el correo solo se escribe en el log. Con SMTP en desarrollo pon siempre `MAILER_REDIRECT_TO` con tu correo: todos los correos llegan ahí y el asunto empieza con `[DEV -> <destinatario original>]`. Con `PROD=true` la API no arranca si la variable está puesta.
 
 Para datos de demostración: `npm run db:seed`. Crea un super admin (`admin@viggo.local`), un perfil de permisos por app, dos estacionamientos con módulos, una pensión mensual con pases libres, un cajero y un cliente. Las contraseñas se toman de `SEED_ADMIN_PASSWORD` / `SEED_USER_PASSWORD` o se generan y se muestran una sola vez. Es idempotente y no corre con `APP_ENV=prod`.
 

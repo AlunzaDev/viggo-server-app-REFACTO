@@ -21,6 +21,7 @@ Principios:
 | Incidentes resueltos | `operational_incidents` (`resolved`) | 1 año | `resolved_at` | `RETENTION_INCIDENTS_DAYS` (365) |
 | Historial de conexión | `connection_events` | 1 año | `occurred_at` | `RETENTION_CONNECTION_EVENTS_DAYS` (365) |
 | Navegadores con avisos sin entregas | `push_subscriptions` | 6 meses sin entregas | `last_success_at` (o `created_at` si nunca recibió uno) | `RETENTION_PUSH_SUBSCRIPTIONS_DAYS` (180) |
+| Bitácora de correos enviados | `mail_logs` | 6 meses | `created_at` | `RETENTION_MAIL_LOGS_DAYS` (180) |
 
 Lo demás no crece con el uso (catálogos, usuarios, proyectos, configuración) o se sobrescribe (`project_heartbeat_snapshots`, `modulo_device_states`) y no se depura.
 

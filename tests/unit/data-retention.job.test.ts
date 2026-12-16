@@ -21,7 +21,7 @@ class Retention extends DataRetentionRepository {
   }
 }
 
-const days = { financial: 1825, operational: 1825, inbox: 30, mobileOperations: 90, incidents: 365, connectionEvents: 365, pushSubscriptions: 180 };
+const days = { financial: 1825, operational: 1825, inbox: 30, mobileOperations: 90, incidents: 365, connectionEvents: 365, pushSubscriptions: 180, mailLogs: 180 };
 
 describe("retentionPlan", () => {
   it("skips the kinds set to 0 days", () => {

@@ -8,6 +8,7 @@ export const RETENTION_TARGETS = [
   "operational_incidents",
   "connection_events",
   "push_subscriptions",
+  "mail_logs",
   "operational_tickets",
   "operational_payments",
   "operational_pension_moves",

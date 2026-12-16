@@ -9,6 +9,7 @@ const days: RetentionDays = {
   incidents: 365,
   connectionEvents: 180,
   pushSubscriptions: 60,
+  mailLogs: 120,
 };
 
 describe("retentionPlan", () => {
@@ -19,6 +20,7 @@ describe("retentionPlan", () => {
       { target: "operational_incidents", days: 365, perProject: false },
       { target: "connection_events", days: 180, perProject: true },
       { target: "push_subscriptions", days: 60, perProject: false },
+      { target: "mail_logs", days: 120, perProject: false },
       { target: "operational_tickets", days: 730, perProject: true },
       { target: "operational_payments", days: 730, perProject: true },
       { target: "operational_pension_moves", days: 730, perProject: true },
@@ -38,15 +40,16 @@ describe("retentionPlan", () => {
       { target: "operational_incidents", days: 365, perProject: false },
       { target: "connection_events", days: 180, perProject: true },
       { target: "push_subscriptions", days: 60, perProject: false },
+      { target: "mail_logs", days: 120, perProject: false },
     ]);
   });
 
   it("returns an empty plan when every retention period is disabled", () => {
-    expect(retentionPlan({ financial: 0, operational: 0, inbox: 0, mobileOperations: 0, incidents: 0, connectionEvents: 0, pushSubscriptions: 0 })).toEqual([]);
+    expect(retentionPlan({ financial: 0, operational: 0, inbox: 0, mobileOperations: 0, incidents: 0, connectionEvents: 0, pushSubscriptions: 0, mailLogs: 0 })).toEqual([]);
   });
 
   it("includes a target with a positive one-day retention period", () => {
-    expect(retentionPlan({ financial: 0, operational: 0, inbox: 1, mobileOperations: 0, incidents: 0, connectionEvents: 0, pushSubscriptions: 0 })).toEqual([
+    expect(retentionPlan({ financial: 0, operational: 0, inbox: 1, mobileOperations: 0, incidents: 0, connectionEvents: 0, pushSubscriptions: 0, mailLogs: 0 })).toEqual([
       { target: "inbox_events", days: 1, perProject: true },
     ]);
   });

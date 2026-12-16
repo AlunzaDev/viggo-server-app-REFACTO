@@ -8,9 +8,3 @@ export const parseMailerRedirect = (value: string, isProd: boolean): string => {
   if (!EMAIL.test(redirectTo)) throw new Error("MAILER_REDIRECT_TO must be a single email address.");
   return redirectTo;
 };
-
-/** Recipient and subject actually used; the original recipient stays visible in the subject. */
-export const redirectedEmail = (to: string | string[], subject: string, redirectTo: string) =>
-  redirectTo
-    ? { to: redirectTo, subject: `[para: ${Array.isArray(to) ? to.join(", ") : to}] ${subject}` }
-    : { to, subject };

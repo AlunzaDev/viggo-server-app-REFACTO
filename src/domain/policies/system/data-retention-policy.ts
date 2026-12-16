@@ -8,6 +8,7 @@ export type RetentionDays = {
   incidents: number;
   connectionEvents: number;
   pushSubscriptions: number;
+  mailLogs: number;
 };
 
 export type RetentionRule = {
@@ -26,6 +27,7 @@ export const retentionPlan = (days: RetentionDays): RetentionRule[] => ([
   { target: "operational_incidents", days: days.incidents, perProject: false },
   { target: "connection_events", days: days.connectionEvents, perProject: true },
   { target: "push_subscriptions", days: days.pushSubscriptions, perProject: false },
+  { target: "mail_logs", days: days.mailLogs, perProject: false },
   { target: "operational_tickets", days: days.operational, perProject: true },
   { target: "operational_payments", days: days.operational, perProject: true },
   { target: "operational_pension_moves", days: days.operational, perProject: true },

@@ -1,0 +1,77 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`email snapshots > email_verification > html 1`] = `
+"<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>Valida tu correo de Viggo</title>
+</head>
+<body style="margin:0;padding:0;background:#f3f6f4">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">Confirma que este correo es tuyo para usar tu cuenta de Viggo.</div>
+<div style="margin:0;padding:24px 12px;background:#f3f6f4;font-family:Arial,Helvetica,sans-serif;color:#172033">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;border-collapse:separate;background:#ffffff;border:1px solid #e4e7ec;border-radius:12px;overflow:hidden">
+<tr><td align="center" bgcolor="#102019" style="padding:22px 24px;background:#102019"><img src="cid:viggo-logo" alt="Viggo" width="40" height="40" style="display:block;width:40px;height:40px;margin:0 auto 8px;border:0"><div style="font-size:20px;font-weight:bold;letter-spacing:3px;color:#ffffff">VIGGO</div></td></tr>
+<tr><td style="padding:24px 24px 10px;font-size:15px;line-height:1.55"><p style="margin:0 0 14px">Confirma que este correo es tuyo para poder iniciar sesión en Viggo.</p><table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px"><tr><td bgcolor="#2f7d46" style="border-radius:8px;background:#2f7d46"><a href="https://viggo.example/api/auth/validate-email/ejemplo" target="_blank" style="display:inline-block;padding:12px 24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px">Validar mi correo</a></td></tr></table><p style="margin:0 0 12px;color:#667085;font-size:13px">El enlace vence en 30 días.</p><p style="margin:0 0 14px;color:#667085;font-size:13px">Si el botón no funciona, copia y pega este enlace en tu navegador:<br><a href="https://viggo.example/api/auth/validate-email/ejemplo" style="color:#2f7d46;word-break:break-all">https://viggo.example/api/auth/validate-email/ejemplo</a></p><p style="margin:0 0 12px;color:#667085;font-size:13px">Si no creaste una cuenta en Viggo, puedes ignorar este correo.</p></td></tr>
+<tr><td style="padding:14px 24px;background:#f9fafb;color:#667085;font-size:12px;text-align:center">Enviado desde Viggo. No respondas a este correo.</td></tr>
+</table>
+</div>
+</body>
+</html>"
+`;
+
+exports[`email snapshots > email_verification > subject 1`] = `"Valida tu correo de Viggo"`;
+
+exports[`email snapshots > email_verification > text 1`] = `
+"Confirma que este correo es tuyo para poder iniciar sesión en Viggo.
+
+Validar mi correo: https://viggo.example/api/auth/validate-email/ejemplo
+
+El enlace vence en 30 días.
+
+Si no creaste una cuenta en Viggo, puedes ignorar este correo.
+
+Enviado desde Viggo. No respondas a este correo."
+`;
+
+exports[`email snapshots > password_reset > html 1`] = `
+"<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>Recupera tu contraseña de Viggo</title>
+</head>
+<body style="margin:0;padding:0;background:#f3f6f4">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">El enlace vence en 30 minutos.</div>
+<div style="margin:0;padding:24px 12px;background:#f3f6f4;font-family:Arial,Helvetica,sans-serif;color:#172033">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;border-collapse:separate;background:#ffffff;border:1px solid #e4e7ec;border-radius:12px;overflow:hidden">
+<tr><td align="center" bgcolor="#102019" style="padding:22px 24px;background:#102019"><img src="cid:viggo-logo" alt="Viggo" width="40" height="40" style="display:block;width:40px;height:40px;margin:0 auto 8px;border:0"><div style="font-size:20px;font-weight:bold;letter-spacing:3px;color:#ffffff">VIGGO</div></td></tr>
+<tr><td style="padding:24px 24px 10px;font-size:15px;line-height:1.55"><p style="margin:0 0 14px">Hola, Ana.</p><p style="margin:0 0 14px">Recibimos una solicitud para cambiar la contraseña de tu cuenta de Viggo.</p><table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px"><tr><td bgcolor="#2f7d46" style="border-radius:8px;background:#2f7d46"><a href="https://viggo.example/reset-password/ejemplo" target="_blank" style="display:inline-block;padding:12px 24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px">Cambiar mi contraseña</a></td></tr></table><p style="margin:0 0 12px;color:#667085;font-size:13px">El enlace es de un solo uso y vence en 30 minutos.</p><p style="margin:0 0 14px;color:#667085;font-size:13px">Si el botón no funciona, copia y pega este enlace en tu navegador:<br><a href="https://viggo.example/reset-password/ejemplo" style="color:#2f7d46;word-break:break-all">https://viggo.example/reset-password/ejemplo</a></p><p style="margin:0 0 12px;color:#667085;font-size:13px">Si no lo pediste, ignora este correo: tu contraseña no cambia.</p></td></tr>
+<tr><td style="padding:14px 24px;background:#f9fafb;color:#667085;font-size:12px;text-align:center">Enviado desde Viggo. No respondas a este correo.</td></tr>
+</table>
+</div>
+</body>
+</html>"
+`;
+
+exports[`email snapshots > password_reset > subject 1`] = `"Recupera tu contraseña de Viggo"`;
+
+exports[`email snapshots > password_reset > text 1`] = `
+"Hola, Ana.
+
+Recibimos una solicitud para cambiar la contraseña de tu cuenta de Viggo.
+
+Cambiar mi contraseña: https://viggo.example/reset-password/ejemplo
+
+El enlace es de un solo uso y vence en 30 minutos.
+
+Si no lo pediste, ignora este correo: tu contraseña no cambia.
+
+Enviado desde Viggo. No respondas a este correo."
+`;

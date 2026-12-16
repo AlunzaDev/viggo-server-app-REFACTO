@@ -50,11 +50,12 @@ describe("Inventario de rutas", () => {
     expect(inventory.get("GET /status")).toEqual(ACCESS.installation);
   });
 
-  it("excluye Ticket Lab incluso cuando está montado", () => {
+  it("excluye las herramientas de desarrollo incluso cuando están montadas", () => {
     const router = Router();
     const dev = Router();
     dev.get("/", endpoint);
     router.use("/api/dev/ticket-lab", dev);
+    router.use("/api/dev/mail-preview", dev);
     router.get("/api/ping", endpoint);
     expect([...routeInventory(router).keys()]).toEqual(["GET /api/ping"]);
   });
@@ -69,6 +70,6 @@ describe("Inventario de rutas", () => {
     expect(inventory.get("POST /api/sync/installation-link/preview")).toEqual(ACCESS.linkToken);
     expect(inventory.get("GET /api/sync/status")).toEqual(ACCESS.installation);
     expect(inventory.get("POST /api/stripe/webhook")).toEqual(ACCESS.stripeSignature);
-    expect([...inventory.keys()].some((key) => key.includes("/api/dev/ticket-lab"))).toBe(false);
+    expect([...inventory.keys()].some((key) => key.includes("/api/dev/"))).toBe(false);
   });
 });

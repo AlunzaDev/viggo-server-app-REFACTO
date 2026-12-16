@@ -72,6 +72,7 @@ export const buildDataRetentionJob = (): DataRetentionJob =>
     incidents: envs.RETENTION_INCIDENTS_DAYS,
     connectionEvents: envs.RETENTION_CONNECTION_EVENTS_DAYS,
     pushSubscriptions: envs.RETENTION_PUSH_SUBSCRIPTIONS_DAYS,
+    mailLogs: envs.RETENTION_MAIL_LOGS_DAYS,
   }));
 
 export const buildReleasesController = (): ReleasesController =>

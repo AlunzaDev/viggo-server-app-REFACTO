@@ -1227,3 +1227,26 @@ model StatisticsHourlyState {
 
   @@map("statistics_hourly_state")
 }
+
+/// One row per email the API tried to send: who, what, how it went. Purged by the retention job.
+model MailLog {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  kind         String   @db.VarChar(30)
+  recipients   String[]
+  cc           String[] @default([])
+  redirectedTo String?  @map("redirected_to") @db.VarChar(254)
+  subject      String   @db.VarChar(255)
+  status       String   @db.VarChar(10)
+  attempts     Int
+  rejected     String[] @default([])
+  messageId    String?  @map("message_id") @db.VarChar(255)
+  errorCode    String?  @map("error_code") @db.VarChar(30)
+  responseCode Int?     @map("response_code")
+  errorMessage String?  @map("error_message") @db.VarChar(500)
+  durationMs   Int      @map("duration_ms")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt], map: "idx_mail_logs_created")
+  @@index([status, createdAt], map: "idx_mail_logs_status_created")
+  @@map("mail_logs")
+}

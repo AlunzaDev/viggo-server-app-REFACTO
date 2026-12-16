@@ -5,7 +5,8 @@ import { UserController } from "../routes/auth/user.controller";
 import { AuthService } from "../../application/services/auth/auth.service";
 import { PermissionProfileService } from "../../application/services/auth/permission-profile.service";
 import { UserService } from "../../application/services/auth/user.service";
-import { EmailService } from "../../infrastructure/email/email.service";
+import { mailer } from "../../infrastructure/mailer";
+import { MailerAccountMailer } from "../../infrastructure/mailer/account-mailer";
 import { BcryptPasswordHasher } from "../../infrastructure/auth/bcrypt-password-hasher";
 import { JwtTokenSigner } from "../../infrastructure/auth/jwt-token-signer";
 import {
@@ -17,7 +18,7 @@ import {
 const buildAuthService = () =>
   new AuthService(
     buildAuthRepository(),
-    new EmailService(),
+    new MailerAccountMailer(mailer),
     envs.WEB_SERVICE_URL,
     buildPermissionProfileRepository(),
     new BcryptPasswordHasher(),

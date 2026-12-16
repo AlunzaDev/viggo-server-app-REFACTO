@@ -65,6 +65,10 @@ export class DataRetentionPostgresDatasource extends DataRetentionDatasource {
         return this.db.$executeRaw(Prisma.sql`
           DELETE FROM push_subscriptions WHERE ctid IN (
             SELECT ctid FROM push_subscriptions WHERE COALESCE(last_success_at, created_at) < ${cutoff} LIMIT ${limit})`);
+      case "mail_logs":
+        return this.db.$executeRaw(Prisma.sql`
+          DELETE FROM mail_logs WHERE ctid IN (
+            SELECT ctid FROM mail_logs WHERE created_at < ${cutoff} LIMIT ${limit})`);
       case "payments":
         // Untouched for the whole period: created and last updated before the cut-off.
         return this.db.$executeRaw(Prisma.sql`

@@ -15,6 +15,9 @@ type Layer = {
   rawPath?: unknown;
 };
 
+/** Development-only tools (mounted when PROD=false) are not part of the contract. */
+const isDevOnly = (path: string) => path === "/api/dev" || path.startsWith("/api/dev/");
+
 const intersect = (current: readonly string[] | "any", allowed: readonly string[]) =>
   [...new Set(current === "any" ? allowed : current.filter((value) => allowed.includes(value)))].sort();
 
@@ -52,7 +55,7 @@ export const routeInventory = (router: Router, prefix = "", inherited: unknown[]
   for (const layer of stack) {
     if (layer.route) {
       const path = join(prefix, layer.route.path);
-      if (path === "/api/dev/ticket-lab" || path.startsWith("/api/dev/ticket-lab/")) continue;
+      if (isDevOnly(path)) continue;
       const handles = [...routerLevel, ...layer.route.stack.map((entry) => entry.handle)];
       for (const method of Object.keys(layer.route.methods)) {
         if (layer.route.methods[method]) result.set(`${method.toUpperCase()} ${path}`, accessOf(handles));
@@ -62,7 +65,7 @@ export const routeInventory = (router: Router, prefix = "", inherited: unknown[]
     const mount = typeof layer.rawPath === "string" ? layer.rawPath : "";
     const scope = mount === "/" ? "" : mount;
     const path = join(prefix, scope);
-    if (path === "/api/dev/ticket-lab" || path.startsWith("/api/dev/ticket-lab/")) continue;
+    if (isDevOnly(path)) continue;
     if (layer.handle.stack) {
       for (const [key, value] of routeInventory(layer.handle as unknown as Router, path, [...routerLevel, ...(scoped.get(scope) ?? [])])) {
         result.set(key, value);

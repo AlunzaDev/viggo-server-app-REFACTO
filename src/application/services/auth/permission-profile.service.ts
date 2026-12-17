@@ -1,9 +1,9 @@
-import type { UserAppAccess } from "../../../domain/constants";
+import { normalizeModuleLevels, type UserAppAccess } from "../../../domain/constants";
 import { PermissionProfileEntity } from "../../../domain/entities/auth/permission-profile.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { PermissionProfileRepository } from "../../../domain/repositories/auth/permission-profile.repository";
 import { UserRepository } from "../../../domain/repositories/auth/user.repository";
-import { validateModulesForApp } from "../../../domain/policies/auth/permission-profile-policy";
+import { getModuleLevelsError, validateModulesForApp } from "../../../domain/policies/auth/permission-profile-policy";
 
 export class PermissionProfileService {
   constructor(
@@ -55,6 +55,18 @@ export class PermissionProfileService {
       validateModulesForApp(currentProfile.app, profile.modules);
     }
 
+    const changes = { ...profile };
+
+    // Modules that stay keep their level; new ones start as "full".
+    if (profile.modules !== undefined || profile.levels !== undefined) {
+      const modules = profile.modules ?? currentProfile.modules;
+      const levelsError = profile.levels && getModuleLevelsError(profile.levels, modules);
+      if (levelsError) {
+        throw CustomError.badRequest(levelsError);
+      }
+      changes.levels = normalizeModuleLevels(modules, { ...currentProfile.levels, ...profile.levels });
+    }
+
     // Deactivating the profile the requester uses would lock them out of every route.
     if (profile.estado === false && currentProfile.estado && actorId) {
       const actor = await this.userRepository.findById(actorId);
@@ -63,7 +75,7 @@ export class PermissionProfileService {
       }
     }
 
-    const updated = await this.repository.update(id, profile, expectedUpdatedAt);
+    const updated = await this.repository.update(id, changes, expectedUpdatedAt);
 
     if (!updated) {
       throw CustomError.notFound("Perfil de permisos no encontrado");

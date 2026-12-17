@@ -280,6 +280,7 @@ model PermissionProfile {
   nombre      String
   descripcion String       @default("")
   modules     UserModule[] @default([])
+  levels      Json         @default("{}") @map("module_levels")
   estado      Boolean      @default(true)
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)

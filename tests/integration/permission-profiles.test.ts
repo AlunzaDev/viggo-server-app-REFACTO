@@ -83,3 +83,63 @@ describe("permission profile deactivation", () => {
     expect(await deactivated.json()).toMatchObject({ profile: { id: otherProfileId, estado: false } });
   });
 });
+
+type ProfileResponse = { profile: { id: string; levels: Record<string, string> }; message?: string };
+
+describe("permission profile module levels", () => {
+  const create = async (nombre: string, body: Record<string, unknown>) => {
+    const response = await fetchContract(base, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ app: "ADMIN_WEB", nombre: `${nombre}-${tag}`, ...body }),
+    });
+    const json = (await response.json()) as ProfileResponse;
+    if (json.profile?.id) profileIds.push(json.profile.id);
+    return { status: response.status, json };
+  };
+
+  it("keeps the given levels and fills the other modules with full", async () => {
+    const created = await create("partial-levels", { modules: ["projects", "users"], levels: { projects: "view" } });
+    expect(created.status).toBe(201);
+    expect(created.json.profile.levels).toEqual({ projects: "view", users: "full" });
+  });
+
+  it("gives every module full when levels is omitted", async () => {
+    const created = await create("default-levels", { modules: ["projects", "users"] });
+    expect(created.status).toBe(201);
+    expect(created.json.profile.levels).toEqual({ projects: "full", users: "full" });
+  });
+
+  it("rejects a level for a module outside modules", async () => {
+    const created = await create("outside-level", { modules: ["projects"], levels: { users: "view" } });
+    expect(created.status).toBe(400);
+    expect(created.json).toMatchObject({ message: "Cada nivel debe corresponder a un módulo del perfil" });
+  });
+
+  it("rejects an invalid level", async () => {
+    const created = await create("invalid-level", { modules: ["projects"], levels: { projects: "owner" } });
+    expect(created.status).toBe(400);
+    expect(created.json).toMatchObject({ message: "Nivel de permiso inválido" });
+  });
+
+  it("updates only the levels that are sent", async () => {
+    const created = await create("edit-levels", { modules: ["projects", "users"], levels: { projects: "view", users: "edit" } });
+    const updated = await patch(created.json.profile.id, { levels: { projects: "full" } });
+    expect(updated.status).toBe(200);
+    expect(((await updated.json()) as ProfileResponse).profile.levels).toEqual({ projects: "full", users: "edit" });
+  });
+
+  it("rejects a level for a module the profile does not have when modules is not sent", async () => {
+    const created = await create("edit-outside", { modules: ["projects"] });
+    const updated = await patch(created.json.profile.id, { levels: { users: "view" } });
+    expect(updated.status).toBe(400);
+    expect(await updated.json()).toMatchObject({ message: "Cada nivel debe corresponder a un módulo del perfil" });
+  });
+
+  it("keeps the existing levels and gives full to a new module", async () => {
+    const created = await create("extend-modules", { modules: ["projects", "users"], levels: { projects: "edit", users: "view" } });
+    const updated = await patch(created.json.profile.id, { modules: ["projects", "users", "payments"] });
+    expect(updated.status).toBe(200);
+    expect(((await updated.json()) as ProfileResponse).profile.levels).toEqual({ projects: "edit", users: "view", payments: "full" });
+  });
+});

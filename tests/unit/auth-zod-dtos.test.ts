@@ -122,7 +122,7 @@ describe("DTOs de auth", () => {
     expect(parseWith(UpdateUserSchema, { allowedApps: [], appPermissions: [permission] })).toEqual(["Cada asignación de permisos debe corresponder a una aplicación incluida en 'allowedApps'"]);
   });
   it("creación de perfil conserva alias, deduplicación y defaults", () => {
-    expect(CreatePermissionProfileSchema.parse({ app, nombre: " Perfil ", modules: ["USERS", "users"], descripcion: " ", estado: "false", extra: 1 })).toEqual({ app, nombre: "Perfil", modules: ["users"], descripcion: undefined, estado: true });
+    expect(CreatePermissionProfileSchema.parse({ app, nombre: " Perfil ", modules: ["USERS", "users"], descripcion: " ", estado: "false", extra: 1 })).toEqual({ app, nombre: "Perfil", modules: ["users"], levels: { users: "full" }, descripcion: undefined, estado: true });
   });
   it("creación de perfil conserva mensajes y orden", () => {
     expect(parseWith(CreatePermissionProfileSchema, {})).toEqual(["'app' no es una aplicación válida"]);

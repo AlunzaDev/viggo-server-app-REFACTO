@@ -2,7 +2,9 @@ import { toEpochMs } from "../../helpers/epoch-ms";
 import {
   isUserAppAccess,
   getInvalidUserModulesForApp,
+  normalizeModuleLevels,
   normalizeUserModulesForApp,
+  type ModuleLevels,
   type UserAppAccess,
   type UserModuleAccess,
 } from "../../constants";
@@ -14,6 +16,8 @@ export interface PermissionProfileEntityOptions {
   nombre: string;
   descripcion?: string;
   modules: UserModuleAccess[];
+  /** Level per module in `modules`; a module without one counts as "full". */
+  levels: ModuleLevels;
   estado: boolean;
   /** Last save (epoch ms); edits send it back as `expectedUpdatedAt`. */
   updatedAt?: number;
@@ -25,6 +29,7 @@ export class PermissionProfileEntity {
   public nombre: string;
   public descripcion?: string;
   public modules: UserModuleAccess[];
+  public levels: ModuleLevels;
   public estado: boolean;
   public updatedAt?: number;
 
@@ -34,6 +39,7 @@ export class PermissionProfileEntity {
     this.nombre = options.nombre;
     this.descripcion = options.descripcion;
     this.modules = options.modules;
+    this.levels = options.levels;
     this.estado = options.estado;
     this.updatedAt = options.updatedAt;
   }
@@ -71,6 +77,8 @@ export class PermissionProfileEntity {
       );
     }
 
+    const modules = normalizeUserModulesForApp(object.modules, object.app);
+
     return new PermissionProfileEntity({
       id: String(profileId),
       app: object.app,
@@ -80,7 +88,8 @@ export class PermissionProfileEntity {
         object.descripcion.trim().length > 0
           ? object.descripcion.trim()
           : undefined,
-      modules: normalizeUserModulesForApp(object.modules, object.app),
+      modules,
+      levels: normalizeModuleLevels(modules, object.levels),
       estado: object.estado === undefined ? true : Boolean(object.estado),
       updatedAt: toEpochMs(object.updatedAt),
     });

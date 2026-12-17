@@ -11,6 +11,7 @@ import {
   normalizeUserApps,
   normalizeUserModules,
   normalizeUserParkings,
+  type ModuleLevels,
   type UserAppAccess,
   type UserModuleAccess,
   type UserRole,
@@ -30,6 +31,7 @@ type AuthenticatedRequest = Request & {
     parkings: string[];
     permissionProfileId?: string;
     modules: UserModuleAccess[];
+    moduleLevels: ModuleLevels;
     allowedApps: UserAppAccess[];
   };
 };
@@ -37,6 +39,7 @@ type AuthenticatedRequest = Request & {
 interface ResolvedApplicationPermissions {
   permissionProfileId?: string;
   modules: UserModuleAccess[];
+  moduleLevels: ModuleLevels;
 }
 
 const authRepository = buildAuthRepository();
@@ -74,12 +77,14 @@ const resolveApplicationPermissions = async (
     return {
       permissionProfileId: profile.id,
       modules: normalizeUserModules(profile.modules),
+      moduleLevels: { ...profile.levels },
     };
   }
 
   if (app === "OPERATIVE_MOBILE") {
     return {
       modules: [],
+      moduleLevels: {},
     };
   }
 
@@ -219,6 +224,7 @@ export class AuthMiddleware {
         parkings: normalizeUserParkings(usuario.parkings),
         permissionProfileId: resolvedPermissions.permissionProfileId,
         modules: resolvedPermissions.modules,
+        moduleLevels: resolvedPermissions.moduleLevels,
         allowedApps: normalizedAllowedApps,
       };
 

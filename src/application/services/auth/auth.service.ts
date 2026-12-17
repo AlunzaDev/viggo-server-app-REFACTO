@@ -49,6 +49,7 @@ type SafeUser = Omit<UserEntity, "password" | "sessionVersion">;
 type ResolvedApplicationAccess = {
   permissionProfileId?: string;
   modules: PermissionProfileEntity["modules"];
+  moduleLevels: PermissionProfileEntity["levels"];
   appPermissions: UserAppPermission[];
 };
 
@@ -413,6 +414,7 @@ export class AuthService {
       return {
         permissionProfileId: undefined,
         modules: [],
+        moduleLevels: {},
         appPermissions: [],
       };
     }
@@ -445,6 +447,7 @@ export class AuthService {
     return {
       permissionProfileId: profile.id,
       modules: [...profile.modules],
+      moduleLevels: { ...profile.levels },
       appPermissions: [
         {
           app,

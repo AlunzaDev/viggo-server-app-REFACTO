@@ -61,13 +61,13 @@ afterAll(async () => {
 
 describe("PermissionProfilePostgresDatasource", () => {
   it("creates profiles and rejects a duplicate name per app", async () => {
-    const admin = await profiles.create({ app: "ADMIN_WEB", nombre: tag("admin"), modules: ["users", "projects"], estado: true });
-    const mobile = await profiles.create({ app: "OPERATIVE_MOBILE", nombre: tag("mobile"), modules: ["tickets"], estado: true });
+    const admin = await profiles.create({ app: "ADMIN_WEB", nombre: tag("admin"), modules: ["users", "projects"], levels: {}, estado: true });
+    const mobile = await profiles.create({ app: "OPERATIVE_MOBILE", nombre: tag("mobile"), modules: ["tickets"], levels: {}, estado: true });
     adminProfileId = admin.id;
     mobileProfileId = mobile.id;
     expect(admin).toMatchObject({ app: "ADMIN_WEB", modules: ["users", "projects"], estado: true, descripcion: undefined });
 
-    const duplicate = profiles.create({ app: "ADMIN_WEB", nombre: tag("admin"), modules: ["users"], estado: true });
+    const duplicate = profiles.create({ app: "ADMIN_WEB", nombre: tag("admin"), modules: ["users"], levels: {}, estado: true });
     await expect(duplicate).rejects.toBeInstanceOf(UniqueConstraintError);
   });
 
@@ -226,7 +226,7 @@ describe("AuthPostgresDatasource", () => {
 describe("profile deletion", () => {
   it("refuses to delete a profile assigned to a user", async () => {
     await expect(profiles.delete(mobileProfileId)).rejects.toMatchObject({ statusCode: 409 });
-    const unused = await profiles.create({ app: "OPERATIVE_WEB", nombre: tag("unused"), modules: ["cashPayments"], estado: true });
+    const unused = await profiles.create({ app: "OPERATIVE_WEB", nombre: tag("unused"), modules: ["cashPayments"], levels: {}, estado: true });
     expect((await profiles.delete(unused.id))?.id).toBe(unused.id);
   });
 });

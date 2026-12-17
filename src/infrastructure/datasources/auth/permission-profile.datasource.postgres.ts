@@ -1,5 +1,5 @@
 import { PostgresDatabase } from "../../../data/postgres";
-import type { PermissionProfile } from "../../../generated/prisma/client";
+import type { PermissionProfile, Prisma } from "../../../generated/prisma/client";
 import type { UserAppAccess } from "../../../domain/constants";
 import { PermissionProfileDatasource } from "../../../domain/datasources/auth/permission-profile.datasource";
 import { PermissionProfileEntity } from "../../../domain/entities/auth/permission-profile.entity";
@@ -13,6 +13,7 @@ const toEntity = (row: PermissionProfile) =>
     nombre: row.nombre,
     descripcion: row.descripcion,
     modules: row.modules,
+    levels: row.levels,
     estado: row.estado,
     updatedAt: row.updatedAt,
   });
@@ -39,6 +40,7 @@ export class PermissionProfilePostgresDatasource extends PermissionProfileDataso
           nombre: profile.nombre,
           descripcion: profile.descripcion ?? "",
           modules: profile.modules,
+          levels: profile.levels as Prisma.InputJsonObject,
           estado: profile.estado,
         },
       }),
@@ -78,6 +80,7 @@ export class PermissionProfilePostgresDatasource extends PermissionProfileDataso
           nombre: profile.nombre,
           descripcion: profile.descripcion,
           modules: profile.modules,
+          levels: profile.levels as Prisma.InputJsonObject | undefined,
           estado: profile.estado,
         },
       }),

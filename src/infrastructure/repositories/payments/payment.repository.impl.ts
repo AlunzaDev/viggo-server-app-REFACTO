@@ -6,6 +6,7 @@ import {
   PaymentRecordLookup,
 } from "../../../domain/datasources/payments/payment.datasource";
 import { PaymentEntity } from "../../../domain/entities/payments/payment.entity";
+import type { ProjectAccess } from "../../../domain/entities/auth/project-access";
 import { PaymentRepository } from "../../../domain/repositories/payments/payment.repository";
 
 export class PaymentRepositoryImpl extends PaymentRepository {
@@ -82,6 +83,7 @@ export class PaymentRepositoryImpl extends PaymentRepository {
       limit?: number;
       type?: PaymentEntity["type"];
       status?: PaymentEntity["status"];
+      search?: string;
       from?: number;
       to?: number;
     },
@@ -94,11 +96,42 @@ export class PaymentRepositoryImpl extends PaymentRepository {
     options?: {
       type?: PaymentEntity["type"];
       status?: PaymentEntity["status"];
+      search?: string;
       from?: number;
       to?: number;
     },
   ): Promise<number> {
     return this.paymentDatasource.countByUser(userId, options);
+  }
+
+  getAll(
+    options: {
+      page?: number;
+      limit?: number;
+      type?: PaymentEntity["type"];
+      status?: PaymentEntity["status"];
+      search?: string;
+      from?: number;
+      to?: number;
+      projectId?: string;
+    },
+    access: ProjectAccess,
+  ): Promise<PaymentEntity[]> {
+    return this.paymentDatasource.getAll(options, access);
+  }
+
+  countAll(
+    options: {
+      type?: PaymentEntity["type"];
+      status?: PaymentEntity["status"];
+      search?: string;
+      from?: number;
+      to?: number;
+      projectId?: string;
+    },
+    access: ProjectAccess,
+  ): Promise<number> {
+    return this.paymentDatasource.countAll(options, access);
   }
 
   update(

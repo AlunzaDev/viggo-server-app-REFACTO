@@ -1,5 +1,7 @@
 import { CustomError } from "../../../domain/errors/custom.error";
 import { PaymentRepository } from "../../../domain/repositories/payments/payment.repository";
+import { canAccessProject, type ProjectAccess } from "../../../domain/entities/auth/project-access";
+import { isUuid } from "../../../domain/helpers/uuid";
 import { parsePaginationDateQuery } from "../shared/pagination-query";
 
 type PaymentType = "ticket" | "pension" | "renewal" | "external";
@@ -13,6 +15,7 @@ interface PaymentHistoryFilters {
   search?: unknown;
   from?: unknown;
   to?: unknown;
+  projectId?: unknown;
 }
 
 const paymentTypes = new Set<PaymentType>(["ticket", "pension", "renewal", "external"]);
@@ -55,6 +58,23 @@ export class PaymentHistoryService {
     return { items: payments, total };
   }
 
+  /** Every user's payments, limited to the projects the caller may see. */
+  async listAll(filters: PaymentHistoryFilters, access: ProjectAccess) {
+    const { page, limit, ...criteria } = this.parseFilters(filters);
+    const projectId = this.parseProjectId(filters.projectId);
+
+    if (projectId && !canAccessProject(access, projectId)) {
+      throw CustomError.forbidden("Acceso denegado");
+    }
+
+    const [total, payments] = await Promise.all([
+      this.paymentRepository.countAll({ ...criteria, projectId }, access),
+      this.paymentRepository.getAll({ page, limit, ...criteria, projectId }, access),
+    ]);
+
+    return { items: payments, total };
+  }
+
   async getPaymentDetail(userId: string, paymentId: string) {
     const payment = await this.paymentRepository.findById(paymentId);
 
@@ -63,6 +83,21 @@ export class PaymentHistoryService {
     }
 
     return payment;
+  }
+
+  private parseFilters(filters: PaymentHistoryFilters) {
+    const { page, limit, from, to } = parsePaginationDateQuery(filters);
+    const type = this.parseEnum(filters.type, paymentTypes, "type");
+    const status = this.parseEnum(filters.status, paymentStatuses, "status");
+    const search =
+      typeof filters.search === "string" ? filters.search.trim() : undefined;
+    return { page, limit, type, status, search, from, to };
+  }
+
+  private parseProjectId(value: unknown): string | undefined {
+    if (value === undefined) return undefined;
+    if (!isUuid(value)) throw CustomError.badRequest("projectId invalido");
+    return value;
   }
 
   private parseEnum<T extends string>(

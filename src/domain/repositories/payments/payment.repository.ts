@@ -5,6 +5,7 @@ import type {
   PaymentRecordLookup,
 } from "../../datasources/payments/payment.datasource";
 import { PaymentEntity } from "../../entities/payments/payment.entity";
+import type { ProjectAccess } from "../../entities/auth/project-access";
 
 export abstract class PaymentRepository {
   abstract findRecordByIdempotencyKey(idempotencyKey: string): Promise<PaymentRecord | null>;
@@ -54,6 +55,32 @@ export abstract class PaymentRepository {
       from?: number;
       to?: number;
     },
+  ): Promise<number>;
+
+  abstract getAll(
+    options: {
+      page?: number;
+      limit?: number;
+      type?: PaymentEntity["type"];
+      status?: PaymentEntity["status"];
+      search?: string;
+      from?: number;
+      to?: number;
+      projectId?: string;
+    },
+    access: ProjectAccess,
+  ): Promise<PaymentEntity[]>;
+
+  abstract countAll(
+    options: {
+      type?: PaymentEntity["type"];
+      status?: PaymentEntity["status"];
+      search?: string;
+      from?: number;
+      to?: number;
+      projectId?: string;
+    },
+    access: ProjectAccess,
   ): Promise<number>;
 
   abstract update(

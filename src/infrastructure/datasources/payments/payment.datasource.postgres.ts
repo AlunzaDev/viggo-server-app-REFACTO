@@ -13,6 +13,7 @@ import {
   PaymentEntity,
 } from "../../../domain/entities/payments/payment.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
+import type { ProjectAccess } from "../../../domain/entities/auth/project-access";
 import { isUuid, withPrismaErrors } from "../postgres/prisma-errors";
 
 interface PaymentQueryOptions {
@@ -23,6 +24,7 @@ interface PaymentQueryOptions {
   search?: string;
   from?: number;
   to?: number;
+  projectId?: string;
 }
 
 const ms = (value: Date | null) => (value ? value.getTime() : undefined);
@@ -106,12 +108,28 @@ const searchFilter = (search: string): Prisma.PaymentWhereInput => {
   };
 };
 
-const userWhere = (userId: string, options: Omit<PaymentQueryOptions, "page" | "limit">): Prisma.PaymentWhereInput => ({
-  usuarioId: userId,
+const paymentWhere = (options: Omit<PaymentQueryOptions, "page" | "limit">): Prisma.PaymentWhereInput => ({
   ...(options.type ? { type: options.type } : {}),
   ...(options.status ? { status: options.status } : {}),
   ...(options.search?.trim() ? searchFilter(options.search.trim()) : {}),
   ...(paidAtRange(options.from, options.to) ? { paidAt: paidAtRange(options.from, options.to) } : {}),
+});
+
+const userWhere = (userId: string, options: Omit<PaymentQueryOptions, "page" | "limit">): Prisma.PaymentWhereInput => ({
+  usuarioId: userId,
+  ...paymentWhere(options),
+});
+
+const accessWhere = (access: ProjectAccess): Prisma.PaymentWhereInput =>
+  access.all ? {} : { proyectoId: { in: access.allowed } };
+
+const allWhere = (
+  options: Omit<PaymentQueryOptions, "page" | "limit">,
+  access: ProjectAccess,
+): Prisma.PaymentWhereInput => ({
+  ...paymentWhere(options),
+  ...(options.projectId ? { proyectoId: options.projectId } : {}),
+  ...(access.all ? {} : { AND: [accessWhere(access)] }),
 });
 
 const invalidUser = CustomError.badRequest("El usuario del pago no existe");
@@ -281,6 +299,25 @@ export class PaymentPostgresDatasource extends PaymentDatasource {
 
   countByUser(userId: string, options: Omit<PaymentQueryOptions, "page" | "limit"> = {}): Promise<number> {
     return isUuid(userId) ? this.payments.count({ where: userWhere(userId, options) }) : Promise.resolve(0);
+  }
+
+  async getAll(options: PaymentQueryOptions, access: ProjectAccess): Promise<PaymentEntity[]> {
+    const page = options.page && options.page > 0 ? options.page : 1;
+    const limit = options.limit && options.limit > 0 ? options.limit : 10;
+    const rows = await this.payments.findMany({
+      where: allWhere(options, access),
+      orderBy: { paidAt: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    return rows.map(toEntity);
+  }
+
+  countAll(
+    options: Omit<PaymentQueryOptions, "page" | "limit">,
+    access: ProjectAccess,
+  ): Promise<number> {
+    return this.payments.count({ where: allWhere(options, access) });
   }
 
   async update(id: string, payment: Partial<Omit<PaymentEntity, "id">>): Promise<PaymentEntity | null> {

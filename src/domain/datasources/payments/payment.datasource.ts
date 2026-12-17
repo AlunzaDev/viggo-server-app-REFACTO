@@ -1,3 +1,4 @@
+import type { ProjectAccess } from "../../entities/auth/project-access";
 import {
   PaymentEntity,
   PaymentMethodDetails,
@@ -112,6 +113,26 @@ export abstract class PaymentDatasource {
     from?: number;
     to?: number;
   }): Promise<number>;
+
+  abstract getAll(options: {
+    page?: number;
+    limit?: number;
+    type?: PaymentEntity["type"];
+    status?: PaymentEntity["status"];
+    search?: string;
+    from?: number;
+    to?: number;
+    projectId?: string;
+  }, access: ProjectAccess): Promise<PaymentEntity[]>;
+
+  abstract countAll(options: {
+    type?: PaymentEntity["type"];
+    status?: PaymentEntity["status"];
+    search?: string;
+    from?: number;
+    to?: number;
+    projectId?: string;
+  }, access: ProjectAccess): Promise<number>;
 
   abstract update(
     id: string,

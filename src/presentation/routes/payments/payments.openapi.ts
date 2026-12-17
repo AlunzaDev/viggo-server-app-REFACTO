@@ -9,11 +9,21 @@ const access = { ...ACCESS.admin, modules: [["payments"]] };
 const paymentQuery = PaginationQuerySchema.extend({
   type: z.enum(PAYMENT_TYPES).optional(), status: z.enum(PAYMENT_STATUSES).optional(), search: z.string().optional(),
 });
+const adminPaymentQuery = paymentQuery.extend({ projectId: z.string().uuid().optional() });
 const stripeEvent = z.looseObject({
   type: z.string(), data: z.looseObject({ object: z.record(z.string(), z.unknown()) }),
 }).meta({ description: "Evento original de Stripe. Se comprueba la firma sobre el cuerpo sin transformar." });
 
 export const paymentDocs: ApiDocs = (registry) => {
+  registry.registerPath(defineRoute({
+    method: "get",
+    path: "/api/payments",
+    tags: tags,
+    summary: "Consultar todos los pagos",
+    access: access,
+    request: { query: adminPaymentQuery },
+    responses: { 200: json(listResponse(PaymentResponseSchema), "Respuesta correcta") },
+  }));
   registry.registerPath(defineRoute({
     method: "get",
     path: "/api/payments/history",

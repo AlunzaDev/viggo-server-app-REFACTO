@@ -8,6 +8,7 @@ export class PaymentRoutes {
     const controller = buildPaymentHistoryController();
     const paymentModuleAccess = AuthMiddleware.requireModules("payments");
 
+    router.get("/", AuthMiddleware.requireAuth, paymentModuleAccess, controller.listAll);
     router.get("/history", AuthMiddleware.requireAuth, paymentModuleAccess, controller.getHistory);
     router.get("/history/:paymentId", AuthMiddleware.requireAuth, paymentModuleAccess, controller.getPaymentDetail);
 

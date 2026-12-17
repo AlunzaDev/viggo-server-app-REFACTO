@@ -1,9 +1,10 @@
 # Dashboard administrativo
 
-`GET /api/dashboard?from=<epoch-ms>&to=<epoch-ms>&projectId=all` requiere
-sesion ADMIN_WEB y permiso payments. Los usuarios ADMIN solo ven sus proyectos;
-SUPER puede consolidarlos. El intervalo es [from,to), de hasta 366 dias. El
-comparativo usa el intervalo inmediatamente anterior con la misma duracion.
+`GET /api/dashboard?from=<epoch-ms>&to=<epoch-ms>&projectIds=<uuid>,<uuid>` requiere
+sesion ADMIN_WEB y permiso payments. `projectIds` es opcional (hasta 50; vacio o
+`all` = todos los permitidos). Los usuarios ADMIN solo ven sus proyectos (pedir
+uno ajeno da 403); SUPER puede consolidarlos. El intervalo es [from,to), de hasta
+366 dias. El comparativo usa el intervalo inmediatamente anterior con la misma duracion.
 
 Los ingresos incluyen pagos succeeded en MXN: registros Stripe centrales y pagos
 operativos recibidos por el inbox. Una referencia Stripe presente en ambos se

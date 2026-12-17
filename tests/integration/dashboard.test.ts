@@ -98,7 +98,12 @@ describe("dashboard consolidated PostgreSQL data",()=>{
     const headers={Authorization:`Bearer ${token}`};
     const response=await fetchContract(base+"/api/dashboard"+query,{headers});expect(response.status).toBe(200);
     expect(((await response.json()) as {totalRevenue:number}).totalRevenue).toBe(170);
-    expect((await fetchContract(base+"/api/dashboard"+query+`&projectId=${b}`,{headers})).status).toBe(403);
+    expect((await fetchContract(base+"/api/dashboard"+query+`&projectIds=${b}`,{headers})).status).toBe(403);
+    expect((await fetchContract(base+"/api/dashboard"+query+`&projectIds=${a},${b}`,{headers})).status).toBe(403);
+    const scoped=await fetchContract(base+"/api/dashboard"+query+`&projectIds=${a}`,{headers});
+    expect(scoped.status).toBe(200);
+    expect(((await scoped.json()) as {totalRevenue:number}).totalRevenue).toBe(170);
+    expect((await fetchContract(base+"/api/dashboard"+query+"&projectIds="+a+",nope",{headers})).status).toBe(400);
     expect((await fetchContract(base+`/api/dashboard?from=${to}&to=${from}`,{headers})).status).toBe(400);
   });
 });

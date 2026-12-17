@@ -4,11 +4,15 @@ import {
   defineRoute,
   jsonResponse as json,
 } from "../../openapi/common";
-import { DashboardQuerySchema } from "../../../domain/dtos/dashboard/dashboard-query.dto";
 import { z } from "../../openapi/zod";
 
 const access = { ...ACCESS.admin, modules: [["payments"]] };
 const numberOrNull = z.number().nullable();
+const query = z.object({
+  from: z.string().regex(/^\d+$/),
+  to: z.string().regex(/^\d+$/),
+  projectIds: z.string().optional().describe("UUIDs separados por comas; vacío o 'all' = todos los permitidos"),
+});
 
 export const dashboardDocs: ApiDocs = (registry) => {
   registry.registerPath(
@@ -20,7 +24,7 @@ export const dashboardDocs: ApiDocs = (registry) => {
       access,
       description:
         "Los arreglos analíticos conservan su forma principal; sus objetos se describen como registros por su amplitud.",
-      request: { query: DashboardQuerySchema },
+      request: { query },
       responses: {
         200: json(
           z.strictObject({

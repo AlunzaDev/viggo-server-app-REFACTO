@@ -68,9 +68,26 @@ describe("DTOs restantes", () => {
     expect(AccessUserEmailParamsSchema.parse({ correo: " A@B.MX " })).toEqual({ correo: "a@b.mx" });
     expect(parseWith(AccessUserLookupSchema, {})[0]).toBe("app es requerida y debe ser una aplicación válida");
   });
-  it("conserva precedencia del dashboard", () => {
-    expect(parseWith(DashboardQuerySchema, { projectId: "mal" })[0]).toBe("Selecciona un período válido de hasta 366 días");
-    expect(parseWith(DashboardQuerySchema, { from: 0, to: 1, projectId: "mal" })[0]).toBe("Proyecto inválido");
-    expect(DashboardQuerySchema.parse({ from: "0", to: "1" })).toEqual({ from: 0, to: 1, projectId: null });
+  it("conserva precedencia del período del dashboard", () => {
+    expect(parseWith(DashboardQuerySchema, { projectIds: "mal" })[0]).toBe("Selecciona un período válido de hasta 366 días");
+  });
+  it("convierte proyectos del dashboard en una lista sin duplicados", () => {
+    const a = "00000000-0000-4000-8000-000000000001";
+    const b = "00000000-0000-4000-8000-000000000002";
+    expect(DashboardQuerySchema.parse({ from: "0", to: "1", projectIds: `${a},${b}` })).toEqual({ from: 0, to: 1, projectIds: [a, b] });
+    expect(DashboardQuerySchema.parse({ from: "0", to: "1", projectIds: `${a}, ${b},${a}` })).toEqual({ from: 0, to: 1, projectIds: [a, b] });
+  });
+  it("interpreta proyectos vacíos o all como todos los permitidos", () => {
+    expect(DashboardQuerySchema.parse({ from: "0", to: "1" })).toEqual({ from: 0, to: 1, projectIds: null });
+    expect(DashboardQuerySchema.parse({ from: "0", to: "1", projectIds: " , " })).toEqual({ from: 0, to: 1, projectIds: null });
+    expect(DashboardQuerySchema.parse({ from: "0", to: "1", projectIds: "all" })).toEqual({ from: 0, to: 1, projectIds: null });
+  });
+  it("rechaza un proyecto inválido en la lista", () => {
+    const a = "00000000-0000-4000-8000-000000000001";
+    expect(parseWith(DashboardQuerySchema, { from: 0, to: 1, projectIds: `${a},nope` })[0]).toBe("Proyecto inválido");
+  });
+  it("limita la lista del dashboard a 50 proyectos", () => {
+    const projectIds = Array.from({ length: 51 }, (_, index) => `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`).join(",");
+    expect(parseWith(DashboardQuerySchema, { from: 0, to: 1, projectIds })[0]).toBe("Máximo 50 proyectos");
   });
 });

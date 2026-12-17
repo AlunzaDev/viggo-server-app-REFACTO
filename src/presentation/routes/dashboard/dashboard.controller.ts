@@ -14,7 +14,7 @@ export class DashboardController {
   getMetrics = async (req: Request, res: Response) => {
     try {
       const dto = req.query as unknown as DashboardQueryDto;
-      const projects = await this.statistics.projectsInScope(projectAccessFromRequest(req), dto.projectId ? [dto.projectId] : null);
+      const projects = await this.statistics.projectsInScope(projectAccessFromRequest(req), dto.projectIds);
       return res.json(await this.dashboard.getMetrics(projects.map((project) => project.id), dto.from, dto.to));
     } catch (error) {
       return ErrorService.handleApiError(error, res);

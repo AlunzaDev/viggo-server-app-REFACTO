@@ -183,7 +183,7 @@ describe("GET /api/estadisticas", () => {
     const own = await dashboard(period, tokens.scoped);
     expect(own.status).toBe(200);
     expect(((await own.json()) as { coverage: Array<{ projectId: string }> }).coverage.map((item) => item.projectId)).toEqual([projects.cdmx]);
-    expect((await dashboard(`${period}&projectId=${projects.tijuana}`, tokens.scoped)).status).toBe(403);
+    expect((await dashboard(`${period}&projectIds=${projects.tijuana}`, tokens.scoped)).status).toBe(403);
     expect((await dashboard("from=10&to=5", tokens.super)).status).toBe(400);
   });
 

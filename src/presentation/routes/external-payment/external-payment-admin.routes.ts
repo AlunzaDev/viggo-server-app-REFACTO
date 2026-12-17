@@ -31,12 +31,13 @@ export const externalPaymentAdminRoutes = (
   router.get("/orders", handle(async req => {
     const { page, limit, from, to } = parsePaginationDateQuery(req.query);
     if ((from !== undefined && from > 8.64e15) || (to !== undefined && to > 8.64e15) || (from !== undefined && to !== undefined && from > to)) throw CustomError.badRequest("Rango de fechas invalido");
-    const { id, status, provider, userId } = req.query;
+    const { id, status, provider, userId, projectId } = req.query;
     if (id !== undefined && (typeof id !== "string" || !uuid(id))) throw CustomError.badRequest("id invalido");
     if (status !== undefined && (typeof status !== "string" || !statuses.has(status))) throw CustomError.badRequest("status invalido");
     if (provider !== undefined && (typeof provider !== "string" || !/^[a-z0-9_-]{1,64}$/.test(provider))) throw CustomError.badRequest("provider invalido");
     if (userId !== undefined && (typeof userId !== "string" || !uuid(userId))) throw CustomError.badRequest("userId invalido");
-    const result = await orders.listAdmin({ id: id as string | undefined, status: status as ExternalOrderStatus | undefined, provider: provider as string | undefined, userId: userId as string | undefined, from, to }, page, limit);
+    if (projectId !== undefined && (typeof projectId !== "string" || !uuid(projectId))) throw CustomError.badRequest("projectId invalido");
+    const result = await orders.listAdmin({ id: id as string | undefined, status: status as ExternalOrderStatus | undefined, provider: provider as string | undefined, userId: userId as string | undefined, projectId: projectId as string | undefined, from, to }, page, limit);
     return { items: result.orders, total: result.total };
   }));
   router.get("/orders/:id/events", handle(async req => {

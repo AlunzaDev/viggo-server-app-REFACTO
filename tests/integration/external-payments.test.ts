@@ -56,6 +56,7 @@ const tag = `external-${randomUUID()}`;
 let user = "", otherUser = "", token = "", otherToken = "";
 // The parking the app detected; its provider (in the catalog) quotes the QR.
 const proyectoId = randomUUID();
+const otherProyectoId = randomUUID();
 let superToken = "", adminToken = "", profileId = "";
 const staff: string[] = [];
 let quote: ExternalQuote;
@@ -81,6 +82,7 @@ const request = async (method: string, path: string, body?: unknown, auth: strin
 beforeAll(async () => {
   await PostgresDatabase.connect({ databaseUrl: process.env.DATABASE_URL!, poolMax: 8 });
   await db().proyecto.create({ data: { id: proyectoId, nombre: "Viggo project", coordinates: [], ciudad: "GDL", identificador: `${tag}-parking` } });
+  await db().proyecto.create({ data: { id: otherProyectoId, nombre: "Other Viggo project", coordinates: [], ciudad: "GDL", identificador: `${tag}-other-parking` } });
   for (const name of ["a", "b"]) {
     const row = await db().usuario.create({ data: { nombre: "External", apellido: "Test", password: "hash",
       correo: `${tag}-${name}@example.com`, telefono: `${tag}-${name}`, emailValidated: true, allowedApps: ["OPERATIVE_MOBILE"] } });
@@ -132,7 +134,7 @@ beforeAll(async () => {
   });
   const directory = {
     forProject: async (id: string) => {
-      if (id !== proyectoId) throw CustomError.conflict("El estacionamiento no tiene proveedor de pago", undefined, "PARKING_WITHOUT_PROVIDER");
+      if (id !== proyectoId && id !== otherProyectoId) throw CustomError.conflict("El estacionamiento no tiene proveedor de pago", undefined, "PARKING_WITHOUT_PROVIDER");
       return { providerId: "seguripass", parkingId: "parking-external", provider };
     },
     forProvider: async () => provider,
@@ -163,14 +165,14 @@ afterAll(async () => {
   await db().externalPaymentEvent.deleteMany({ where: { orderId: { in: orders.map(row => row.id) } } });
   await db().payment.deleteMany({ where: { usuarioId: { in: [user, otherUser] } } });
   await db().externalPaymentOrder.deleteMany({ where: { usuarioId: { in: [user, otherUser] } } });
-  await db().proyecto.delete({ where: { id: proyectoId } });
+  await db().proyecto.deleteMany({ where: { id: { in: [proyectoId, otherProyectoId] } } });
   await db().usuario.deleteMany({ where: { id: { in: [user, otherUser] } } });
   await db().usuario.deleteMany({ where: { id: { in: staff } } });
   if (profileId) await db().permissionProfile.delete({ where: { id: profileId } });
   await PostgresDatabase.disconnect();
 });
 
-const resolveOrder = async () => (await service.resolve(user, proyectoId, "opaque-QR-with-no-trusted-amount"));
+const resolveOrder = async (projectId = proyectoId) => (await service.resolve(user, projectId, "opaque-QR-with-no-trusted-amount"));
 const paidOrder = async () => {
   const order = await resolveOrder();
   await service.createPaymentIntent(user, order.id);
@@ -200,10 +202,21 @@ describe("external payments: PostgreSQL, HTTP provider, authenticated API and St
     expect(events.body.items[0].kind).toBe("quoted");
     const byId = await request("GET", `/admin-api/orders?id=${result.body.items[0].id}`, undefined, superToken);
     expect(byId.body.items.map((item: { id: string }) => item.id)).toEqual([result.body.items[0].id]);
-    for (const query of ["id=bad", "status=bad", "page=1.5", "limit=101", "userId=bad", "provider=a%2Fb", "from=999999999999999999", "from=100&to=1", "status=paid&status=quoted"]) {
+    for (const query of ["id=bad", "status=bad", "page=1.5", "limit=101", "userId=bad", "projectId=bad", "provider=a%2Fb", "from=999999999999999999", "from=100&to=1", "status=paid&status=quoted"]) {
       expect((await request("GET", `/admin-api/orders?${query}`, undefined, superToken)).status).toBe(400);
     }
     expect((await request("GET", "/admin-api/orders/invalid/events", undefined, superToken)).status).toBe(400);
+  });
+
+  it("filters administrative orders by project", async () => {
+    const first = await resolveOrder(proyectoId);
+    quote.reference = randomUUID();
+    const second = await resolveOrder(otherProyectoId);
+    const result = await request("GET", `/admin-api/orders?projectId=${proyectoId}`, undefined, superToken);
+    expect(result.status).toBe(200);
+    expect(result.body.items.map((item: { id: string }) => item.id)).toContain(first.id);
+    expect(result.body.items.map((item: { id: string }) => item.id)).not.toContain(second.id);
+    expect(result.body.items.every((item: { proyectoId: string }) => item.proyectoId === proyectoId)).toBe(true);
   });
 
   it("keeps the provider's error: a temporary one is retried, and running out of attempts says so", async () => {

@@ -1,7 +1,6 @@
 export const AUTH_ROLES = {
     SUPER: "SUPER_ROLE",
     ADMIN: "ADMIN_ROLE",
-    PENSION: "PENSION_ROLE",
     CLIENT: "CLIENT_ROLE",
 } as const;
 

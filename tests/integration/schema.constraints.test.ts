@@ -43,9 +43,9 @@ afterAll(async () => {
 });
 
 describe("schema constraints", () => {
-  it("seeds the four system roles", async () => {
+  it("seeds the three system roles", async () => {
     const roles = await db.rol.findMany({ where: { sistema: true }, orderBy: { code: "asc" } });
-    expect(roles.map((rol) => rol.code)).toEqual(["ADMIN_ROLE", "CLIENT_ROLE", "PENSION_ROLE", "SUPER_ROLE"]);
+    expect(roles.map((rol) => rol.code)).toEqual(["ADMIN_ROLE", "CLIENT_ROLE", "SUPER_ROLE"]);
   });
 
   it("assigns the first free 4-digit project code", async () => {

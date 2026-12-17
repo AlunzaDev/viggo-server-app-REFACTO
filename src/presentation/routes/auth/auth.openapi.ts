@@ -211,7 +211,7 @@ export const userDocs: ApiDocs = (registry) => {
         CreateUserInputSchema,
         userMultipart(CreateUserInputSchema),
       ),
-      errors: [409, 413],
+      errors: [400, 409, 413],
       responses: { 201: json(userResponse, "Usuario creado") },
     }),
   );
@@ -256,7 +256,7 @@ export const userDocs: ApiDocs = (registry) => {
           userMultipart(UpdateUserInputSchema, true),
         ),
       },
-      errors: [404, 409, 413],
+      errors: [400, 404, 409, 413],
       responses: { 200: json(userResponse, "Usuario actualizado") },
     }),
   );

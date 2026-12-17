@@ -1,4 +1,5 @@
 import { USER_APPS } from "../../../domain/constants";
+import { isRoleAllowedForApp } from "../../../domain/constants/app-access-policy";
 import {
   UserEntity,
   type UserAppPermission,
@@ -29,6 +30,7 @@ export class UserService {
   ): Promise<SafeUser> {
     await this.validateUniqueFields(undefined, usuario);
     validateProjectAssignments(usuario);
+    this.validateRoleAppAccess(usuario.rol, usuario.allowedApps);
 
     const resolvedAppAccess = await this.resolveAppAccess(
       usuario.allowedApps,
@@ -85,6 +87,13 @@ export class UserService {
       ...currentUser,
       ...usuario,
     });
+
+    if (usuario.rol !== undefined || usuario.allowedApps !== undefined) {
+      this.validateRoleAppAccess(
+        usuario.rol ?? currentUser.rol,
+        usuario.allowedApps ?? currentUser.allowedApps,
+      );
+    }
 
     const accessWasUpdated =
       usuario.allowedApps !== undefined || usuario.appPermissions !== undefined;
@@ -168,6 +177,19 @@ export class UserService {
     }
   }
 
+
+  private validateRoleAppAccess(
+    role: UserEntity["rol"],
+    allowedApps: UserEntity["allowedApps"],
+  ): void {
+    const disallowedApp = allowedApps.find(
+      (app) => !isRoleAllowedForApp(role, app),
+    );
+
+    if (disallowedApp) {
+      throw CustomError.badRequest("El rol Cliente solo puede usar Viggo App");
+    }
+  }
 
   private async resolveAppAccess(
     allowedApps: UserEntity["allowedApps"],

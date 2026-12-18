@@ -1,6 +1,7 @@
 // Builds the documents ADMINISTRATIVO sends to OPERATIVO from Postgres rows, keeping the
 // field names OPERATIVO stores locally (it reads `_id` or `id` and keeps the rest as is).
 import type { Prisma } from "../../../generated/prisma/client";
+import { normalizeModuleLevels, normalizeUserModulesForApp } from "../../../domain/constants";
 
 export const proyectoDocumentInclude = { remoteSupport: true } satisfies Prisma.ProyectoInclude;
 type ProjectRow = Prisma.ProyectoGetPayload<{ include: typeof proyectoDocumentInclude }>;
@@ -154,7 +155,8 @@ export const toPermissionProfileDocument = (row: PermissionProfileRow) => ({
   app: row.app,
   nombre: row.nombre,
   descripcion: row.descripcion,
-  modules: row.modules,
+  modules: normalizeUserModulesForApp(row.modules, row.app),
+  levels: normalizeModuleLevels(normalizeUserModulesForApp(row.modules, row.app), row.levels),
   estado: row.estado,
 });
 

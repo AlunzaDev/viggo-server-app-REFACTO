@@ -81,7 +81,7 @@ beforeAll(async () => {
   proyectoId = proyecto.id;
   otherProjectId = (await db.proyecto.create({ data: { nombre: "Otro", coordinates: [0, 0], ciudad: "GDL", identificador: tag("otro") } })).id;
 
-  profileId = (await db.permissionProfile.create({ data: { app: "OPERATIVE_WEB", nombre: tag("caja"), modules: ["cashPayments"] } })).id;
+  profileId = (await db.permissionProfile.create({ data: { app: "OPERATIVE_WEB", nombre: tag("caja"), modules: ["cashPayments"], levels: { cashPayments: "view" } } })).id;
   userId = (
     await db.usuario.create({
       data: {
@@ -269,6 +269,10 @@ describe("SyncPostgresDatasource", () => {
     expect((await sync.getConfiguration(proyectoId))!.version).toBe(configuration.version);
     await db.modulo.update({ where: { id: moduloId }, data: { nombre: "Entrada norte" } });
     expect((await sync.getConfiguration(proyectoId))!.version).not.toBe(configuration.version);
+    const profileVersion = (await sync.getAccessSnapshot(proyectoId))!.version;
+    await db.permissionProfile.update({ where: { id: profileId }, data: { levels: { cashPayments: "edit" } } });
+    expect((await sync.getAccessSnapshot(proyectoId))!.version).not.toBe(profileVersion);
+    await db.permissionProfile.update({ where: { id: profileId }, data: { levels: { cashPayments: "view" } } });
 
     // The parking's time zone travels with the project, and changing it is a new configuration.
     expect(configuration.proyecto.zonaHoraria).toBe("America/Mexico_City");
@@ -302,9 +306,19 @@ describe("SyncPostgresDatasource", () => {
     expect(await sync.getAccessSnapshot(otherProjectId)).toMatchObject({ users: expect.not.arrayContaining([expect.objectContaining({ _id: userId })]) });
   });
 
+  it("sends full for every module of a profile without stored levels", async () => {
+    await db.permissionProfile.update({ where: { id: profileId }, data: { levels: {} } });
+    try {
+      const snapshot = (await sync.getAccessSnapshot(proyectoId))!;
+      expect(snapshot.permissionProfiles).toEqual([expect.objectContaining({ _id: profileId, levels: { cashPayments: "full" } })]);
+    } finally {
+      await db.permissionProfile.update({ where: { id: profileId }, data: { levels: { cashPayments: "view" } } });
+    }
+  });
+
   it("resolves a user's access per app, only for the installation's project", async () => {
     const web = await sync.getAccessUserByCorreo(`${tag("caja")}@example.com`, "OPERATIVE_WEB", proyectoId);
-    expect(web?.permissionProfile).toMatchObject({ _id: profileId, modules: ["cashPayments"] });
+    expect(web?.permissionProfile).toMatchObject({ _id: profileId, modules: ["cashPayments"], levels: { cashPayments: "view" } });
     expect(web?.user.appPermissions).toEqual([{ app: "OPERATIVE_WEB", permissionProfileId: profileId }]);
 
     const mobile = await sync.getAccessUserByTelefono(tag("caja"), "OPERATIVE_MOBILE", proyectoId);

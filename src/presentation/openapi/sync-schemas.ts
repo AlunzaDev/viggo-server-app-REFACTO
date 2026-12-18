@@ -2,7 +2,7 @@ import { RELEASE_PLATFORMS } from "@alunzadev/viggo-contracts";
 import { MOBILE_OPERATION_STATUSES } from "../../domain/datasources/mobile/mobile-operation.datasource";
 import { REMOTE_SUPPORT_PROVIDERS } from "../../domain/entities/parking/remote-support.entity";
 import { ApiErrorSchema } from "./common";
-import { UserAppSchema, UserRoleSchema, UserModuleSchema } from "./schemas";
+import { ModuleLevelsSchema, UserAppSchema, UserRoleSchema, UserModuleSchema } from "./schemas";
 import { z } from "./zod";
 
 const text = z.string();
@@ -164,6 +164,7 @@ export const SyncPermissionProfileDocumentSchema = z.strictObject({
   nombre: text,
   descripcion: text,
   modules: z.array(UserModuleSchema),
+  levels: ModuleLevelsSchema,
   estado: z.boolean(),
 }).meta({ id: "SyncPermissionProfileDocument" });
 

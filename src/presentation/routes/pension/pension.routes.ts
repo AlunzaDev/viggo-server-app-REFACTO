@@ -37,6 +37,7 @@ export class PensionRoutes {
       AuthMiddleware.requireAuth,
       adminRoles,
       pensionModuleAccess,
+      AuthMiddleware.requireModuleLevel("full", "pensions"),
       controller.updatePensionStatus,
     );
     router.patch(
@@ -51,6 +52,7 @@ export class PensionRoutes {
       AuthMiddleware.requireAuth,
       AuthMiddleware.requireRoles(AUTH_ROLES.SUPER),
       pensionModuleAccess,
+      AuthMiddleware.requireModuleLevel("full", "pensions"),
       controller.deletePension,
     );
 

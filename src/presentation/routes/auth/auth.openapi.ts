@@ -267,7 +267,7 @@ export const userDocs: ApiDocs = (registry) => {
       tags,
       summary: "Actualizar estado",
       description: "Solo SUPER_ROLE puede modificar una cuenta SUPER_ROLE.",
-      access,
+      access: { ...access, level: "full" as const },
       request: { params, ...jsonBody(z.object({ estado: z.boolean() })) },
       errors: [404],
       responses: { 200: json(userResponse, "Estado actualizado") },

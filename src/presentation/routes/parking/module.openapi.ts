@@ -196,7 +196,7 @@ export const moduleDocs: ApiDocs = (registry) => {
     path: "/api/modulos/{id}/status",
     tags,
     summary: "Cambiar estado del módulo",
-    access: writeAccess,
+    access: { ...writeAccess, level: "full" as const },
     request: { params, ...jsonBody(statusInput) },
     errors: [404],
     responses: { 200: json(moduleResponse, "Módulo actualizado") },

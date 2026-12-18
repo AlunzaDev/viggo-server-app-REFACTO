@@ -93,7 +93,7 @@ export const externalPaymentDocs: ApiDocs = (registry) => {
     path: "/api/admin/external-payments/orders/{id}/refund",
     tags: tags,
     summary: "Reembolsar orden externa",
-    access: adminAccess,
+    access: { ...adminAccess, level: "full" as const },
     description: "Si el proveedor ya aplicó el pago se devuelve EXTERNAL_PROVIDER_APPLIED. Si falla Stripe se devuelve EXTERNAL_REFUND_FAILED.",
     request: { params: id, ...jsonBody(reason) },
     errors: [404, 409, 502, 503],

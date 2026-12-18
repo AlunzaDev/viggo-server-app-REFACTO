@@ -67,7 +67,7 @@ export const localProjectsDocs: ApiDocs = (registry) => {
     path: "/api/local-projects/{projectId}/modules/{moduleId}/device-binding/approve",
     tags,
     summary: "Aprobar la vinculación de un dispositivo local",
-    access,
+    access: { ...access, level: "full" as const },
     request: { params: moduleParams, ...jsonBody(bindingInput) },
     responses: {
       200: json(LocalDeviceBindingResponseSchema("approve"), "Vinculación aprobada"),
@@ -79,7 +79,7 @@ export const localProjectsDocs: ApiDocs = (registry) => {
     path: "/api/local-projects/{projectId}/modules/{moduleId}/device-binding/reject",
     tags,
     summary: "Rechazar la vinculación de un dispositivo local",
-    access,
+    access: { ...access, level: "full" as const },
     request: { params: moduleParams, ...jsonBody(bindingInput) },
     responses: {
       200: json(LocalDeviceBindingResponseSchema("reject"), "Vinculación rechazada"),

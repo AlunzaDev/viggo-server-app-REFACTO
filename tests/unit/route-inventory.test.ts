@@ -36,7 +36,7 @@ describe("Inventario de rutas", () => {
     publicRouter.get("/", endpoint);
     router.use("/api/public", publicRouter);
     const inventory = routeInventory(router);
-    expect(inventory.get("DELETE /api/protected/:id")).toEqual({ ...ACCESS.admin, roles: ["SUPER_ROLE"], modules: [["installations"], ["projects", "users"]] });
+    expect(inventory.get("DELETE /api/protected/:id")).toEqual({ ...ACCESS.admin, roles: ["SUPER_ROLE"], modules: [["installations"], ["projects", "users"]], level: "full" });
     expect(inventory.get("GET /api/public")).toEqual(ACCESS.public);
   });
 
@@ -65,8 +65,8 @@ describe("Inventario de rutas", () => {
     for (const path of ["/api/ping", "/api/docs", "/api/openapi.json", "/api/health"]) expect(inventory.get(`GET ${path}`)).toEqual(ACCESS.public);
     expect(inventory.get("POST /api/auth/login-correo")).toEqual(ACCESS.public);
     expect(inventory.get("GET /api/auth/renew")).toEqual(ACCESS.session);
-    expect(inventory.get("GET /api/usuarios")).toEqual({ ...ACCESS.admin, roles: ["ADMIN_ROLE", "SUPER_ROLE"], modules: [["users"]] });
-    expect(inventory.get("DELETE /api/usuarios/:id")).toEqual({ ...ACCESS.admin, roles: ["SUPER_ROLE"], modules: [["users"]] });
+    expect(inventory.get("GET /api/usuarios")).toEqual({ ...ACCESS.admin, roles: ["ADMIN_ROLE", "SUPER_ROLE"], modules: [["users"]], level: "view" });
+    expect(inventory.get("DELETE /api/usuarios/:id")).toEqual({ ...ACCESS.admin, roles: ["SUPER_ROLE"], modules: [["users"]], level: "full" });
     expect(inventory.get("POST /api/sync/installation-link/preview")).toEqual(ACCESS.linkToken);
     expect(inventory.get("GET /api/sync/status")).toEqual(ACCESS.installation);
     expect(inventory.get("POST /api/stripe/webhook")).toEqual(ACCESS.stripeSignature);

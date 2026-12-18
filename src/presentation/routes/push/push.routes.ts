@@ -8,7 +8,7 @@ export class PushRoutes {
     const controller = buildPushController();
 
     // The notices are about installations: same access as the heartbeat screens.
-    router.use(AuthMiddleware.requireModules("projects", "installations"));
+    router.use(AuthMiddleware.requireModuleLevel("view", "projects", "installations"));
     router.get("/config", controller.config);
     router.post("/suscripciones", controller.subscribe);
     router.delete("/suscripciones", controller.unsubscribe);

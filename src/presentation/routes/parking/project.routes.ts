@@ -38,6 +38,7 @@ export class ProjectRoutes {
       AuthMiddleware.requireAuth,
       adminRoles,
       projectModuleAccess,
+      AuthMiddleware.requireModuleLevel("full", "projects"),
       controller.getInstallationLinkToken,
     );
     router.post(
@@ -45,6 +46,7 @@ export class ProjectRoutes {
       AuthMiddleware.requireAuth,
       adminRoles,
       projectModuleAccess,
+      AuthMiddleware.requireModuleLevel("full", "projects"),
       controller.regenerateInstallationLinkToken,
     );
     router.patch(
@@ -52,6 +54,7 @@ export class ProjectRoutes {
       AuthMiddleware.requireAuth,
       adminRoles,
       projectModuleAccess,
+      AuthMiddleware.requireModuleLevel("full", "projects"),
       controller.updateProjectStatus,
     );
     router.patch(

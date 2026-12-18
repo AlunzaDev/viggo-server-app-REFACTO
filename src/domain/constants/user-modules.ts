@@ -20,6 +20,13 @@ export const PERMISSION_LEVELS = ["view", "edit", "full"] as const;
 
 export type PermissionLevel = (typeof PERMISSION_LEVELS)[number];
 
+export const levelForMethod = (method: string): PermissionLevel => {
+  const normalized = method.toUpperCase();
+  if (normalized === "GET" || normalized === "HEAD") return "view";
+  if (normalized === "DELETE") return "full";
+  return "edit";
+};
+
 export type ModuleLevels = Partial<Record<UserModuleAccess, PermissionLevel>>;
 
 const PERMISSION_LEVEL_RANK: Record<PermissionLevel, number> = {

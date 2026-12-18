@@ -11,6 +11,7 @@ import {
 const tags = ["Instalaciones"];
 const access = { ...ACCESS.admin, roles: ["ADMIN_ROLE", "SUPER_ROLE"], modules: [["installations"]] };
 const superAccess = { ...access, roles: ["SUPER_ROLE"] };
+const fullAccess = { ...access, level: "full" as const };
 const id = idParams("id");
 const optionalNote = z.object({ note: z.string().optional() }).meta({ id: "InstallationOptionalNoteInput" });
 const requiredNote = z.object({ note: z.string().trim().min(1) }).meta({ id: "InstallationRequiredNoteInput" });
@@ -41,7 +42,7 @@ export const installationsDocs: ApiDocs = (registry) => {
     path: "/api/installations/{id}/approve",
     tags,
     summary: "Aprobar una solicitud",
-    access,
+    access: fullAccess,
     request: { params: id, ...optionalBody },
     errors: [404],
     responses: { 200: json(InstallationRequestResponseSchema, "Solicitud aprobada") },
@@ -51,7 +52,7 @@ export const installationsDocs: ApiDocs = (registry) => {
     path: "/api/installations/{id}/reject",
     tags,
     summary: "Rechazar una solicitud",
-    access,
+    access: fullAccess,
     description: "La nota es obligatoria para rechazar; se comprueba tras eliminar espacios exteriores.",
     request: { params: id, ...jsonBody(requiredNote) },
     errors: [404],
@@ -62,7 +63,7 @@ export const installationsDocs: ApiDocs = (registry) => {
     path: "/api/installations/{id}/unlink-temporary",
     tags,
     summary: "Desvincular temporalmente una instalación",
-    access,
+    access: fullAccess,
     request: { params: id, ...optionalBody },
     errors: [404],
     responses: { 200: json(InstallationRequestResponseSchema, "Solicitud desvinculada temporalmente") },
@@ -72,7 +73,7 @@ export const installationsDocs: ApiDocs = (registry) => {
     path: "/api/installations/{id}/rotate-token",
     tags,
     summary: "Solicitar la rotación del token de sincronización",
-    access,
+    access: fullAccess,
     description: "La instalación recibe un nuevo token en su siguiente sincronización, sin desvincularse.",
     request: { params: id },
     errors: [404],
@@ -83,7 +84,7 @@ export const installationsDocs: ApiDocs = (registry) => {
     path: "/api/installations/{id}/unlink-permanent",
     tags,
     summary: "Desvincular permanentemente una instalación",
-    access: superAccess,
+    access: { ...superAccess, level: "full" as const },
     request: { params: id, ...optionalBody },
     errors: [404],
     responses: { 200: json(InstallationRequestResponseSchema, "Solicitud desvinculada permanentemente") },

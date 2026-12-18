@@ -23,9 +23,9 @@ export class PensionPassRoutes {
     router.patch("/:id/contract", AuthMiddleware.requireAuth, access, requireIdempotencyKey(), controller.contractPensionPass);
     router.get("/:id", AuthMiddleware.requireAuth, access, controller.getPensionPassById);
     router.post("/", AuthMiddleware.requireAuth, adminRoles, access, validate({ body: CreatePensionPassSchema }), controller.createPensionPass);
-    router.patch("/:id/status", AuthMiddleware.requireAuth, adminRoles, access, controller.updatePensionPassStatus);
+    router.patch("/:id/status", AuthMiddleware.requireAuth, adminRoles, access, AuthMiddleware.requireModuleLevel("full", "pensionPasses"), controller.updatePensionPassStatus);
     router.patch("/:id", AuthMiddleware.requireAuth, adminRoles, access, validate({ body: UpdatePensionPassSchema }), controller.updatePensionPass);
-    router.patch("/:id/cancel", AuthMiddleware.requireAuth, AuthMiddleware.requireRoles(AUTH_ROLES.SUPER), access, controller.deletePensionPass);
+    router.patch("/:id/cancel", AuthMiddleware.requireAuth, AuthMiddleware.requireRoles(AUTH_ROLES.SUPER), access, AuthMiddleware.requireModuleLevel("full", "pensionPasses"), controller.deletePensionPass);
 
     return router;
   }

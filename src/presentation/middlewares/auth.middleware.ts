@@ -10,8 +10,11 @@ import {
   isUserRole,
   normalizeUserApps,
   normalizeUserModules,
+  hasModuleLevel,
+  levelForMethod,
   normalizeUserParkings,
   type ModuleLevels,
+  type PermissionLevel,
   type UserAppAccess,
   type UserModuleAccess,
   type UserRole,
@@ -293,6 +296,13 @@ export class AuthMiddleware {
   };
 
   static requireModules = (...allowedModules: UserModuleAccess[]) => {
+    return AuthMiddleware.requireModuleLevelForMethod(undefined, ...allowedModules);
+  };
+
+  static requireModuleLevel = (level: PermissionLevel, ...allowedModules: UserModuleAccess[]) =>
+    AuthMiddleware.requireModuleLevelForMethod(level, ...allowedModules);
+
+  private static requireModuleLevelForMethod = (fixedLevel: PermissionLevel | undefined, ...allowedModules: UserModuleAccess[]) => {
     const middleware = (req: Request, res: Response, next: NextFunction) => {
       const authRequest = req as AuthenticatedRequest;
 
@@ -308,18 +318,24 @@ export class AuthMiddleware {
         return next();
       }
 
+      const usuario = authRequest.usuario;
       const userModules = normalizeUserModules(authRequest.usuario.modules);
+      const level = fixedLevel ?? levelForMethod(req.method);
 
       const hasAccess = allowedModules.some((module) =>
-        hasUserModuleAccess(userModules, module),
+        hasUserModuleAccess(userModules, module) && hasModuleLevel(usuario.moduleLevels, module, level),
       );
 
       if (!hasAccess) {
+        const hasModule = allowedModules.some((module) => hasUserModuleAccess(userModules, module));
+        if (hasModule) return ErrorService.send(res, 403, "Tu perfil no permite esta acción", GENERIC_ERROR_CODES.FORBIDDEN);
         return ErrorService.send(res, 403, "Acceso denegado", GENERIC_ERROR_CODES.FORBIDDEN);
       }
 
       return next();
     };
-    return Object.defineProperty(middleware, "allowedModules", { value: Object.freeze([...allowedModules]) });
+    Object.defineProperty(middleware, "allowedModules", { value: Object.freeze([...allowedModules]) });
+    if (fixedLevel) Object.defineProperty(middleware, "requiredModuleLevel", { value: fixedLevel });
+    return middleware;
   };
 }

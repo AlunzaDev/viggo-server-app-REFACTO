@@ -31,7 +31,7 @@ export class UserRoutes {
     );
     router.get("/", controller.getUsers);
     router.get("/:id", controller.getUserById);
-    router.patch("/:id/status", AuthMiddleware.protectSuperUser, controller.updateUserStatus);
+    router.patch("/:id/status", AuthMiddleware.protectSuperUser, AuthMiddleware.requireModuleLevel("full", "users"), controller.updateUserStatus);
     router.patch(
       "/:id",
       AuthMiddleware.protectSuperUser,

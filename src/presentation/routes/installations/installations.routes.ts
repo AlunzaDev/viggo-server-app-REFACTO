@@ -13,11 +13,11 @@ export class InstallationsRoutes {
     router.use(AuthMiddleware.requireAuth, adminRoles, installationsModuleAccess);
     router.get("/", controller.getRequests);
     router.get("/:installationId/connectivity", controller.getConnectivity);
-    router.patch("/:id/approve", controller.approveRequest);
-    router.patch("/:id/reject", controller.rejectRequest);
-    router.patch("/:id/unlink-temporary", controller.unlinkTemporary);
-    router.post("/:id/rotate-token", controller.requestTokenRotation);
-    router.patch("/:id/unlink-permanent", AuthMiddleware.requireRoles(AUTH_ROLES.SUPER), controller.unlinkPermanent);
+    router.patch("/:id/approve", AuthMiddleware.requireModuleLevel("full", "installations"), controller.approveRequest);
+    router.patch("/:id/reject", AuthMiddleware.requireModuleLevel("full", "installations"), controller.rejectRequest);
+    router.patch("/:id/unlink-temporary", AuthMiddleware.requireModuleLevel("full", "installations"), controller.unlinkTemporary);
+    router.post("/:id/rotate-token", AuthMiddleware.requireModuleLevel("full", "installations"), controller.requestTokenRotation);
+    router.patch("/:id/unlink-permanent", AuthMiddleware.requireRoles(AUTH_ROLES.SUPER), AuthMiddleware.requireModuleLevel("full", "installations"), controller.unlinkPermanent);
 
     return router;
   }

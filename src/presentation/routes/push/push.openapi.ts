@@ -9,7 +9,7 @@ import {
 import { z } from "../../openapi/zod";
 
 const tags = ["Avisos push"];
-const access = { ...ACCESS.admin, modules: [["installations", "projects"]] };
+const access = { ...ACCESS.admin, modules: [["installations", "projects"]], level: "view" as const };
 const config = z.strictObject({ enabled: z.boolean(), publicKey: z.string() });
 const subscription = z.object({
   endpoint: z.string(),

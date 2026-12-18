@@ -20,11 +20,12 @@ import { AppRoutes } from "../../src/presentation/routes/routes";
  */
 const tag = `t-pm-${Date.now().toString(36)}`;
 const db = () => PostgresDatabase.client;
-const ACCESS_DENIALS = new Set(["Acceso denegado", "Esta sesión no pertenece a la aplicación requerida", "Tu rol no permite acceder a esta aplicación"]);
+const ACCESS_DENIALS = new Set(["Acceso denegado", "Tu perfil no permite esta acción", "Esta sesión no pertenece a la aplicación requerida", "Tu rol no permite acceder a esta aplicación"]);
 
 let server: Server;
 let baseUrl = "";
 const users = new Map<UserRole, string>();
+const levelUsers = new Map<"view" | "edit", string>();
 let noModulesUser = "";
 let projectId = "";
 const profiles: string[] = [];
@@ -41,7 +42,7 @@ const fillParams = (path: string) => path.replace(/\/(proyectos\/):id|:proyectoI
 /** Writes may delete the project (DELETE /api/proyectos/:id); put it and its assignments back before each one. */
 const ensureProject = async () => {
   await db().proyecto.upsert({ where: { id: projectId }, update: {}, create: { id: projectId, nombre: "Matriz", coordinates: [0, 0], ciudad: "GDL", identificador: tag } });
-  await db().usuarioParking.createMany({ data: [...users.values(), noModulesUser].map((usuarioId) => ({ usuarioId, proyectoId: projectId })), skipDuplicates: true });
+  await db().usuarioParking.createMany({ data: [...users.values(), ...levelUsers.values(), noModulesUser].map((usuarioId) => ({ usuarioId, proyectoId: projectId })), skipDuplicates: true });
 };
 
 const call = async (method: string, path: string, token?: string) => {
@@ -66,8 +67,9 @@ const expectedDenial = (access: RouteAccess, role: UserRole, app: UserAppAccess)
 beforeAll(async () => {
   await PostgresDatabase.connect({ databaseUrl: process.env.DATABASE_URL!, poolMax: 4 });
   projectId = (await db().proyecto.create({ data: { nombre: "Matriz", coordinates: [0, 0], ciudad: "GDL", identificador: tag } })).id;
-  const createProfile = async (app: UserAppAccess, modules: readonly string[]) => {
-    const row = await db().permissionProfile.create({ data: { nombre: `${tag}-${app}-${modules.length}`, app, modules: [...modules] as never } });
+  const createProfile = async (app: UserAppAccess, modules: readonly string[], level?: "view" | "edit") => {
+    const levels = level ? Object.fromEntries(modules.map((module) => [module, level])) : undefined;
+    const row = await db().permissionProfile.create({ data: { nombre: `${tag}-${app}-${modules.length}-${level ?? "full"}`, app, modules: [...modules] as never, ...(levels ? { levels } : {}) } });
     profiles.push(row.id);
     return row.id;
   };
@@ -80,6 +82,10 @@ beforeAll(async () => {
     } })).id;
   for (const rol of AUTH_ROLE_VALUES) users.set(rol, await createUser(rol.toLowerCase(), rol, fullProfiles));
   noModulesUser = await createUser("sin-modulos", "ADMIN_ROLE", [{ app: "ADMIN_WEB", permissionProfileId: await createProfile("ADMIN_WEB", []) }]);
+  for (const level of ["view", "edit"] as const) {
+    const profilesForLevel = await Promise.all(USER_APP_VALUES.map(async (app) => ({ app, permissionProfileId: await createProfile(app, USER_MODULES_BY_APP[app], level) })));
+    levelUsers.set(level, await createUser(`nivel-${level}`, "ADMIN_ROLE", profilesForLevel));
+  }
 
   const app = express();
   app.use(express.json());
@@ -137,6 +143,28 @@ describe("permission matrix", () => {
       if (expectedDenial(route.access, "ADMIN_ROLE", "ADMIN_WEB")) continue;
       const { status, message } = await call(route.method, route.path, token);
       if (status !== 403 || !ACCESS_DENIALS.has(message)) failures.push(`${route.key}: ${status} ${message}`);
+    }
+    expect(failures).toEqual([]);
+  }, 120_000);
+
+  it("requires the route's level for roles other than SUPER_ROLE", async () => {
+    const rank = { view: 0, edit: 1, full: 2 } as const;
+    const failures: string[] = [];
+    for (const level of ["view", "edit"] as const) {
+      for (const app of USER_APP_VALUES) {
+        const token = await tokenFor(levelUsers.get(level)!, app);
+        for (const route of inventory.filter((item) => item.access.auth === "session" && item.access.modules.length > 0)) {
+          if (expectedDenial(route.access, "ADMIN_ROLE", app)) continue;
+          const belongsToApp = route.access.modules.every((group) => group.some((module) => USER_MODULES_BY_APP[app].includes(module as never)));
+          if (!belongsToApp) continue;
+          const { status, message } = await call(route.method, route.path, token);
+          if (rank[level] < rank[route.access.level!]) {
+            if (status !== 403 || message !== "Tu perfil no permite esta acción") failures.push(`${route.key} ${app}/${level}: expected level 403, got ${status} ${message}`);
+          } else if (status === 401 || (status === 403 && ACCESS_DENIALS.has(message))) {
+            failures.push(`${route.key} ${app}/${level}: expected access, got ${status} ${message}`);
+          }
+        }
+      }
     }
     expect(failures).toEqual([]);
   }, 120_000);

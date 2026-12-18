@@ -15,10 +15,12 @@ export class LocalProjectsRoutes {
     router.get("/:projectId/heartbeat", controller.getHeartbeat);
     router.patch(
       "/:projectId/modules/:moduleId/device-binding/approve",
+      AuthMiddleware.requireModuleLevel("full", "projects", "installations"),
       controller.approveDeviceBinding,
     );
     router.patch(
       "/:projectId/modules/:moduleId/device-binding/reject",
+      AuthMiddleware.requireModuleLevel("full", "projects", "installations"),
       controller.rejectDeviceBinding,
     );
 

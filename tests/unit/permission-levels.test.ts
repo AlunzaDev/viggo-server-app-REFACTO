@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { hasModuleLevel, normalizeModuleLevels } from "../../src/domain/constants";
+import { hasModuleLevel, levelForMethod, normalizeModuleLevels } from "../../src/domain/constants";
+
+describe("levelForMethod", () => {
+  it.each([
+    ["GET", "view"],
+    ["HEAD", "view"],
+    ["DELETE", "full"],
+    ["POST", "edit"],
+    ["PUT", "edit"],
+    ["PATCH", "edit"],
+  ] as const)("asigna %s a %s", (method, level) => {
+    expect(levelForMethod(method)).toBe(level);
+  });
+});
 
 describe("normalizeModuleLevels", () => {
   it("fills missing and invalid levels with full", () => {

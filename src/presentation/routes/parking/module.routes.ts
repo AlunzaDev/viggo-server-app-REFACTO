@@ -22,7 +22,7 @@ export class ModuleRoutes {
     router.get("/:id", AuthMiddleware.requireAuth, moduleAccess, controller.getModuleById);
     router.post("/", AuthMiddleware.requireAuth, adminRoles, moduleAccess, validate({ body: CreateModuleSchema }), controller.createModule);
     router.post("/:id/submodulos", AuthMiddleware.requireAuth, adminRoles, moduleAccess, validate({ body: ModuleSubmoduleSchema }), controller.createSubmodule);
-    router.patch("/:id/status", AuthMiddleware.requireAuth, adminRoles, moduleAccess, controller.updateModuleStatus);
+    router.patch("/:id/status", AuthMiddleware.requireAuth, adminRoles, moduleAccess, AuthMiddleware.requireModuleLevel("full", "modules"), controller.updateModuleStatus);
     router.patch("/:id/submodulos/:submoduloId", AuthMiddleware.requireAuth, adminRoles, moduleAccess, validate({ body: UpdateModuleSubmoduleSchema }), controller.updateSubmodule);
     router.patch("/:id", AuthMiddleware.requireAuth, adminRoles, moduleAccess, validate({ body: UpdateModuleSchema }), controller.updateModule);
     router.delete("/:id/submodulos/:submoduloId", AuthMiddleware.requireAuth, AuthMiddleware.requireRoles(AUTH_ROLES.SUPER), moduleAccess, controller.deleteSubmodule);
